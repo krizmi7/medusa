@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Medusa — launcher de jogos local e de código aberto</title>
+  <meta name="description" content="A Medusa é um launcher de jogos de código aberto que funciona no seu PC, sem contas e sem servidores próprios." />
+  <style>
+    :root { color-scheme: dark; --bg:#0c100e; --card:#141a17; --line:#24302b; --text:#e2f0ea; --muted:#9db0a8; --accent:#22c48f; }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font:16px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; }
+    main { max-width: 760px; margin: 0 auto; padding: 56px 24px 64px; }
+    h1 { font-size: 2.4rem; margin: 0 0 4px; letter-spacing: -0.02em; }
+    .lead { color: var(--muted); font-size: 1.1rem; margin: 0 0 32px; }
+    h2 { font-size: 1.15rem; margin: 32px 0 8px; }
+    ul { padding-left: 20px; margin: 0; }
+    li { margin: 4px 0; }
+    .notice { border: 1px solid #5a4a1c; background: #1d190d; color: #f1e3b5; border-radius: 12px; padding: 14px 18px; margin: 0 0 14px; }
+    .notice strong { color: #ffd76a; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; margin-top: 28px; }
+    a { color: var(--accent); }
+    footer { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Medusa</h1>
+    <p class="lead">Launcher de jogos para Windows, de código aberto, que funciona no seu PC — sem contas e sem servidores próprios.</p>
+
+    <div class="notice"><strong>Projeto em fase de testes.</strong> A Medusa ainda está sendo construída e testada: podem aparecer erros e coisas mudando de uma versão para outra.</div>
+    <div class="notice"><strong>Procura-se identidade visual!</strong> A Medusa ainda não tem uma identidade visual definitiva (logo, ícone, cores). Se você é designer ou ilustrador(a) e quer contribuir, abra uma <em>issue</em> na página do projeto no GitHub.</div>
+    <div class="notice"><strong>Feito com ajuda de inteligência artificial.</strong> Boa parte do código, dos textos e das ferramentas da Medusa foi escrita com assistentes de IA (como Claude, da Anthropic, e Codex, da OpenAI), a partir das ideias, decisões e testes do autor.</div>
+
+    <h2>O que ela faz</h2>
+    <ul>
+      <li>Organiza a sua biblioteca de jogos, com capas, tempo de jogo e coleções.</li>
+      <li>Acompanha conquistas e mostra o seu progresso.</li>
+      <li>Guarda cópias dos saves dos jogos e, se você quiser, envia para o <strong>seu próprio Google Drive</strong>, para continuar em outro PC.</li>
+      <li>Funciona sem internet: tudo fica primeiro no seu computador.</li>
+    </ul>
+
+    <h2>Privacidade</h2>
+    <p>A Medusa não tem contas, não coleta dados e não envia nada para quem a desenvolve. O acesso ao Google Drive é opcional e só alcança os arquivos que a própria Medusa cria no seu Drive. Detalhes na <a href="privacidade.html">Política de Privacidade</a>.</p>
+
+    <div class="card">
+      <strong>Créditos</strong>
+      <p style="margin:6px 0 0">A Medusa é derivada do <a href="https://github.com/hydralauncher/hydra">Hydra Launcher</a> (licença MIT, Copyright © 2024 Los Broxas), a partir do fork Orthrus. Todo o crédito pelo aplicativo original é da equipe do Hydra Launcher. A Medusa é um projeto independente e não é afiliada ao Hydra.</p>
+    </div>
+
+    <footer>
+      Medusa · <a href="privacidade.html">Política de Privacidade</a>
+    </footer>
+  </main>
+</body>
+</html>
