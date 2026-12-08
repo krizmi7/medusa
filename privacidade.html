@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Política de Privacidade — Medusa</title>
+  <style>
+    :root { color-scheme: dark; --bg:#0c100e; --card:#141a17; --line:#24302b; --text:#e2f0ea; --muted:#9db0a8; --accent:#22c48f; }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font:16px/1.65 "Segoe UI", system-ui, -apple-system, sans-serif; }
+    main { max-width: 760px; margin: 0 auto; padding: 48px 24px 64px; }
+    h1 { font-size: 2rem; margin: 0 0 4px; }
+    .muted { color: var(--muted); }
+    h2 { font-size: 1.1rem; margin: 30px 0 6px; }
+    ul { padding-left: 20px; margin: 6px 0; }
+    li { margin: 4px 0; }
+    a { color: var(--accent); }
+    code { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; font-size: .92em; }
+    footer { margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <p><a href="index.html">← Medusa</a></p>
+    <h1>Política de Privacidade</h1>
+    <p class="muted">Última atualização: 8 de dezembro de 2026</p>
+
+    <p>A Medusa é um launcher de jogos de código aberto que roda no seu computador. Ela não tem contas de usuário,
+    não tem servidores próprios e não coleta, vende ou compartilha dados pessoais. Quem desenvolve a Medusa
+    <strong>não recebe nenhuma informação</strong> sobre você ou sobre o seu uso do aplicativo.</p>
+
+    <h2>Dados que ficam no seu computador</h2>
+    <p>Biblioteca de jogos, tempo de jogo, conquistas, perfil, configurações e cópias de saves ficam gravados
+    localmente, na pasta de dados da Medusa no seu PC. Você pode apagá-los a qualquer momento desinstalando o app ou
+    apagando essa pasta.</p>
+
+    <h2>Google Drive (opcional)</h2>
+    <p>Se você ligar a opção “Salvar no meu Google Drive”, a Medusa pede sua autorização pelo Google para acessar o seu
+    Drive. Ela usa somente a permissão <code>drive.file</code>, que dá acesso <strong>apenas aos arquivos e pastas que a
+    própria Medusa cria</strong> — ela não vê nem altera seus outros arquivos.</p>
+    <ul>
+      <li><strong>O que é guardado no seu Drive:</strong> uma pasta da Medusa com cópias dos saves dos jogos, seu perfil
+        (nome, foto e preferências do perfil), a lista da sua biblioteca (jogos, tempo de jogo, coleções e conquistas) e a
+        lista das fontes de download que você adicionou.</li>
+      <li><strong>Para que é usado:</strong> somente para guardar esses arquivos e trazê-los de volta para você, neste ou em
+        outro computador seu.</li>
+      <li><strong>Seu e-mail do Google:</strong> é lido apenas para mostrar, nas configurações, qual conta está conectada.
+        Fica salvo só no seu PC (parcialmente oculto).</li>
+      <li><strong>Autorização:</strong> o acesso concedido pelo Google fica salvo apenas no seu computador. Nenhum dado do seu
+        Drive passa por servidores da Medusa — a comunicação é direta entre o seu PC e o Google.</li>
+      <li><strong>Compartilhamento:</strong> esses dados não são enviados a terceiros, não são usados para publicidade e não são
+        usados para treinar modelos de inteligência artificial.</li>
+    </ul>
+    <p>O uso de informações recebidas das APIs do Google segue a
+    <a href="https://developers.google.com/terms/api-services-user-data-policy">Política de Dados do Usuário dos Serviços de API do Google</a>,
+    incluindo os requisitos de Uso Limitado.</p>
+    <p><strong>Como desconectar:</strong> desligue “Salvar no meu Google Drive” nas configurações da Medusa e, se quiser,
+    remova o acesso em <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.
+    Os arquivos já enviados continuam no seu Drive até você apagá-los.</p>
+
+    <h2>Serviços de terceiros acessados pelo app</h2>
+    <p>Para funcionar, a Medusa faz pedidos diretos do seu PC a alguns serviços públicos. Esses serviços recebem o seu
+    endereço IP, como em qualquer acesso à internet, e seguem as próprias políticas de privacidade:</p>
+    <ul>
+      <li>Loja e APIs públicas da Steam e Wikipédia — capas, descrições e informações dos jogos;</li>
+      <li>GitHub — download dos componentes recomendados para jogos (.NET, DirectX, Visual C++), quando você pede;</li>
+      <li>os sites das fontes de download que você mesmo adicionar;</li>
+      <li>ao baixar por torrent, os outros participantes do torrent veem o seu endereço IP (é assim que o protocolo funciona).</li>
+    </ul>
+    <p>A Medusa não usa ferramentas de análise, rastreamento ou telemetria.</p>
+
+    <h2>Crianças</h2>
+    <p>A Medusa não coleta dados de ninguém, incluindo menores de idade.</p>
+
+    <h2>Mudanças nesta política</h2>
+    <p>Se esta política mudar, a nova versão será publicada nesta página, com a data de atualização.</p>
+
+    <h2>Contato</h2>
+    <p>Dúvidas sobre privacidade: abra uma “issue” na página do projeto no GitHub ou use o e-mail de suporte mostrado na
+    tela de autorização do Google.</p>
+
+    <footer>Medusa · <a href="index.html">Página inicial</a></footer>
+  </main>
+</body>
+</html>
