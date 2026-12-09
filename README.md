@@ -7,8 +7,7 @@
 > tipografia). Se você é designer ou ilustrador(a) e quer contribuir, abra uma *issue* com a sua ideia ou portfólio.
 
 > 🤖 **Feito com ajuda de inteligência artificial.** Boa parte do código, dos textos e das ferramentas da Medusa foi
-> escrita com assistentes de IA (como Claude, da Anthropic, e Codex, da OpenAI), a partir das ideias, decisões e
-> testes do autor. Revise antes de reutilizar e relate qualquer problema numa *issue*.
+> escrita com assistentes de IA.
 
 A Medusa é um launcher de jogos para Windows, de código aberto, que funciona no seu PC — sem contas e sem servidores
 próprios.
