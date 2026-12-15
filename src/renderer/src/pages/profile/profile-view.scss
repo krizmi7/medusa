@@ -1,0 +1,1005 @@
+// Medusa — página de perfil no estilo das páginas de perfil das lojas de PC (cabeçalho com
+// avatar/nível, coluna principal com vitrines e atividade, coluna lateral com status e insígnias),
+// com a identidade do Medusa (superfícies escuras, esmeralda, cantos arredondados).
+
+.mprof {
+  --mprof-play: #5fb0ff;
+  // Sem position aqui: o fundo do perfil se posiciona pela página inteira (.libre-profile-page).
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  color: var(--mds-text);
+
+  &__muted {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--mds-text-muted);
+  }
+
+  &__ok {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-size: 13px;
+    color: var(--mds-accent);
+  }
+
+  // -------------------------------------------------------------------------------------------
+  // Cabeçalho
+  // -------------------------------------------------------------------------------------------
+
+  // Fundo da página (imagem/GIF) atrás de tudo -----------------------------------------------
+
+  &__page-bg {
+    position: absolute;
+    z-index: 0;
+    top: 0;
+    left: 0;
+    width: 100%;
+    // A página do perfil ocupa no mínimo a área visível (ver .libre-profile-page abaixo), então o
+    // fundo cobre a janela inteira mesmo com pouco conteúdo. Em perfis compridos ele para em
+    // max(1400px, altura da janela) — sem esticar a imagem pela página toda — e some aos poucos.
+    height: min(100%, max(1400px, 100vh));
+    overflow: hidden;
+    pointer-events: none;
+    // Some só embaixo: o fundo aparece inteiro dos lados e se funde com a página no fim.
+    mask-image: linear-gradient(180deg, #000 0%, #000 70%, transparent 100%);
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center top;
+      opacity: 0.92;
+    }
+
+    // Escurece de leve em preto neutro (sem o tom esverdeado do tema, que virava um brilho
+    // verde na parte de baixo da janela).
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0.06) 0%, rgba(0, 0, 0, 0.3) 60%, var(--mprof-page-bg) 100%);
+    }
+  }
+
+  // Com fundo: os blocos ficam translúcidos para o fundo aparecer por trás (como nas lojas).
+  &--has-bg &__head,
+  &--has-bg &__panel,
+  &--has-bg &__side-block {
+    background: rgba(13, 18, 16, 0.74);
+    backdrop-filter: blur(8px);
+    border-color: rgba(255, 255, 255, 0.08);
+  }
+
+  &--has-bg &__banner-empty {
+    background: transparent;
+  }
+
+  &__head,
+  &__body {
+    position: relative;
+    z-index: 1;
+  }
+
+  // Banner do cabeçalho (como era antes) ---------------------------------------------------------
+
+  &__head {
+    overflow: hidden;
+    border-radius: 18px;
+    border: 1px solid var(--mds-line);
+    background: var(--mds-surface);
+  }
+
+  &__banner {
+    position: absolute;
+    inset: 0;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.55;
+      filter: saturate(1.1);
+    }
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(90deg, rgba(9, 12, 11, 0.82) 0%, rgba(9, 12, 11, 0.35) 55%, rgba(9, 12, 11, 0.75) 100%),
+        linear-gradient(180deg, rgba(9, 12, 11, 0.1) 0%, rgba(9, 12, 11, 0.92) 100%);
+    }
+  }
+
+  &__banner-empty {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(600px 260px at 15% 0%, rgba(47, 211, 154, 0.22), transparent 70%),
+      radial-gradient(500px 240px at 90% 100%, rgba(95, 176, 255, 0.12), transparent 70%),
+      var(--mds-surface);
+  }
+
+  &__side-block {
+    padding: 16px 18px;
+    border-radius: var(--mds-radius-card);
+    border: 1px solid var(--mds-line);
+    background: var(--mds-surface);
+  }
+
+  // Nuvem: ícone + estado num bloco só --------------------------------------------------------
+
+  &__cloud-status {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  &__cloud-icon {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    color: var(--mds-text-muted);
+    background: var(--mds-surface-3);
+    border: 1px solid var(--mds-line-strong);
+  }
+
+  &__cloud--ok &__cloud-icon {
+    color: var(--mds-accent);
+    background: var(--mds-accent-soft);
+    border-color: var(--mds-line-accent);
+    box-shadow: 0 0 18px -6px rgba(47, 211, 154, 0.7);
+  }
+
+  &__cloud-check {
+    position: absolute;
+    right: -4px;
+    bottom: -4px;
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    color: var(--mds-accent-ink);
+    background: var(--mds-accent);
+    border: 2px solid var(--mds-surface);
+  }
+
+  &__cloud-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+
+    strong {
+      font-family: var(--mds-font-heading);
+      font-size: 15px;
+    }
+
+    small {
+      font-size: 12px;
+      color: var(--mds-text-muted);
+    }
+  }
+
+  &__cloud--ok &__cloud-text strong {
+    color: var(--mds-accent);
+  }
+
+  &__playing {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: rgba(95, 176, 255, 0.1);
+    border: 1px solid rgba(95, 176, 255, 0.3);
+    color: var(--mds-text);
+    font-size: 13px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+
+    img {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+    }
+
+    span {
+      display: flex;
+      flex-direction: column;
+    }
+
+    small {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--mprof-play);
+    }
+  }
+
+  &__head-inner {
+    position: relative;
+    display: grid;
+    grid-template-columns: 164px minmax(0, 1fr) 300px;
+    align-items: end;
+    gap: 28px;
+    padding: 64px 28px 26px;
+  }
+
+  &__avatar {
+    width: 164px;
+    height: 164px;
+    padding: 3px;
+    box-sizing: border-box;
+    border-radius: 20px;
+    display: grid;
+    place-items: center;
+    color: var(--mds-text-muted);
+    background: linear-gradient(150deg, var(--mds-accent) 0%, rgba(47, 211, 154, 0.18) 55%, rgba(47, 211, 154, 0.55) 100%);
+    box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(0, 0, 0, 0.4);
+
+    img {
+      width: 100%;
+      height: 100%;
+      border-radius: 17px;
+      object-fit: cover;
+      background: var(--mds-bg-2);
+    }
+
+    &--playing {
+      background: linear-gradient(150deg, var(--mprof-play) 0%, rgba(95, 176, 255, 0.2) 55%, rgba(95, 176, 255, 0.6) 100%);
+    }
+  }
+
+  &__identity {
+    min-width: 0;
+    padding-bottom: 6px;
+
+    h1 {
+      margin: 0;
+      font-family: var(--mds-font-heading);
+      font-size: 34px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      line-height: 1.1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.6);
+    }
+  }
+
+  &__presence {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin: 8px 0 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--mprof-play);
+
+    i {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 10px currentColor;
+    }
+
+    strong {
+      color: var(--mds-text);
+      font-weight: 600;
+    }
+
+    &--playing {
+      color: var(--mprof-play);
+    }
+  }
+
+  &__bio {
+    display: block;
+    max-width: 560px;
+    margin: 12px 0 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--mds-text-soft);
+    overflow-wrap: anywhere;
+
+    &--empty {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px dashed var(--mds-line-strong);
+      background: transparent;
+      color: var(--mds-text-muted);
+      font-size: 13px;
+      cursor: pointer;
+
+      &:hover {
+        color: var(--mds-text);
+        border-color: var(--mds-line-accent);
+      }
+    }
+  }
+
+  &__level-box {
+    --level-hue: 158;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+    border-radius: 14px;
+    background: rgba(9, 12, 11, 0.72);
+    border: 1px solid var(--mds-line);
+    backdrop-filter: var(--mds-blur);
+  }
+
+  &__level-line {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-family: var(--mds-font-heading);
+    font-size: 24px;
+    font-weight: 600;
+  }
+
+  &__level-ring {
+    display: grid;
+    place-items: center;
+    min-width: 40px;
+    height: 40px;
+    padding: 0 4px;
+    box-sizing: border-box;
+    border-radius: 999px;
+    border: 2px solid hsl(var(--level-hue) 70% 60%);
+    box-shadow: 0 0 16px -4px hsl(var(--level-hue) 70% 55% / 0.8), inset 0 0 10px -4px hsl(var(--level-hue) 70% 55% / 0.8);
+    font-size: 18px;
+    color: var(--mds-text);
+  }
+
+  &__xp {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+
+    small {
+      font-size: 11.5px;
+      color: var(--mds-text-muted);
+    }
+  }
+
+  &__xp-bar {
+    height: 6px;
+    border-radius: 999px;
+    background: var(--mds-surface-3);
+    overflow: hidden;
+
+    span {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, hsl(var(--level-hue) 70% 45%), hsl(var(--level-hue) 75% 62%));
+    }
+  }
+
+  &__edit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 36px;
+    border-radius: 10px;
+    border: 1px solid var(--mds-line-strong);
+    background: var(--mds-surface-3);
+    color: var(--mds-text);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+      background var(--mds-ease),
+      color var(--mds-ease),
+      border-color var(--mds-ease);
+
+    &:hover {
+      background: var(--mds-accent);
+      border-color: var(--mds-accent);
+      color: var(--mds-accent-ink);
+    }
+  }
+
+  // -------------------------------------------------------------------------------------------
+  // Corpo
+  // -------------------------------------------------------------------------------------------
+
+  &__body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    align-items: start;
+    gap: 16px;
+  }
+
+  &__main,
+  &__side {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+  }
+
+  &__panel {
+    padding: 16px 18px 18px;
+    border-radius: var(--mds-radius-card);
+    border: 1px solid var(--mds-line);
+    background: var(--mds-surface);
+  }
+
+  &__panel-title {
+    margin: 0 0 14px;
+    font-family: var(--mds-font-heading);
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+
+  &__panel-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+
+    .mprof__panel-title {
+      margin-bottom: 14px;
+    }
+
+    &--bar {
+      margin: -16px -18px 16px;
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--mds-line);
+      background: linear-gradient(90deg, rgba(47, 211, 154, 0.08), transparent 60%), var(--mds-surface-2);
+      border-radius: var(--mds-radius-card) var(--mds-radius-card) 0 0;
+
+      .mprof__panel-title {
+        margin: 0;
+      }
+    }
+  }
+
+  &__panel-meta {
+    font-size: 13px;
+    color: var(--mds-text-soft);
+  }
+
+  &__panel-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--mds-text-muted);
+    cursor: pointer;
+
+    &:hover {
+      color: var(--mds-accent);
+    }
+  }
+
+  // Vitrine: jogo em destaque ---------------------------------------------------------------
+
+  &__showcase {
+    padding-bottom: 16px;
+  }
+
+  &__favorite {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 230px;
+    padding: 0;
+    overflow: hidden;
+    border-radius: 12px;
+    border: 1px solid var(--mds-line);
+    background: var(--mds-bg-2);
+    text-align: left;
+    cursor: pointer;
+
+    &:hover .mprof__favorite-art {
+      transform: scale(1.03);
+    }
+
+    &:hover {
+      border-color: var(--mds-line-accent);
+    }
+  }
+
+  &__favorite-art {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 30%;
+    transition: transform 0.5s ease;
+  }
+
+  &__favorite-shade {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(90deg, rgba(9, 12, 11, 0.9) 0%, rgba(9, 12, 11, 0.45) 45%, transparent 75%),
+      linear-gradient(0deg, rgba(9, 12, 11, 0.75) 0%, transparent 55%);
+  }
+
+  &__favorite-content {
+    position: absolute;
+    left: 22px;
+    right: 22px;
+    bottom: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  &__favorite-logo {
+    max-width: min(320px, 60%);
+    max-height: 86px;
+    object-fit: contain;
+    object-position: left bottom;
+    filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.6));
+  }
+
+  &__favorite-title {
+    font-family: var(--mds-font-heading);
+    font-size: 28px;
+    font-weight: 700;
+    color: #fff;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.7);
+  }
+
+  &__favorite-stats {
+    display: flex;
+    gap: 26px;
+
+    > span {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    strong {
+      font-family: var(--mds-font-heading);
+      font-size: 20px;
+      color: #fff;
+    }
+
+    small {
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.65);
+    }
+  }
+
+  // Vitrine: conquistas ----------------------------------------------------------------------
+
+  &__trophies {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+  }
+
+  &__trophy-numbers {
+    display: flex;
+    gap: 22px;
+    padding-right: 22px;
+    border-right: 1px solid var(--mds-line);
+    flex-shrink: 0;
+
+    span {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    strong {
+      font-family: var(--mds-font-heading);
+      font-size: 30px;
+      font-weight: 600;
+      line-height: 1;
+    }
+
+    small {
+      font-size: 11.5px;
+      color: var(--mds-text-muted);
+    }
+  }
+
+  &__trophy-shelf {
+    flex: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  &__trophy {
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    overflow: hidden;
+    border-radius: 12px;
+    border: 1px solid var(--mds-line-strong);
+    background: var(--mds-surface-2);
+    color: var(--mds-accent);
+    transition:
+      transform var(--mds-ease),
+      border-color var(--mds-ease),
+      box-shadow var(--mds-ease);
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    &:hover {
+      transform: translateY(-2px);
+      border-color: var(--mds-line-accent);
+      box-shadow: 0 8px 18px -10px rgba(47, 211, 154, 0.7);
+    }
+  }
+
+  &__tiers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 14px;
+
+    span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      color: var(--mds-text-soft);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--mds-line);
+    }
+
+    i {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--tier);
+    }
+
+    strong {
+      color: var(--tier);
+    }
+  }
+
+  // Atividade recente ------------------------------------------------------------------------
+
+  &__activity-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  &__game {
+    overflow: hidden;
+    border-radius: 12px;
+    border: 1px solid var(--mds-line);
+    background: var(--mds-surface-2);
+  }
+
+  &__game-main {
+    display: grid;
+    grid-template-columns: 168px minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    column-gap: 16px;
+    width: 100%;
+    padding: 10px;
+    text-align: left;
+    color: inherit;
+    cursor: pointer;
+    transition: background var(--mds-ease);
+
+    &:hover {
+      background: var(--mds-surface-3);
+
+      .mprof__game-title {
+        color: var(--mds-accent-strong);
+      }
+    }
+  }
+
+  &__game-capsule {
+    grid-row: 1 / 3;
+    width: 168px;
+    height: 80px;
+    overflow: hidden;
+    border-radius: 8px;
+    background: var(--mds-bg-2);
+    display: grid;
+    place-items: center;
+    font-family: var(--mds-font-heading);
+    font-size: 26px;
+    color: var(--mds-text-muted);
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+  }
+
+  &__game-title {
+    font-family: var(--mds-font-heading);
+    font-size: 15px;
+    font-weight: 600;
+    transition: color var(--mds-ease);
+  }
+
+  &__game-meta {
+    align-self: end;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    font-size: 12.5px;
+    color: var(--mds-text-muted);
+  }
+
+  &__game-achievements {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-top: 1px solid var(--mds-line);
+    background: rgba(0, 0, 0, 0.18);
+
+    > svg {
+      color: var(--mds-accent);
+    }
+  }
+
+  &__game-progress {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+
+  &__game-bar {
+    display: block;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--mds-surface-3);
+    overflow: hidden;
+
+    span {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--mds-accent), var(--mds-accent-strong));
+    }
+  }
+
+  &__game-icons {
+    display: flex;
+    gap: 6px;
+
+    span {
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      overflow: hidden;
+      border-radius: 7px;
+      border: 1px solid var(--mds-line-strong);
+      background: var(--mds-surface-3);
+      color: var(--mds-accent);
+    }
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+  }
+
+  &__activity-foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 14px;
+    margin-top: 14px;
+
+    button {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--mds-text-muted);
+      cursor: pointer;
+
+      &:hover {
+        color: var(--mds-accent);
+      }
+    }
+  }
+
+  // -------------------------------------------------------------------------------------------
+  // Coluna lateral
+  // -------------------------------------------------------------------------------------------
+
+  &__side-block h3 {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin: 0 0 14px;
+    font-family: var(--mds-font-heading);
+    font-size: 15px;
+    font-weight: 600;
+
+    span {
+      font-size: 22px;
+      font-weight: 300;
+      color: var(--mds-text-muted);
+    }
+
+    svg {
+      align-self: center;
+      color: var(--mds-accent);
+    }
+  }
+
+  &__counts {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px 8px;
+
+    > button,
+    > span {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 14px;
+      color: var(--mds-text-soft);
+      text-align: left;
+
+      strong {
+        font-family: var(--mds-font-heading);
+        font-size: 20px;
+        font-weight: 300;
+        color: var(--mds-text-muted);
+      }
+    }
+
+    > button {
+      cursor: pointer;
+
+      &:hover {
+        background: var(--mds-surface-2);
+        color: var(--mds-text);
+
+        strong {
+          color: var(--mds-accent);
+        }
+      }
+    }
+  }
+
+  &__cloud {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    h3 {
+      margin-bottom: 2px;
+    }
+  }
+
+  &__cloud-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+
+    button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 34px;
+      border-radius: 9px;
+      border: 1px solid var(--mds-line-strong);
+      background: var(--mds-surface-2);
+      color: var(--mds-text-soft);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+
+      &:hover:not(:disabled) {
+        color: var(--mds-text);
+        border-color: var(--mds-line-accent);
+      }
+
+      &:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+    }
+  }
+}
+
+// Janela estreita: uma coluna; o quadro do nível vai para baixo do nome.
+@media (max-width: 1080px) {
+  .mprof {
+    &__head-inner {
+      grid-template-columns: 120px minmax(0, 1fr);
+      gap: 20px;
+      padding-top: 48px;
+    }
+
+    &__avatar {
+      width: 120px;
+      height: 120px;
+    }
+
+    &__level-box {
+      grid-column: 1 / -1;
+    }
+
+    &__body {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    &__game-main {
+      grid-template-columns: 120px minmax(0, 1fr);
+    }
+
+    &__game-capsule {
+      width: 120px;
+      height: 64px;
+    }
+  }
+}
+
+// A página do perfil ocupa a largura toda para o fundo (imagem/GIF) cobrir a tela; o conteúdo
+// continua centralizado e limitado pelo .mprof. Sem barra de rolagem horizontal.
+// Ela cresce até o fim da área visível (flex: a camada da página já ocupa a altura toda), para o
+// fundo e o preto da página irem até embaixo mesmo com pouco conteúdo. overflow: clip corta o que
+// passar dos lados sem virar uma área de rolagem própria (overflow-x: hidden fazia isso e cortava
+// o fundo na altura do conteúdo: metade da tela ficava sem fundo em telas altas).
+html .libre-profile-page:has(.mprof) {
+  position: relative;
+  flex: 1 0 auto;
+  max-width: none;
+  overflow: clip;
+}
+
+// Com fundo próprio: a página fica em preto neutro, para a imagem/GIF sumir embaixo sem
+// clarão verde (o fundo do tema é levemente esverdeado e aparecia como brilho na borda).
+html .libre-profile-page:has(.mprof--has-bg) {
+  background: var(--mprof-page-bg);
+}
+
+html .libre-profile-page {
+  --mprof-page-bg: #030404;
+}

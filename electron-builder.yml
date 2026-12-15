@@ -1,0 +1,87 @@
+appId: org.medusa.launcher
+productName: Medusa
+directories:
+  buildResources: build
+extraResources:
+  - libre
+  - ludusavi
+  - medusa-downloads
+  - hydra-native
+  - from: LICENSE
+    to: LICENSE-Hydra.txt
+  - from: node_modules/create-desktop-shortcuts/src/windows.vbs
+  - from: resources/achievement.wav
+files:
+  - "!dist{,/**}"
+  - "!release{,/**}"
+  - "!release-b{,/**}"
+  - "!**/.vscode/*"
+  - "!src/*"
+  - "!native/hydra-native/target"
+  - "!native/hydra-native/target/**"
+  - "!electron.vite.config.{js,ts,mjs,cjs}"
+  - "!{.eslintignore,.eslintrc.cjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md}"
+  - "!{.env,.env.*,.npmrc,pnpm-lock.yaml}"
+  - "!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}"
+  - "!logs-compilacao{,/**}"
+  - "!{Compilar.cmd,LEIA-ME-MEDUSA.md,LEIA-ME-HYDRA-LIVRE.md}"
+  # A Medusa: fora do pacote o que o app instalado nunca lê. O 7-Zip vai para resources/ (extraResources
+  # abaixo; binaries/ só é usado rodando pelo código-fonte), os mapas de depuração (.map, ~15 MB) não
+  # são usados em execução e docs/ é documentação do repositório.
+  - "!binaries{,/**}"
+  - "!docs{,/**}"
+  - "!out/**/*.map"
+asarUnpack:
+  - resources/**
+  - node_modules/sharp/**
+  - node_modules/@img/sharp-libvips-*/**
+win:
+  executableName: Medusa
+  extraResources:
+    - from: binaries/7z.exe
+    - from: binaries/7z.dll
+  target:
+    - nsis
+    - portable
+nsis:
+  # Desinstalar não apaga a pasta de dados (saves, biblioteca, configurações).
+  deleteAppDataOnUninstall: false
+  artifactName: ${name}-${version}-setup.${ext}
+  shortcutName: ${productName}
+  uninstallDisplayName: ${productName}
+  createDesktopShortcut: always
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+
+portable:
+  artifactName: ${name}-${version}-portable.${ext}
+mac:
+  entitlementsInherit: build/entitlements.mac.plist
+  extraResources:
+    - from: binaries/7zz
+  extendInfo:
+    - NSCameraUsageDescription: Application requests access to the device's camera.
+    - NSMicrophoneUsageDescription: Application requests access to the device's microphone.
+    - NSDocumentsFolderUsageDescription: Application requests access to the user's Documents folder.
+    - NSDownloadsFolderUsageDescription: Application requests access to the user's Downloads folder.
+  notarize: false
+dmg:
+  artifactName: ${name}-${version}.${ext}
+linux:
+  extraResources:
+    - from: binaries/7zzs
+    - from: binaries/umu/umu-run
+  target:
+    - AppImage
+    - snap
+    - deb
+    - rpm
+  maintainer: electronjs.org
+  category: Game
+  mimeTypes:
+    - x-scheme-handler/medusa
+    - x-scheme-handler/hydralivre
+appImage:
+  artifactName: ${name}-${version}.${ext}
+npmRebuild: false
+publish: null

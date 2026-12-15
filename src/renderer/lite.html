@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Medusa Lite</title>
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' local: data:;"
+    />
+  </head>
+  <body>
+    <header class="bar">
+      <div class="brand">
+        <strong>Medusa</strong><span class="pill">Lite</span>
+      </div>
+    </header>
+
+    <div class="toolbar">
+      <label class="search">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 1.5a5.5 5.5 0 0 1 4.38 8.82l3.15 3.15a.75.75 0 1 1-1.06 1.06l-3.15-3.15A5.5 5.5 0 1 1 7 1.5Zm0 1.5a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/></svg>
+        <input id="search" type="search" placeholder="Pesquisar na biblioteca" aria-label="Pesquisar na biblioteca" autocomplete="off" spellcheck="false" />
+        <kbd>Ctrl F</kbd>
+      </label>
+      <nav class="tabs" aria-label="Seções">
+        <button id="tab-library" class="tab" aria-pressed="true">Biblioteca <span id="count-library" class="count"></span></button>
+        <button id="tab-downloads" class="tab" aria-pressed="false">Downloads <span id="count-downloads" class="count"></span></button>
+      </nav>
+    </div>
+
+    <main id="list" class="list" aria-live="polite"></main>
+    <p id="empty" class="empty" hidden></p>
+    <button id="more" class="more" hidden>Mostrar mais</button>
+
+    <footer class="footer">
+      <span id="version" class="footer__version"></span>
+      <button id="full" class="button button--ghost">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.75 2h4.5a.75.75 0 0 1 0 1.5H3.5v9h9V8.75a.75.75 0 0 1 1.5 0v4.5A.75.75 0 0 1 13.25 14H2.75A.75.75 0 0 1 2 13.25V2.75A.75.75 0 0 1 2.75 2Zm6.5 0h4a.75.75 0 0 1 .75.75v4a.75.75 0 0 1-1.5 0V4.56L8.53 8.53a.75.75 0 0 1-1.06-1.06l3.97-3.97H9.25a.75.75 0 0 1 0-1.5Z"/></svg>
+        Interface completa
+      </button>
+    </footer>
+
+    <script type="module" src="/src/lite/lite.ts"></script>
+  </body>
+</html>

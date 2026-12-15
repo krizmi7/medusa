@@ -1,0 +1,187 @@
+import type { Downloader } from "@shared";
+import type {
+  GameShop,
+  SteamAchievement,
+  UnlockedAchievement,
+} from "./game.types";
+import type { DownloadStatus } from "./download.types";
+
+export interface Auth {
+  accessToken: string;
+  refreshToken: string;
+  tokenExpirationTimestamp: number;
+}
+
+export interface User {
+  id: string;
+  displayName: string;
+  profileImageUrl: string | null;
+  backgroundImageUrl: string | null;
+  /* Local-only profile fields (no remote account) */
+  username?: string;
+  bio?: string;
+  profileVisibility?: "PUBLIC" | "PRIVATE" | "FRIENDS";
+}
+
+export interface Game {
+  title: string;
+  iconUrl: string | null;
+  libraryHeroImageUrl: string | null;
+  logoImageUrl: string | null;
+  customIconUrl?: string | null;
+  customLogoImageUrl?: string | null;
+  customHeroImageUrl?: string | null;
+  /** Capa vertical escolhida pelo usuário (biblioteca e janela de abertura). */
+  customCoverImageUrl?: string | null;
+  /** AppID da Steam descoberto para jogos personalizados (imagens, conquistas, avaliações). */
+  libreSteamAppId?: string;
+  originalIconPath?: string | null;
+  originalLogoPath?: string | null;
+  originalHeroPath?: string | null;
+  customOriginalIconPath?: string | null;
+  customOriginalLogoPath?: string | null;
+  customOriginalHeroPath?: string | null;
+  customOriginalCoverPath?: string | null;
+  playTimeInMilliseconds: number;
+  unsyncedDeltaPlayTimeInMilliseconds?: number;
+  lastTimePlayed: Date | null;
+  addedToLibraryAt?: Date | null;
+  objectId: string;
+  shop: GameShop;
+  remoteId: string | null;
+  collectionIds?: string[];
+  isDeleted: boolean;
+  winePrefixPath?: string | null;
+  protonPath?: string | null;
+  executablePath?: string | null;
+  launchOptions?: string | null;
+  autoRunMangohud?: boolean | null;
+  autoRunGamemode?: boolean | null;
+  favorite?: boolean;
+  achievementCount?: number;
+  unlockedAchievementCount?: number;
+  automaticCloudSync?: boolean;
+  hasManuallyUpdatedPlaytime?: boolean;
+  newDownloadOptionsCount?: number;
+  installedSizeInBytes?: number | null;
+  installerSizeInBytes?: number | null;
+  steamShortcutAppId?: number;
+}
+
+export interface Download {
+  shop: GameShop;
+  objectId: string;
+  uri: string;
+  folderName: string | null;
+  downloadPath: string;
+  progress: number;
+  downloader: Downloader;
+  bytesDownloaded: number;
+  fileSize: number | null;
+  shouldSeed: boolean;
+  status: DownloadStatus | null;
+  queued: boolean;
+  pinnedToHero?: boolean;
+  timestamp: number;
+  extracting: boolean;
+  extractionProgress?: number;
+  automaticallyExtract: boolean;
+  automaticallyDeleteArchiveFiles: boolean;
+  fileIndices?: number[];
+  selectedFilesSize?: number | null;
+}
+
+export interface DownloadLayoutState {
+  version: 1;
+  queueOrder: string[];
+  pausedOrder: string[];
+}
+
+export interface GameAchievement {
+  achievements: SteamAchievement[];
+  unlockedAchievements: UnlockedAchievement[];
+  updatedAt: number | undefined;
+  language: string | undefined;
+  /** Último "Resetar conquistas": as do Drive anteriores a esta data não voltam. */
+  resetAt?: number;
+}
+
+export type AchievementCustomNotificationPosition =
+  | "top-left"
+  | "top-center"
+  | "top-right"
+  | "bottom-left"
+  | "bottom-center"
+  | "bottom-right";
+
+export interface DownloadDirectoryPreference {
+  path: string;
+  createdAt: string;
+  source: "manual" | "auto";
+}
+
+export interface UserPreferences {
+  downloadsPath?: string | null;
+  downloadDirectories?: DownloadDirectoryPreference[];
+  optionalDownloadsPaths?: string[];
+  ggDealsApiKey?: string | null;
+  language?: string;
+  realDebridApiToken?: string | null;
+  premiumizeApiToken?: string | null;
+  allDebridApiToken?: string | null;
+  torBoxApiToken?: string | null;
+  preferQuitInsteadOfHiding?: boolean;
+  runAtStartup?: boolean;
+  startMinimized?: boolean;
+  launchToLibraryPage?: boolean;
+  launchInBigPicture?: boolean;
+  /** Medusa: janela compacta e sem tarefas de fundo dispensáveis. */
+  liteMode?: boolean;
+  disableNsfwAlert?: boolean;
+  enableAutoInstall?: boolean;
+  seedAfterDownloadComplete?: boolean;
+  showHiddenAchievementsDescription?: boolean;
+  showDownloadSpeedInMegabits?: boolean;
+  downloadNotificationsEnabled?: boolean;
+  repackUpdatesNotificationsEnabled?: boolean;
+  achievementNotificationsEnabled?: boolean;
+  achievementCustomNotificationsEnabled?: boolean;
+  achievementCustomNotificationPosition?: AchievementCustomNotificationPosition;
+  achievementSoundVolume?: number;
+  showDownloadSpeedInMegabytes?: boolean;
+  extractFilesByDefault?: boolean;
+  deleteArchiveFilesAfterExtractionByDefault?: boolean;
+  enableSteamAchievements?: boolean;
+  autoplayGameTrailers?: boolean;
+  hideToTrayOnGameStart?: boolean;
+  enableNewDownloadOptionsBadges?: boolean;
+  createStartMenuShortcut?: boolean;
+  maxDownloadSpeedBytesPerSecond?: number | null;
+  defaultProtonPath?: string | null;
+  autoRunMangohud?: boolean;
+  autoRunGamemode?: boolean;
+}
+
+export interface ScreenState {
+  x?: number;
+  y?: number;
+  height: number;
+  width: number;
+  isMaximized: boolean;
+}
+
+/** Medusa — item da biblioteca na janela do Modo Lite (só o necessário para listar e jogar). */
+export interface LiteGame {
+  id: string;
+  shop: GameShop;
+  objectId: string;
+  title: string;
+  iconUrl: string | null;
+  executablePath: string | null;
+  launchOptions: string | null;
+  playTimeInMilliseconds: number;
+  lastTimePlayed: string | null;
+  favorite: boolean;
+  download: Pick<Download, "status" | "progress" | "queued" | "extracting" | "fileSize"> | null;
+}
+

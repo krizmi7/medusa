@@ -1,0 +1,39 @@
+$background-color: #111614;
+$dark-background-color: #0b0f0e;
+
+$muted-color: #e8efec;
+$body-color: #b6c3be;
+
+$border-color: rgba(255, 255, 255, 0.07);
+$success-color: #1fa774;
+$danger-color: #8f2133;
+$error-color: #f0566a;
+$warning-color: #ffc107;
+
+$brand-teal: #2fd39a;
+$brand-blue: #1fb5a0;
+
+$disabled-opacity: 0.5;
+$active-opacity: 0.7;
+
+$spacing-unit: 8px;
+
+$toast-z-index: 150;
+$bottom-panel-z-index: 3;
+$title-bar-z-index: 4;
+$backdrop-z-index: 4;
+$modal-z-index: 5;
+
+$body-font-size: 14px;
+$small-font-size: 12px;
+
+$app-container: app-container;
+
+// Medusa: esmeralda sobre grafite. Tokens completos (CSS) em scss/medusa.scss.
+$accent-color: #2fd39a;
+$accent-strong: #5ff0bd;
+$accent-ink: #04120d;
+$radius-sm: 8px;
+$radius-md: 12px;
+$radius-lg: 16px;
+$heading-font: "Space Grotesk", "Noto Sans", sans-serif;

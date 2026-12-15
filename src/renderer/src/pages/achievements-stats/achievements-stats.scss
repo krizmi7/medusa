@@ -1,0 +1,704 @@
+// Medusa — página de Conquistas: resumo no topo e categorias (Jogos, Raridade, Recentes,
+// Faltando, Perfil) em abas.
+
+.ach {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: var(--mds-space-5);
+  padding-bottom: var(--mds-space-7);
+  color: var(--mds-text);
+
+  // Topo ----------------------------------------------------------------------------------------
+
+  &__hero {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 20px 24px;
+    border-radius: var(--mds-radius-lg);
+    border: 1px solid var(--mds-line);
+    background:
+      radial-gradient(520px 180px at 0% 0%, rgba(47, 211, 154, 0.12), transparent 70%),
+      var(--mds-surface);
+  }
+
+  &__hero-main {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+
+    h1 {
+      margin: 0;
+      font-family: var(--mds-font-heading);
+      font-size: 24px;
+    }
+
+    p {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--mds-text-muted);
+    }
+  }
+
+  &__hero-icon {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    border-radius: var(--mds-radius-md);
+    color: var(--mds-accent);
+    background: var(--mds-accent-soft);
+    box-shadow: inset 0 0 0 1px rgba(47, 211, 154, 0.25);
+  }
+
+  &__hero-progress {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  &__ring {
+    --p: 0;
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background:
+      radial-gradient(closest-side, var(--mds-surface) 78%, transparent 80%),
+      conic-gradient(var(--mds-accent) calc(var(--p) * 1%), var(--mds-surface-3) 0);
+
+    strong {
+      font-family: var(--mds-font-heading);
+      font-size: 15px;
+    }
+  }
+
+  &__level {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 200px;
+    font-size: 13px;
+    color: var(--mds-text-soft);
+
+    strong {
+      font-family: var(--mds-font-heading);
+      font-size: 18px;
+      color: var(--mds-text);
+    }
+
+    small {
+      font-size: 11.5px;
+      color: var(--mds-text-muted);
+    }
+  }
+
+  &__level-bar {
+    display: block;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--mds-surface-3);
+    overflow: hidden;
+
+    span {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--mds-accent), var(--mds-accent-strong));
+    }
+  }
+
+  &__stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 2fr);
+    gap: 12px;
+  }
+
+  &__stat {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    padding: 14px 16px;
+    border-radius: var(--mds-radius-card);
+    border: 1px solid var(--mds-line);
+    background: var(--mds-surface);
+
+    > svg {
+      color: var(--mds-accent);
+      margin-bottom: 4px;
+    }
+
+    strong {
+      font-family: var(--mds-font-heading);
+      font-size: 22px;
+      font-weight: 600;
+
+      small {
+        font-size: 14px;
+        color: var(--mds-text-muted);
+      }
+    }
+
+    > span {
+      font-size: 12px;
+      color: var(--mds-text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+
+  &__stat-name {
+    font-size: 17px !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  // Abas + busca --------------------------------------------------------------------------------
+
+  &__toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--mds-line);
+  }
+
+  &__tabs {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+
+  &__tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--mds-text-soft);
+    cursor: pointer;
+    transition:
+      background var(--mds-ease),
+      color var(--mds-ease);
+
+    span {
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      color: var(--mds-text-muted);
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    &:hover {
+      color: var(--mds-text);
+      background: var(--mds-surface-2);
+    }
+
+    &--active {
+      color: var(--mds-accent-strong);
+      background: var(--mds-accent-soft);
+      box-shadow: inset 0 0 0 1px var(--mds-line-accent);
+
+      span {
+        color: var(--mds-accent-strong);
+        background: rgba(47, 211, 154, 0.14);
+      }
+    }
+  }
+
+  &__search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 260px;
+    height: 36px;
+    padding: 0 10px 0 12px;
+    border-radius: 999px;
+    border: 1px solid var(--mds-line-strong);
+    background: var(--mds-bg-2);
+    color: var(--mds-text-muted);
+
+    &:focus-within {
+      border-color: var(--mds-line-accent);
+      color: var(--mds-accent);
+    }
+
+    input,
+    input:focus,
+    input:focus-visible {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      padding: 0;
+      border: 0 !important;
+      outline: none !important;
+      box-shadow: none !important;
+      background: transparent !important;
+      color: var(--mds-text);
+      font: inherit;
+      font-size: 13px;
+    }
+
+    button {
+      display: grid;
+      place-items: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      color: var(--mds-text-muted);
+      cursor: pointer;
+    }
+  }
+
+  &__empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 48px 16px;
+    font-size: 13px;
+    color: var(--mds-text-muted);
+    text-align: center;
+
+    > svg {
+      color: var(--mds-accent);
+    }
+
+    strong {
+      font-family: var(--mds-font-heading);
+      font-size: 17px;
+      color: var(--mds-text);
+    }
+  }
+
+  &__note {
+    margin: 0;
+    font-size: 13px;
+    color: var(--mds-text-muted);
+  }
+
+  // Jogos ---------------------------------------------------------------------------------------
+
+  &__games {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+    gap: 12px;
+  }
+
+  // Grupos (raridade, recentes, faltando, perfil) ---------------------------------------------
+
+  &__groups {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+
+  &__group {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    h2 {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      margin: 0;
+      font-family: var(--mds-font-heading);
+      font-size: 16px;
+      font-weight: 600;
+
+      > i {
+        align-self: center;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--tier, var(--mds-accent));
+        box-shadow: 0 0 10px var(--tier, var(--mds-accent));
+      }
+
+      small {
+        font-family: var(--mds-font-body);
+        font-size: 12px;
+        font-weight: 400;
+        color: var(--mds-text-muted);
+      }
+
+      > span {
+        margin-left: auto;
+        font-family: var(--mds-font-body);
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--mds-text-muted);
+      }
+    }
+  }
+
+  &__tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 8px;
+  }
+
+  &__tier-overview {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    span {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      color: var(--mds-text-muted);
+      background: var(--mds-surface);
+      border: 1px solid var(--mds-line);
+    }
+
+    i {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--tier);
+    }
+
+    strong {
+      color: var(--tier);
+    }
+  }
+
+  &__more {
+    align-self: center;
+    height: 36px;
+    padding: 0 18px;
+    border-radius: 999px;
+    border: 1px solid var(--mds-line-strong);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--mds-text-soft);
+    cursor: pointer;
+
+    &:hover {
+      color: var(--mds-text);
+      border-color: var(--mds-line-accent);
+    }
+  }
+
+  &__link {
+    margin-left: auto;
+    font-family: var(--mds-font-body);
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--mds-accent);
+    cursor: pointer;
+  }
+
+  &__showcase {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 10px;
+  }
+
+  &__showcase-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 16px 10px;
+    border-radius: var(--mds-radius-card);
+    border: 1px solid var(--mds-line);
+    background: var(--mds-surface);
+    text-align: center;
+
+    img {
+      width: 64px;
+      height: 64px;
+      border-radius: 12px;
+    }
+
+    strong {
+      font-size: 13px;
+    }
+
+    small {
+      font-size: 11.5px;
+      color: var(--mds-text-muted);
+    }
+  }
+
+  &__platinums {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    span {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: var(--mds-radius-md);
+      border: 1px solid rgba(217, 228, 240, 0.25);
+      background: var(--mds-surface);
+      color: #d9e4f0;
+    }
+
+    small {
+      color: var(--mds-text-muted);
+    }
+  }
+}
+
+// Cartão de jogo -------------------------------------------------------------------------------
+
+.ach-game {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr);
+  gap: 14px;
+  padding: 10px;
+  border-radius: var(--mds-radius-card);
+  border: 1px solid var(--mds-line);
+  background: var(--mds-surface);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color var(--mds-ease),
+    background var(--mds-ease),
+    transform var(--mds-ease);
+
+  &:hover {
+    border-color: var(--mds-line-accent);
+    background: var(--mds-surface-2);
+    transform: translateY(-1px);
+  }
+
+  &__art {
+    position: relative;
+    display: grid;
+    place-items: center;
+    height: 88px;
+    overflow: hidden;
+    border-radius: 10px;
+    background: var(--mds-bg-2);
+    color: var(--mds-text-muted);
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    em {
+      position: absolute;
+      left: 6px;
+      bottom: 6px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-style: normal;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #0c100f;
+      background: #d9e4f0;
+    }
+  }
+
+  &__body {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+
+    > strong {
+      font-family: var(--mds-font-heading);
+      font-size: 14.5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+
+  &__count {
+    font-size: 13px;
+    font-weight: 600;
+
+    small {
+      color: var(--mds-text-muted);
+      font-weight: 400;
+    }
+  }
+
+  &__bar {
+    display: block;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--mds-surface-3);
+    overflow: hidden;
+
+    span {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--mds-accent), var(--mds-accent-strong));
+    }
+  }
+
+  &__foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: auto;
+
+    small {
+      font-size: 11.5px;
+      color: var(--mds-text-muted);
+    }
+  }
+
+  &__icons {
+    display: flex;
+    gap: 4px;
+
+    img {
+      width: 24px;
+      height: 24px;
+      border-radius: 5px;
+      border: 1px solid var(--mds-line-strong);
+    }
+  }
+}
+
+// Conquista ------------------------------------------------------------------------------------
+
+.ach-tile {
+  --tier: #9fb0aa;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px 8px 8px;
+  border-radius: 12px;
+  border: 1px solid var(--mds-line);
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--tier) 9%, transparent), transparent 45%),
+    var(--mds-surface);
+
+  &__icon {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    overflow: hidden;
+    border-radius: 9px;
+    border: 1px solid color-mix(in srgb, var(--tier) 45%, transparent);
+    background: var(--mds-surface-3);
+    color: var(--mds-text-muted);
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+  }
+
+  &__text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+
+    strong {
+      font-size: 13px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    small {
+      font-size: 11.5px;
+      color: var(--mds-text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+
+  &__meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+
+    i {
+      font-style: normal;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--tier);
+    }
+
+    small {
+      font-size: 11.5px;
+      color: var(--mds-text-muted);
+    }
+  }
+
+  &--locked {
+    background: var(--mds-surface);
+
+    .ach-tile__icon img {
+      filter: grayscale(1);
+      opacity: 0.55;
+    }
+
+    .ach-tile__text strong {
+      color: var(--mds-text-soft);
+    }
+  }
+}
+
+@media (max-width: 1000px) {
+  .ach {
+    &__stats {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    &__hero {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  }
+}
+
+// Medusa: origem das conquistas do jogo (local do Medusa / Goldberg / emulador / Steam).
+.ach-game__origins {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.ach-game__origin {
+  align-self: flex-start;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.6);
+}

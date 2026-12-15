@@ -1,0 +1,118 @@
+// Medusa da barra superior: sempre centralizada na janela e com a altura toda da barra (encosta em cima
+// e embaixo). Os lados é que cedem espaço: as medidas e os data-* vêm de topbar-layout.ts.
+
+.medusa-banner {
+  display: block;
+  height: var(--mds-medusa, var(--mds-header-height, 52px));
+  aspect-ratio: 440.4 / 53;
+  pointer-events: none;
+
+  &__art {
+    display: block;
+    width: 100%;
+    height: 100%;
+    user-select: none;
+    transition: filter 200ms ease;
+  }
+}
+
+// Fora da grade: a marca fica no centro exato da barra (= da janela), sem depender da reserva
+// para os botões da janela nem da escala do Windows. Os lados continuam nas colunas 1 e 3.
+html .topnav__brand.topnav__brand--banner {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  height: auto;
+  padding: 0;
+  border-radius: 0;
+
+  // Sem o halo verde atrás da marca.
+  &::before {
+    display: none;
+  }
+
+  &:hover .medusa-banner__art {
+    filter: brightness(1.15);
+  }
+
+  &:focus-visible {
+    outline: 2px solid rgba(47, 211, 154, 0.8);
+    outline-offset: -2px;
+  }
+}
+
+html .topnav .topnav__side--left {
+  grid-column: 1;
+}
+
+html .topnav .topnav__side--right {
+  grid-column: 3;
+}
+
+html .header.topnav[data-rotulos="nao"] .topnav__side--left .topnav__label {
+  display: none;
+}
+
+html .header.topnav[data-rotulos="nao"] .topnav__link {
+  padding: 0 10px;
+}
+
+html .header.topnav .topnav__crumb {
+  max-width: var(--mds-crumb-max, none);
+  box-sizing: border-box;
+}
+
+html .header.topnav[data-perfil="foto"] .sidebar-profile__info {
+  display: none;
+}
+
+html .header.topnav .header__search {
+  width: var(--mds-busca, 220px);
+  flex: none;
+}
+
+// Aberta, a busca pode passar por cima da Medusa (fundo opaco); a Medusa não sai do lugar.
+html .header.topnav .header__search--focused {
+  position: relative;
+  z-index: 2;
+  width: 300px;
+  margin-left: calc(var(--mds-busca, 220px) - 300px + var(--mds-space-2));
+  background: #121716;
+}
+
+html .header.topnav[data-busca="lupa"] .header__search:not(.header__search--focused) {
+  padding: 0;
+  justify-content: center;
+  cursor: pointer;
+
+  .header__search-input {
+    flex: 0 0 0;
+    width: 0;
+    padding: 0;
+    opacity: 0;
+  }
+
+  .header__action-button + .header__search-input + .header__action-button {
+    display: none;
+  }
+}
+
+// O contorno de foco já é o da cápsula inteira; o retângulo do campo cortava a forma dela.
+html .header.topnav .header__search-input:focus-visible {
+  outline: none;
+}
+
+// Há um texto na busca, mas só a lupa está à mostra.
+html .header.topnav[data-busca="lupa"] .header__search--filled:not(.header__search--focused) {
+  border-color: var(--mds-line-accent);
+
+  .header__action-button {
+    color: var(--mds-accent);
+  }
+}
+
+// Sem a listra de luz verde embaixo da Medusa.
+html .header.topnav::after {
+  display: none;
+}

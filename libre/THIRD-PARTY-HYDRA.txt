@@ -1,0 +1,55 @@
+Hydra Livre — créditos e licença de código/dados adaptados do Hydra Launcher
+=============================================================================
+
+O Hydra Livre é uma reconstrução independente do Hydra Launcher. As partes abaixo foram
+adaptadas do código-fonte aberto do Hydra Launcher (https://github.com/hydralauncher/hydra),
+distribuído sob a licença MIT reproduzida no fim deste arquivo. Todo o crédito pelo trabalho
+original é dos desenvolvedores do Hydra.
+
+1. Formato e validação das fontes (Hydra Library)
+   Origem: src/renderer/src/workers/download-sources.worker.ts (tag v3.4.10, commit 4fbcfb21e5111b7f88e0cbdc79d62b81b14dd1d5)
+           src/main/events/helpers/validators.ts (tag v2.1.7)
+   Uso no Hydra Livre: libre/catalogue.cjs — mesmo formato {name, downloads:[{title, uris,
+   uploadDate, fileSize}]}, importação por URL, atualização condicional por ETag (If-None-Match)
+   e contagem de downloads novos. Diferenças: tudo roda no PC do usuário (sem o servidor do
+   Hydra), entradas malformadas são ignoradas em vez de invalidar a fonte inteira, e fontes
+   locais (.json salvo pelo navegador) também são aceitas.
+
+2. Normalização de nomes de jogos
+   Origem: src/shared/index.ts → formatName, removeSpecialEditionFromName, charMap;
+           download-sources.worker.ts → formatRepackName (tag v3.4.10)
+   Uso no Hydra Livre: libre/title-match.cjs (função key e sufixos de edição), ampliada para
+   títulos reais das fontes (versão/build, "Free Download", apelidos "A / B", numerais romanos).
+   Diferença: o Hydra casa por prefixo (startsWith) e aceita todos os prefixos; aqui vence só o
+   nome mais completo que bate exatamente com a loja.
+
+3. Lista de nomes de jogos da loja Steam
+   Origem: seeds/steam-games.json (tag v3.0.8, commit 31c3458cadf7d36b04a671be7b928e7fb8e530c1) — appid e nome de ~120 mil jogos.
+   Uso no Hydra Livre: libre/steam-names.json (somente "id" e "name"), para identificar os jogos
+   das fontes sem rede e sem depender de serviços do Hydra. Jogos lançados depois dessa lista
+   são encontrados pela busca pública da loja Steam, em segundo plano.
+
+Nenhuma proteção de acesso, chave ou serviço privado do Hydra é usado ou contornado.
+
+-----------------------------------------------------------------------------
+MIT License
+
+Copyright (c) 2024 Los Broxas
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

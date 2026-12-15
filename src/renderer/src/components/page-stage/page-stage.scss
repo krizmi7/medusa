@@ -1,0 +1,150 @@
+// Camadas das páginas (ver page-stage.tsx). Cada camada ocupa o lugar que a página ocupava antes
+// (filho em coluna do .container__content), então as páginas não percebem a diferença.
+.page-layer,
+.page-layer__inner {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  width: 100%;
+  min-width: 0;
+}
+
+// Página que está saindo: por cima, fixa na área visível, sem receber cliques; some sozinha.
+.page-layer--exit {
+  position: absolute;
+  left: 0;
+  right: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+// "Empurrar": as duas páginas andam juntas, lado a lado, a largura toda, com a mesma duração e a
+// mesma curva — a que sai nunca fica por cima da que entra. Mesma posição (jogo → jogo): a antiga
+// some rápido e só então a nova aparece (sem sobreposição).
+$mds-push-ease: cubic-bezier(0.32, 0.72, 0, 1);
+$mds-push-time: 280ms;
+
+@keyframes mds-enter-forward {
+  from {
+    transform: translateX(100%);
+  }
+
+  to {
+    transform: none;
+  }
+}
+
+@keyframes mds-enter-back {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: none;
+  }
+}
+
+@keyframes mds-exit-forward {
+  from {
+    transform: none;
+  }
+
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes mds-exit-back {
+  from {
+    transform: none;
+  }
+
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes mds-enter-fade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes mds-exit-fade {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+// Durações com !important: o tema zera animações sem aceleração de vídeo / com animações do
+// Windows desligadas — aqui quem decide é a opção "Animações de transição" dos Ajustes.
+html .page-layer--enter,
+html.mds-effects-off .page-layer--enter,
+html .page-layer--exit,
+html.mds-effects-off .page-layer--exit {
+  animation-duration: $mds-push-time !important;
+  animation-timing-function: $mds-push-ease;
+}
+
+html .page-layer--enter {
+  animation-fill-mode: backwards;
+}
+
+html .page-layer--exit {
+  animation-fill-mode: forwards;
+}
+
+html .page-layer--enter-forward {
+  animation-name: mds-enter-forward;
+}
+
+html .page-layer--enter-back {
+  animation-name: mds-enter-back;
+}
+
+html .page-layer--exit-forward {
+  animation-name: mds-exit-forward;
+}
+
+html .page-layer--exit-back {
+  animation-name: mds-exit-back;
+}
+
+// Esmaecer em sequência: a antiga sai em 120 ms e a nova começa logo depois.
+html .page-layer--exit-fade,
+html.mds-effects-off .page-layer--exit-fade {
+  animation-name: mds-exit-fade;
+  animation-duration: 120ms !important;
+  animation-timing-function: ease-in;
+}
+
+html .page-layer--enter-fade,
+html.mds-effects-off .page-layer--enter-fade {
+  animation-name: mds-enter-fade;
+  animation-duration: 180ms !important;
+  animation-delay: 110ms;
+  animation-timing-function: ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html .page-layer--enter,
+  html .page-layer--exit {
+    animation-duration: $mds-push-time !important;
+  }
+
+  html .page-layer--exit-fade {
+    animation-duration: 120ms !important;
+  }
+
+  html .page-layer--enter-fade {
+    animation-duration: 180ms !important;
+  }
+}

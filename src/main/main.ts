@@ -1,0 +1,194 @@
+import { downloadsSublevel } from "./level/sublevels/downloads";
+import { orderBy } from "lodash-es";
+import { Downloader } from "@shared";
+import { levelKeys, db } from "./level";
+import { type Download, type UserPreferences } from "../types";
+import path from "node:path";
+import fs from "node:fs";
+import {
+  SystemPath,
+  CommonRedistManager,
+  TorBoxClient,
+  RealDebridClient,
+  PremiumizeClient,
+  AllDebridClient,
+  DownloadManager,
+  HydraApi,
+  uploadGamesBatch,
+  startMainLoop,
+  Ludusavi,
+  Lock,
+  DeckyPlugin,
+  DownloadSourcesChecker,
+  DownloadOrchestrator,
+  WindowManager,
+  logger,
+} from "@main/services";
+import { migrateDownloadSources } from "./helpers/migrate-download-sources";
+import { getDirSize } from "./services/download/helpers";
+
+const hasMissingSeedFiles = async (download: Download): Promise<boolean> => {
+  if (!download.folderName) return false;
+
+  const downloadTargetPath = path.join(
+    download.downloadPath,
+    download.folderName
+  );
+
+  if (!fs.existsSync(downloadTargetPath)) {
+    return true;
+  }
+
+  const expectedSize = download.selectedFilesSize ?? download.fileSize ?? 0;
+
+  if (expectedSize <= 0) {
+    return false;
+  }
+
+  const currentSize = await getDirSize(downloadTargetPath);
+  return currentSize < expectedSize;
+};
+
+export const loadState = async () => {
+  await Lock.acquireLock();
+
+  const userPreferences = await db.get<string, UserPreferences | null>(
+    levelKeys.userPreferences,
+    {
+      valueEncoding: "json",
+    }
+  );
+
+  await import("./events");
+
+  // A preferência "Modo Lite" acompanha o arquivo-sinal (fonte da verdade, lido antes de abrir).
+  const { isLiteMode } = await import("./services/lite-mode");
+  if ((userPreferences?.liteMode === true) !== isLiteMode()) {
+    await db.put<string, UserPreferences>(
+      levelKeys.userPreferences,
+      { ...(userPreferences ?? {}), liteMode: isLiteMode() } as UserPreferences,
+      { valueEncoding: "json" }
+    );
+  }
+
+  if (userPreferences?.realDebridApiToken) {
+    RealDebridClient.authorize(userPreferences.realDebridApiToken);
+  }
+
+  if (userPreferences?.premiumizeApiToken) {
+    PremiumizeClient.authorize(userPreferences.premiumizeApiToken);
+  }
+
+  if (userPreferences?.allDebridApiToken) {
+    AllDebridClient.authorize(userPreferences.allDebridApiToken);
+  }
+
+  if (userPreferences?.torBoxApiToken) {
+    TorBoxClient.authorize(userPreferences.torBoxApiToken);
+  }
+
+  // A Medusa (privacidade): o token de convidado do Gofile só é criado quando um download do
+  // Gofile começa (GofileApi.authorize() é chamado lá). Antes, toda abertura do app contatava o Gofile.
+
+  await Ludusavi.copyConfigFileToUserData();
+  await Ludusavi.copyBinaryToUserData();
+
+  if (process.platform === "linux") {
+    DeckyPlugin.checkAndUpdateIfOutdated();
+  }
+
+  await HydraApi.setupApi().then(async () => {
+    uploadGamesBatch();
+    void migrateDownloadSources();
+
+    // Check for new download options on startup (if enabled)
+    (async () => {
+      await DownloadSourcesChecker.checkForChanges();
+    })();
+  });
+
+  const downloadToResume =
+    await DownloadOrchestrator.bootstrapDownloadsOnStartup();
+  const normalizedDownloads = await downloadsSublevel
+    .values()
+    .all()
+    .then((games) => orderBy(games, "timestamp", "desc"));
+
+  const downloadsToSeed: Download[] = [];
+
+  for (const game of normalizedDownloads) {
+    if (
+      !game.shouldSeed ||
+      game.downloader !== Downloader.Torrent ||
+      game.progress !== 1 ||
+      game.status !== "seeding" ||
+      game.uri === null
+    ) {
+      continue;
+    }
+
+    if (!(await hasMissingSeedFiles(game))) {
+      downloadsToSeed.push(game);
+      continue;
+    }
+
+    const gameKey = levelKeys.game(game.shop, game.objectId);
+    const expectedSize = game.selectedFilesSize ?? game.fileSize ?? 0;
+    let progress = game.progress;
+
+    if (game.folderName) {
+      const downloadTargetPath = path.join(game.downloadPath, game.folderName);
+      const currentSize = fs.existsSync(downloadTargetPath)
+        ? await getDirSize(downloadTargetPath)
+        : 0;
+      progress =
+        expectedSize > 0
+          ? Math.min(currentSize / expectedSize, 1)
+          : game.progress;
+    }
+
+    await downloadsSublevel.put(gameKey, {
+      ...game,
+      status: "paused",
+      shouldSeed: false,
+      queued: false,
+      pinnedToHero: false,
+      progress,
+    });
+
+    logger.warn(
+      `[Startup] Seed files missing for ${gameKey}; seeding was disabled`
+    );
+  }
+
+  // For torrents use Python RPC; HTTP downloads use JS downloader.
+  const isTorrent = downloadToResume?.downloader === Downloader.Torrent;
+  if (downloadToResume && !isTorrent) {
+    // Start Python RPC for seeding only, then resume HTTP download with JS
+    await DownloadManager.startRPC(undefined, downloadsToSeed);
+    await DownloadManager.startDownload(downloadToResume).catch((err) => {
+      // If resume fails, just log it - user can manually retry
+      logger.error("Failed to auto-resume download:", err);
+    });
+  } else {
+    // Use Python RPC for everything (torrent or fallback)
+    await DownloadManager.startRPC(
+      downloadToResume ?? undefined,
+      downloadsToSeed
+    );
+  }
+
+  WindowManager.sendDownloadsUpdated();
+
+  startMainLoop();
+
+  // Modo Lite: os redistribuíveis só são baixados quando a interface completa estiver em uso.
+  if (!isLiteMode()) {
+    // Sem internet a falha ficava sem tratamento; o preflight baixa de novo quando um jogo precisar.
+    CommonRedistManager.downloadCommonRedist().catch((error) =>
+      logger.warn("Componentes do Windows: não baixados agora", error instanceof Error ? error.message : error)
+    );
+  }
+
+  SystemPath.checkIfPathsAreAvailable();
+};

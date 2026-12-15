@@ -1,0 +1,764 @@
+// Medusa — página do jogo: barra de jogar, vitrine, descrição, cartões laterais e requisitos.
+
+// Tempo de jogo / última sessão dentro da barra de jogar.
+.game-playstats {
+  display: flex;
+  align-items: center;
+  gap: var(--mds-space-6);
+  min-width: 0;
+  padding-left: var(--mds-space-2);
+
+  &__item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    color: var(--mds-accent);
+
+    span {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.25;
+    }
+
+    small {
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--mds-text-muted);
+    }
+
+    strong {
+      font-family: var(--mds-font-heading);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--mds-text);
+      white-space: nowrap;
+    }
+  }
+
+  &__item + &__item {
+    padding-left: var(--mds-space-6);
+    border-left: 1px solid var(--mds-line);
+  }
+
+  @media (max-width: 760px) {
+    &__item + &__item {
+      display: none;
+    }
+  }
+}
+
+// Vitrine: capturas + painel do jogo (cápsula, resumo, ficha, gêneros).
+.game-showcase {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: var(--mds-space-4);
+  padding: var(--mds-space-3);
+  border-radius: var(--mds-radius-card);
+  background: var(--mds-surface);
+  border: 1px solid var(--mds-line);
+  min-width: 0;
+
+  &--media-only {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  &__poster {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: var(--mds-radius-sm);
+    background: var(--mds-surface-2);
+  }
+
+  &__poster-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  &__media {
+    min-width: 0;
+
+    .gallery-slider__container {
+      padding: 0;
+      max-height: none;
+      gap: var(--mds-space-2);
+    }
+
+    .gallery-slider__viewport {
+      width: 100%;
+      max-height: none;
+      aspect-ratio: 16 / 9;
+      border-radius: var(--mds-radius-md);
+      background: #05080a;
+    }
+
+    .gallery-slider__media {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+  }
+
+  &__panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--mds-space-3);
+    min-width: 0;
+  }
+
+  &__capsule {
+    width: 100%;
+    aspect-ratio: 460 / 215;
+    object-fit: cover;
+    border-radius: var(--mds-radius-md);
+    border: 1px solid var(--mds-line);
+  }
+
+  &__summary {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--mds-text-soft);
+    display: -webkit-box;
+    -webkit-line-clamp: 6;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  &__facts {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding-top: var(--mds-space-2);
+    border-top: 1px solid var(--mds-line);
+  }
+
+  &__fact {
+    display: grid;
+    grid-template-columns: 116px minmax(0, 1fr);
+    gap: var(--mds-space-2);
+    align-items: center;
+    padding: 5px 0;
+    font-size: 12.5px;
+
+    dt {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--mds-text-muted);
+
+      svg {
+        color: var(--mds-accent);
+      }
+    }
+
+    dd {
+      margin: 0;
+      color: var(--mds-text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+
+  &__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: auto;
+  }
+
+  &__tag {
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    color: var(--mds-text-soft);
+    background: var(--mds-surface-3);
+    border: 1px solid var(--mds-line);
+  }
+}
+
+// A vitrine se reorganiza pela largura da coluna principal, não da janela.
+@container game-main (min-width: 1100px) {
+  .game-showcase {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+}
+
+@container game-main (max-width: 760px) {
+  .game-showcase {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .game-showcase__panel {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .game-showcase__capsule {
+    grid-row: span 4;
+  }
+}
+
+@container game-main (max-width: 520px) {
+  .game-showcase__panel {
+    display: flex;
+  }
+}
+
+// Descrição completa recolhível.
+.game-description {
+  position: relative;
+  padding: var(--mds-space-5) var(--mds-space-6) var(--mds-space-4);
+  border-radius: var(--mds-radius-card);
+  background: var(--mds-surface);
+  border: 1px solid var(--mds-line);
+
+  &__title {
+    margin: 0 0 var(--mds-space-3);
+    font-size: 16px;
+  }
+
+  &__body {
+    max-width: 110ch;
+  }
+
+  &--collapsed &__body {
+    max-height: 420px;
+    overflow: hidden;
+    mask-image: linear-gradient(180deg, #000 70%, transparent 100%);
+  }
+
+  &__toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: var(--mds-space-3);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--mds-accent);
+    cursor: pointer;
+
+    &:hover {
+      color: var(--mds-accent-strong);
+    }
+  }
+}
+
+// Cartões da coluna lateral.
+.game-panel {
+  // A Medusa: compatibilidade do jogo.
+  &__compat-head {
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    align-items: center;
+  }
+
+  &--compat-alert &__icon {
+    background: color-mix(in srgb, #e6c35c 18%, transparent);
+    color: #e6c35c;
+  }
+
+  &__compat-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--mds-space-3);
+    font-size: 12.5px;
+    color: var(--mds-text-muted);
+
+    p {
+      margin: 0;
+      line-height: 1.45;
+    }
+
+    strong {
+      color: var(--mds-text);
+    }
+  }
+
+  &__compat-issue {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: var(--mds-space-2) var(--mds-space-3);
+    border-left: 3px solid #e6c35c;
+    border-radius: var(--mds-radius-sm);
+    background: color-mix(in srgb, #e6c35c 7%, transparent);
+  }
+
+  &__compat-subtitle {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--mds-text-muted);
+  }
+
+  &__compat-fixes,
+  &__compat-tools {
+    display: flex;
+    flex-direction: column;
+    gap: var(--mds-space-2);
+  }
+
+  &__compat-fix {
+    display: flex;
+    gap: var(--mds-space-2);
+    align-items: flex-start;
+    cursor: pointer;
+    color: var(--mds-text);
+
+    input {
+      margin-top: 2px;
+      accent-color: var(--mds-accent);
+    }
+
+    span {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    em {
+      font-style: normal;
+      color: var(--mds-accent);
+    }
+
+    small {
+      color: var(--mds-text-muted);
+      font-size: 11.5px;
+    }
+  }
+
+  &__compat-meta {
+    font-size: 11px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--mds-space-3);
+  width: 100%;
+  padding: var(--mds-space-4);
+  border-radius: var(--mds-radius-card);
+  background: var(--mds-surface);
+  border: 1px solid var(--mds-line);
+  text-align: left;
+  color: inherit;
+  font: inherit;
+  box-sizing: border-box;
+
+  &--button {
+    cursor: pointer;
+    transition: border-color var(--mds-ease);
+
+    &:hover {
+      border-color: var(--mds-line-accent);
+    }
+  }
+
+  &__header {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--mds-space-3);
+  }
+
+  &__icon {
+    width: 34px;
+    height: 34px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border-radius: var(--mds-radius-sm);
+    background: var(--mds-accent-soft);
+    color: var(--mds-accent);
+  }
+
+  &__heading {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  &__label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--mds-text-muted);
+  }
+
+  &__value {
+    font-family: var(--mds-font-heading);
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--mds-text);
+
+    span {
+      font-size: 14px;
+      color: var(--mds-text-muted);
+    }
+
+    &--small {
+      font-size: 15px;
+    }
+  }
+
+  &__hint {
+    font-size: 12px;
+    color: var(--mds-text-muted);
+  }
+
+  &__percent {
+    font-family: var(--mds-font-heading);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--mds-text-soft);
+  }
+
+  &__bar {
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+
+    span {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--mds-accent), var(--mds-accent-strong));
+    }
+  }
+
+  &__achievements {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+    gap: var(--mds-space-2);
+  }
+
+  &__achievement {
+    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
+    border-radius: var(--mds-radius-sm);
+    overflow: hidden;
+    background: var(--mds-surface-2);
+    border: 1px solid var(--mds-line);
+    transition: border-color var(--mds-ease);
+
+    &:hover {
+      border-color: var(--mds-line-accent);
+    }
+
+    img,
+    > * {
+      width: 100%;
+      height: 100%;
+    }
+  }
+
+  // Rastreamento de conquistas (como o Medusa acompanha este jogo) ----------------------------
+
+  &__tracking {
+    --tracking-color: var(--mds-text-muted);
+    border-radius: var(--mds-radius-sm);
+    border: 1px solid var(--mds-line);
+    background: var(--mds-surface-2);
+
+    &--tracking {
+      --tracking-color: var(--mds-accent);
+    }
+
+    &--waiting {
+      --tracking-color: #e6c35c;
+    }
+
+    &--unsupported,
+    &--no-executable {
+      --tracking-color: #e08a5f;
+    }
+  }
+
+  &__tracking-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 8px 10px;
+    border: 0;
+    background: none;
+    color: var(--mds-text);
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+
+    svg {
+      flex: none;
+      color: var(--mds-text-muted);
+    }
+  }
+
+  &__tracking-dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--tracking-color);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--tracking-color) 22%, transparent);
+  }
+
+  &__tracking-title {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__tracking-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 0 10px 10px 26px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--mds-text-muted);
+
+    p {
+      margin: 0;
+    }
+  }
+
+  &__tracking-setup {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px 10px;
+    border-radius: var(--mds-radius-sm);
+    background: var(--mds-surface);
+    border: 1px solid var(--mds-line);
+
+    strong {
+      color: var(--mds-text);
+      font-size: 12px;
+    }
+  }
+
+  &__tracking-ok {
+    color: var(--mds-accent);
+    word-break: break-word;
+  }
+
+  &__tracking-warn {
+    color: #e6c35c;
+    word-break: break-word;
+  }
+
+  &__tracking-meta {
+    font-size: 11.5px;
+    opacity: 0.85;
+  }
+
+  &__tracking-sources {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 6px;
+      min-width: 0;
+      font-size: 11.5px;
+    }
+
+    strong {
+      color: var(--mds-text);
+      font-weight: 600;
+    }
+
+    span {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      direction: rtl;
+      text-align: left;
+      flex: 1 1 160px;
+    }
+
+    em {
+      font-style: normal;
+      color: #e6c35c;
+    }
+  }
+
+  &__link {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--mds-accent);
+    text-decoration: none;
+
+    &:hover {
+      color: var(--mds-accent-strong);
+    }
+  }
+
+  &__badge {
+    flex: none;
+    align-self: center;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--mds-accent);
+    background: var(--mds-accent-soft);
+    box-shadow: inset 0 0 0 1px rgba(47, 211, 154, 0.3);
+  }
+}
+
+.game-requirements {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mds-space-3);
+  padding: var(--mds-space-4) var(--mds-space-5) var(--mds-space-5);
+  border-radius: var(--mds-radius-card);
+  background: var(--mds-surface);
+  border: 1px solid var(--mds-line);
+  min-width: 0;
+
+  &__title {
+    margin: 0;
+    font-size: 15px;
+  }
+
+  &__columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: var(--mds-space-5);
+  }
+
+  &__column {
+    min-width: 0;
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: var(--mds-text-soft);
+    overflow-wrap: anywhere;
+
+    strong {
+      color: var(--mds-text);
+    }
+
+    ul {
+      margin: var(--mds-space-2) 0 0;
+      padding-left: 16px;
+    }
+
+    li {
+      margin-bottom: 3px;
+    }
+  }
+}
+
+// Medusa: origem das conquistas e configuração das conquistas locais.
+.game-panel__tracking-origin {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--mds-line-strong, rgba(255, 255, 255, 0.18));
+  font-size: 11px;
+  color: var(--mds-text-muted, rgba(255, 255, 255, 0.6));
+  white-space: nowrap;
+}
+
+.game-panel__tracking-action {
+  align-self: flex-start;
+  margin: 6px 0;
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--mds-accent, #2fd39a);
+  background: transparent;
+  color: var(--mds-accent, #2fd39a);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: progress;
+  }
+}
+
+.game-panel__tracking-result {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+
+  ul {
+    margin: 0;
+    padding-left: 18px;
+    display: grid;
+    gap: 2px;
+  }
+
+  summary {
+    cursor: pointer;
+  }
+}
+
+.game-panel__tracking-more {
+  font-size: 12px;
+
+  summary {
+    cursor: pointer;
+    color: rgba(255, 255, 255, 0.7);
+  }
+
+  > * + * {
+    margin-top: 6px;
+  }
+}
+
+.game-panel__tracking-group {
+  p {
+    margin: 0;
+    color: rgba(255, 255, 255, 0.75);
+  }
+
+  small {
+    color: rgba(255, 255, 255, 0.5);
+    line-height: 1.5;
+  }
+}
+
+.game-panel__tracking-notes {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+// O título longo não deve quebrar palavra por palavra ao lado da etiqueta de origem.
+.game-panel__tracking-head .game-panel__tracking-title {
+  flex: 1;
+  min-width: 0;
+}

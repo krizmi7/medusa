@@ -1,0 +1,157 @@
+@use "../../scss/globals.scss";
+
+.achievement-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px calc(globals.$spacing-unit * 2);
+  border-bottom: 1px solid globals.$border-color;
+
+  &__filters {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  &__filter {
+    padding: 6px 12px;
+    border-radius: 16px;
+    border: 1px solid globals.$border-color;
+    background: transparent;
+    color: globals.$body-color;
+    font-size: 13px;
+    cursor: pointer;
+
+    &:hover {
+      background-color: rgba(255, 255, 255, 0.06);
+    }
+
+    &--active {
+      background-color: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.3);
+      color: #fff;
+    }
+  }
+
+  &__right {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  &__search {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 10px;
+    height: 32px;
+    border-radius: 6px;
+    border: 1px solid globals.$border-color;
+    background-color: globals.$dark-background-color;
+    color: rgba(255, 255, 255, 0.6);
+
+    input {
+      width: 180px;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: globals.$body-color;
+      font-size: 13px;
+    }
+  }
+
+  &__sort {
+    height: 32px;
+    padding: 0 8px;
+    border-radius: 6px;
+    border: 1px solid globals.$border-color;
+    background-color: globals.$dark-background-color;
+    color: globals.$body-color;
+    font-size: 13px;
+  }
+
+  &__empty {
+    padding: calc(globals.$spacing-unit * 2);
+    color: rgba(255, 255, 255, 0.6);
+  }
+}
+
+.achievements__item--locked .achievements__item-title,
+.achievements__item--locked p {
+  opacity: 0.75;
+}
+
+.achievement-rarity {
+  margin-left: 8px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+
+  &--rare {
+    background-color: rgba(62, 98, 192, 0.35);
+    color: #b9cbff;
+  }
+
+  &--ultra {
+    background-color: rgba(203, 150, 30, 0.3);
+    color: #ffd27a;
+  }
+}
+
+.achievement-percent {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+
+  &__track {
+    width: 120px;
+    height: 4px;
+    border-radius: 2px;
+    background-color: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+  }
+
+  &__bar {
+    height: 100%;
+    background-color: rgba(255, 255, 255, 0.45);
+  }
+
+  small {
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.5);
+  }
+}
+
+.achievement-locked-label {
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.achievement-origin {
+  align-self: flex-end;
+  width: max-content;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  font-size: 11px;
+  white-space: nowrap;
+
+  &--medusa-local {
+    color: #2fd39a;
+  }
+
+  &--goldberg {
+    color: #e3b341;
+  }
+
+  &--emulador {
+    color: #b7a5f0;
+  }
+
+  &--steam-importado {
+    color: #7cc4f5;
+  }
+}

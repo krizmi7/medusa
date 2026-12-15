@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Janelas da Medusa: só os comandos próprios (ipc_invoke, win_control...) e o básico do Tauri.",
+  "windows": ["*"],
+  "permissions": ["core:default"]
+}

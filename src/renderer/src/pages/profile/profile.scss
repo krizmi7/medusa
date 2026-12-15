@@ -1,0 +1,9 @@
+@use "../../scss/globals.scss";
+
+.libre-profile-page {
+  padding: calc(globals.$spacing-unit * 3);
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  overflow-y: auto;
+}

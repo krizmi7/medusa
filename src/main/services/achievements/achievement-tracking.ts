@@ -1,0 +1,323 @@
+/**
+ * Medusa — rastreamento de conquistas por jogo: progresso salvo (jogos que não informam
+ * conquistas) e diagnóstico do que o Medusa consegue acompanhar em cada instalação.
+ */
+import fs from "node:fs";
+import type { AchievementOrigin, Game, UserPreferences } from "@types";
+import { Cracker } from "@shared";
+import { db, levelKeys } from "@main/level";
+import { achievementsLogger } from "../logger";
+import { inspectInstall, type InstallInfo } from "./game-identity";
+import { detectableKeys, findSaveProvider, readSaveFiles, saveSignature } from "./save-progress";
+import { getLocalConfigAny, localSetupCandidate } from "./local-achievements";
+import { mergeAchievements } from "./merge-achievements";
+import { getAchievementSchema } from "./achievement-schema";
+import type { EmulatorSetupResult } from "./emulator-setup";
+import {
+  expectedAchievementPaths,
+  findAchievementFileInSteamPath,
+  findAchievementFiles,
+} from "./find-achivement-files";
+
+const signatures = new Map<string, string>();
+const gameKey = (game: Pick<Game, "shop" | "objectId">) => `${game.shop}:${game.objectId}`;
+
+/** Esquece o estado lido dos saves (ex.: depois de "Resetar conquistas"), para reler já. */
+export function forgetSaveProgress(game: Pick<Game, "shop" | "objectId">) {
+  signatures.delete(gameKey(game));
+}
+
+/**
+ * Lê o progresso salvo de jogos com regras conhecidas e registra as conquistas comprovadas.
+ * Barato quando nada mudou (só compara data/tamanho dos saves). Retorna quantas são novas.
+ * `publish`: notifica na tela — usado durante a sessão; a primeira leitura fica silenciosa.
+ */
+export async function syncSaveProgress(game: Game, publish: boolean): Promise<number> {
+  if (game.isDeleted) return 0;
+  const provider = findSaveProvider(game, inspectInstall(game));
+  if (!provider) return 0;
+  const key = gameKey(game);
+  // Regras novas (jogo atualizado ou análise melhorada): relê os saves mesmo sem mudança neles.
+  if (provider.refresh?.(game)) signatures.delete(key);
+  const signature = saveSignature(provider, game);
+  const firstLook = !signatures.has(key);
+  if (signatures.get(key) === signature) return 0;
+  signatures.set(key, signature);
+  if (!signature) return 0;
+
+  const files = readSaveFiles(provider, game);
+  // Save pela metade (o jogo gravando agora): relê na próxima checagem.
+  if (files.some((file) => !provider.isReadable(file))) signatures.set(key, "reler");
+  const unlocked = provider.evaluate(files, game);
+  if (!unlocked.length) return 0;
+  // Só chaves que existem no esquema do jogo (nunca inventa conquista).
+  const schema = await getAchievementSchema(game.objectId, game.shop).catch(() => []);
+  if (!schema.length) {
+    // Sem a lista oficial (sem internet na primeira vez, por exemplo) não há como conferir: nada é
+    // marcado agora, e o save é relido quando a lista chegar.
+    if (firstLook) signatures.delete(key);
+    else signatures.set(key, "reler");
+    return 0;
+  }
+  const names = new Set(schema.map((item) => item.name.toUpperCase()));
+  const valid = unlocked
+    .filter((item) => names.has(item.name.toUpperCase()))
+    .map((item) => ({ ...item, origin: "medusa-local" as const }));
+  if (!valid.length) return 0;
+  const added = await mergeAchievements(game, valid, publish && !firstLook).catch((error) => {
+    // Não foi registrado: relê na próxima checagem, sem esperar o save mudar de novo.
+    signatures.set(key, "reler");
+    throw error;
+  });
+  if (added) achievementsLogger.log("Progresso salvo", provider.id, game.title, `${added} nova(s)`);
+  return added;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Diagnóstico
+// ---------------------------------------------------------------------------------------------
+
+export type TrackingStatus = "tracking" | "waiting" | "unsupported" | "no-executable";
+
+export interface TrackingReport {
+  status: TrackingStatus;
+  title: string;
+  detail: string;
+  /** Lugares lidos/vigiados. */
+  sources: { label: string; path: string; found: boolean }[];
+  appIds: { id: string; source: string }[];
+  install: { gog: InstallInfo["gog"]; galaxySdk: boolean; steamApi: boolean; emulators: string[] };
+  /** Para jogos lidos pelo save: quantas conquistas do jogo o save consegue comprovar. */
+  coverage?: { detectable: number; total: number };
+  /** Goldberg/GSE já aplicado: o que o Medusa completou na configuração e o que falta. */
+  emulatorSetup?: { changes: string[]; problems: string[]; notes: string[] };
+  /**
+   * De onde vêm as conquistas deste jogo:
+   *  - "medusa-local": o Medusa comprova pelo save do jogo (conquista local do Medusa);
+   *  - "goldberg": arquivo achievements.json do Goldberg/GSE (depende do jogo chamar a API da Steam
+   *    e do emulador estar configurado);
+   *  - "emulador": arquivo de outro emulador/crack;
+   *  - "steam-importado": cópia local do que o cliente da Steam guarda (conquista oficial da Steam).
+   */
+  origin: AchievementOrigin | null;
+  /** Jogo sem suporte nativo que o Medusa lê pelo save (ativado sozinho, sem botão). */
+  localSetup?: {
+    available: boolean;
+    label: string;
+    stale: boolean;
+    configured: boolean;
+    /** Conquistas que o save não consegue provar, agrupadas pelo motivo (texto simples). */
+    notDetectable?: { reason: string; names: string[] }[];
+  };
+}
+
+/** Origem de uma conquista lida de um arquivo, pelo tipo do arquivo. */
+export function originOfFile(type: Cracker): AchievementOrigin {
+  if (type === Cracker.goldberg) return "goldberg";
+  return type === Cracker.Steam ? "steam-importado" : "emulador";
+}
+
+function originOf(sources: TrackingReport["sources"], provider: boolean): TrackingReport["origin"] {
+  if (provider) return "medusa-local";
+  const labels = sources.filter((source) => source.found).map((source) => source.label);
+  if (labels.includes(LABELS[Cracker.goldberg]!)) return "goldberg";
+  if (labels.includes(LABELS[Cracker.Steam]!)) return "steam-importado";
+  return labels.length ? "emulador" : null;
+}
+
+/**
+ * Origem das conquistas de um jogo, sem diagnóstico completo (para a página de conquistas).
+ * `steamEnabled`: a opção "Conquistas da Steam" dos Ajustes.
+ */
+export function achievementOrigin(game: Game, steamEnabled = false): TrackingReport["origin"] {
+  try {
+    const info = inspectInstall(game);
+    if (findSaveProvider(game, info)) return "medusa-local";
+    const files = findAchievementFiles(game);
+    if (files.some((file) => file.type === Cracker.goldberg)) return "goldberg";
+    if (files.length) return "emulador";
+    if (steamEnabled && findAchievementFileInSteamPath(game).length) return "steam-importado";
+    return info.goldbergDirs.length ? "goldberg" : null;
+  } catch {
+    return null;
+  }
+}
+
+const EMULATOR_TYPES: Record<string, Cracker[]> = {
+  "Goldberg / GSE": [Cracker.goldberg],
+  "CODEX / RUNE": [Cracker.codex, Cracker.rune],
+  OnlineFix: [Cracker.onlineFix],
+  CreamAPI: [Cracker.creamAPI],
+  SmartSteamEmu: [Cracker.smartSteamEmu],
+  SKIDROW: [Cracker.skidrow],
+};
+
+const LABELS: Partial<Record<Cracker, string>> = {
+  [Cracker.goldberg]: "Goldberg / GSE",
+  [Cracker.codex]: "CODEX",
+  [Cracker.rune]: "RUNE",
+  [Cracker.onlineFix]: "OnlineFix",
+  [Cracker.creamAPI]: "CreamAPI",
+  [Cracker.smartSteamEmu]: "SmartSteamEmu",
+  [Cracker.skidrow]: "SKIDROW",
+  [Cracker.rld]: "RLD!",
+  [Cracker.empress]: "EMPRESS",
+  [Cracker.rle]: "RLE",
+  [Cracker.razor1911]: "RAZOR1911",
+  [Cracker.userstats]: "user_stats.ini",
+  [Cracker._3dm]: "3DM",
+  [Cracker.Steam]: "Steam (cache da biblioteca)",
+};
+
+export async function diagnoseTracking(game: Game, setup?: EmulatorSetupResult): Promise<TrackingReport> {
+  const report = await diagnose(game);
+  const info = inspectInstall(game);
+  const candidate = localSetupCandidate(game);
+  const stored = getLocalConfigAny(game);
+  if (candidate || stored) {
+    report.localSetup = {
+      available: !!candidate,
+      label: candidate?.label ?? stored?.provider ?? "",
+      stale: !!stored?.stale,
+      configured: !!stored && !stored.stale,
+    };
+    // A ativação é automática (ensureLocalConfig). Se ainda não está ativa, é porque esta versão do
+    // jogo não foi reconhecida: nada é marcado por suposição.
+    if (candidate && !report.localSetup.configured && report.status === "unsupported") {
+      report.title = "Este jogo não registra conquistas";
+      report.detail = "O Medusa não reconheceu esta versão do jogo, então não libera conquistas pelo save.";
+    }
+    if (stored?.stale) {
+      report.detail = "O jogo mudou e o Medusa não reconheceu esta versão. As conquistas pelo save estão pausadas.";
+    }
+    if (stored && !stored.stale) {
+      const schema = await getAchievementSchema(game.objectId, game.shop).catch(() => []);
+      const label = new Map(schema.map((item) => [item.name.toUpperCase(), item.displayName || item.name] as [string, string]));
+      const groups = new Map<string, string[]>();
+      for (const [api, reason] of Object.entries(stored.excluded)) {
+        groups.set(reason, [...(groups.get(reason) ?? []), label.get(api.toUpperCase()) ?? api]);
+      }
+      report.localSetup.notDetectable = [...groups].map(([reason, names]) => ({ reason, names }));
+    }
+  }
+  if (setup?.detected || info.goldbergDirs.length) {
+    const notes: string[] = [];
+    // Só informa (não move nada): uma steam_api original em outra pasta pode ser a que o jogo carrega.
+    for (const dir of info.originalSteamApiDirs) {
+      notes.push(`Há também uma steam_api que parece a original em ${dir}; se o jogo carregar essa, as conquistas não passam pelo emulador.`);
+    }
+    report.emulatorSetup = { changes: setup?.changes ?? [], problems: setup?.problems ?? [], notes };
+  }
+  return report;
+}
+
+async function diagnose(game: Game): Promise<TrackingReport> {
+  const info = inspectInstall(game);
+  const install = { gog: info.gog, galaxySdk: info.galaxySdk, steamApi: info.steamApi, emulators: info.emulators };
+  const appIds = info.appIds.map((id) => ({ id, source: info.appIdSources[id] ?? "" }));
+  const base = { appIds, install, origin: null as TrackingReport["origin"] };
+
+  if (!info.executable) {
+    return {
+      ...base,
+      status: "no-executable",
+      title: "Escolha o executável do jogo",
+      detail: "Sem o executável o Medusa não sabe onde o jogo está instalado nem qual emulador ele usa.",
+      sources: [],
+    };
+  }
+
+  const prefs = await db
+    .get<string, UserPreferences | null>(levelKeys.userPreferences, { valueEncoding: "json" })
+    .catch(() => null);
+  const files = findAchievementFiles(game);
+  if (prefs?.enableSteamAchievements) files.push(...findAchievementFileInSteamPath(game));
+  const seen = new Set<string>();
+  const sources = files
+    .filter((file) => !seen.has(file.filePath.toLowerCase()) && !!seen.add(file.filePath.toLowerCase()))
+    .map((file) => ({ label: LABELS[file.type] ?? String(file.type), path: file.filePath, found: true }));
+
+  const provider = findSaveProvider(game, info);
+  let coverage: TrackingReport["coverage"];
+  if (provider) {
+    const schema = await getAchievementSchema(game.objectId, game.shop).catch(() => []);
+    const names = new Set(schema.map((item) => item.name.toUpperCase()));
+    const keys = detectableKeys(provider, game);
+    const detectable = names.size ? keys.filter((key) => names.has(key.toUpperCase())).length : keys.length;
+    coverage = { detectable, total: schema.length };
+    for (const file of provider.saveFiles(game)) {
+      sources.push({ label: provider.label, path: file, found: fs.existsSync(file) });
+    }
+  }
+
+  if (provider) {
+    return {
+      ...base,
+      origin: "medusa-local",
+      status: "tracking",
+      title: "Conquistas pelo save do jogo",
+      detail:
+        coverage && coverage.total
+          ? `O Medusa libera as conquistas comprovadas pelo save do jogo (${coverage.detectable} de ${coverage.total}).`
+          : "O Medusa libera as conquistas comprovadas pelo save do jogo.",
+      sources,
+      coverage,
+    };
+  }
+
+  if (sources.length) {
+    return {
+      ...base,
+      origin: originOf(sources, false),
+      status: "tracking",
+      title: originOf(sources, false) === "goldberg" ? "Conquistas pelo Goldberg" : "Conquistas acompanhadas",
+      detail: "O Medusa lê o arquivo de conquistas e avisa assim que uma é desbloqueada.",
+      sources,
+    };
+  }
+
+  const emulatorTypes = info.emulators.flatMap((label) => EMULATOR_TYPES[label] ?? []);
+  if (emulatorTypes.length) {
+    const expected = expectedAchievementPaths(game).filter((file) => emulatorTypes.includes(file.type));
+    return {
+      ...base,
+      origin: info.emulators.includes("Goldberg / GSE") ? "goldberg" : "emulador",
+      status: "waiting",
+      title: "Pronto — falta a primeira conquista",
+      detail: `${info.emulators.join(", ")} encontrado. O arquivo de conquistas aparece na primeira desbloqueada, e o Medusa registra na hora.`,
+      sources: expected.map((file) => ({ label: LABELS[file.type] ?? String(file.type), path: file.filePath, found: false })),
+    };
+  }
+
+  if (info.gog) {
+    return {
+      ...base,
+      status: "unsupported",
+      title: "Este jogo não registra conquistas",
+      detail: info.galaxySdk
+        ? "Nesta versão GOG as conquistas ficam só na conta GOG (com o GOG Galaxy aberto)."
+        : "Esta versão GOG não grava conquistas em lugar nenhum.",
+      sources: [],
+    };
+  }
+
+  if (info.emulators.length === 0 && info.steamApi) {
+    return {
+      ...base,
+      status: "unsupported",
+      title: "Conquistas ficam na Steam",
+      detail: prefs?.enableSteamAchievements
+        ? "Este jogo usa a Steam original: as conquistas vão para a sua conta Steam e o Medusa copia o que a Steam guarda no PC."
+        : "Este jogo usa a Steam original. Ative \"Conquistas da Steam\" nos Ajustes para o Medusa copiar as que a Steam guarda no PC.",
+      sources: [],
+    };
+  }
+
+  return {
+    ...base,
+    status: "unsupported",
+    title: "Conquistas não encontradas",
+    detail: "Este jogo não tem um emulador de conquistas conhecido nem um save que o Medusa saiba ler.",
+    sources: [],
+  };
+}

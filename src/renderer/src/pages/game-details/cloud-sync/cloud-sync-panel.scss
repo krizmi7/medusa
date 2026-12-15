@@ -1,0 +1,439 @@
+@use "../../../scss/globals.scss";
+
+@keyframes rotate {
+  0% {
+    transform: rotate(360deg);
+  }
+
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+.cloud-sync-panel {
+  &__section-header {
+    display: flex;
+    flex-direction: column;
+    gap: calc(globals.$spacing-unit / 2);
+    margin-bottom: calc(globals.$spacing-unit / 2);
+  }
+
+  &__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: globals.$spacing-unit;
+    flex-wrap: wrap;
+    margin-bottom: calc(globals.$spacing-unit * 1.5);
+  }
+
+  &__automatic-sync {
+    margin-bottom: calc(globals.$spacing-unit * 1.5);
+  }
+
+  &__automatic-sync-label {
+    display: flex;
+    gap: globals.$spacing-unit;
+    align-items: center;
+  }
+
+  &__automatic-sync-badge {
+    background: linear-gradient(270deg, #16b195 50%, #3e62c0 100%);
+    color: #fff;
+    padding: 0 globals.$spacing-unit;
+    border-radius: 4px;
+    font-size: globals.$small-font-size;
+  }
+
+  &__title-container {
+    display: flex;
+    gap: calc(globals.$spacing-unit / 2);
+    flex-direction: column;
+  }
+
+  &__backups-header {
+    display: flex;
+    align-items: center;
+    gap: globals.$spacing-unit;
+    margin-bottom: globals.$spacing-unit;
+  }
+
+  &__backups-count {
+    font-size: globals.$small-font-size;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.7);
+    background-color: rgba(255, 255, 255, 0.1);
+    padding: 4px 8px;
+    border-radius: 6px;
+    min-width: 24px;
+    text-align: center;
+  }
+
+  &__artifact-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    min-width: 0;
+    max-width: 100%;
+    color: globals.$body-color;
+    font-size: 16px;
+    font-weight: 600;
+    text-align: left;
+    padding: 0;
+    background-color: transparent;
+    border: none;
+    cursor: pointer;
+
+    svg {
+      flex-shrink: 0;
+    }
+  }
+
+  &__artifact-label-text {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  &__artifacts {
+    display: flex;
+    gap: globals.$spacing-unit;
+    flex-direction: column;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  &__artifact {
+    display: flex;
+    text-align: left;
+    flex-direction: row;
+    align-items: center;
+    gap: globals.$spacing-unit;
+    color: globals.$body-color;
+    padding: calc(globals.$spacing-unit * 2);
+    background-color: globals.$dark-background-color;
+    border: 1px solid globals.$border-color;
+    border-radius: 4px;
+    justify-content: space-between;
+
+    &-info {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    &-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+      min-width: 0;
+
+      small {
+        flex-shrink: 0;
+      }
+    }
+
+    &-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    &-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+  }
+
+  &__sync-icon {
+    animation: rotate 1s linear infinite;
+  }
+
+  &__manage-files-button {
+    margin: 0;
+    padding: 0;
+    align-self: flex-start;
+    font-size: 14px;
+    cursor: pointer;
+    text-decoration: underline;
+    color: globals.$body-color;
+
+    &:disabled {
+      cursor: not-allowed;
+      opacity: globals.$disabled-opacity;
+    }
+  }
+
+  &__backup-state-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  &__upgrade {
+    display: flex;
+    flex-direction: column;
+    gap: globals.$spacing-unit;
+    width: min(500px, 100%);
+  }
+}
+
+.cloud-sync-panel__transfer-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.cloud-sync-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cloud-sync-panel__status {
+  font-size: 13px;
+  opacity: 0.85;
+  margin: 0;
+}
+
+.cloud-sync-panel__primary-action {
+  align-self: flex-start;
+}
+
+.cloud-sync-panel__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Medusa: secao "Saves" em cartoes */
+.cloud-sync-panel__card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid globals.$border-color;
+  border-radius: 8px;
+  background-color: rgba(255, 255, 255, 0.02);
+
+  h3 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 15px;
+  }
+}
+
+.cloud-sync-panel__card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cloud-sync-panel__muted {
+  margin: 0;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.cloud-sync-panel__warning {
+  margin: 0;
+  font-size: 13px;
+  color: #f0b45c;
+}
+
+.cloud-sync-panel__ok {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 13px;
+  color: #3fb950;
+}
+
+.cloud-sync-panel__files,
+.cloud-sync-panel__versions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.cloud-sync-panel__file {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background-color: globals.$dark-background-color;
+
+  > svg {
+    flex-shrink: 0;
+    opacity: 0.7;
+  }
+}
+
+.cloud-sync-panel__file-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.cloud-sync-panel__file-name {
+  font-size: 13px;
+  font-weight: 600;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cloud-sync-panel__file-folder {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.5);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cloud-sync-panel__file-size {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.cloud-sync-panel__icon-button {
+  flex-shrink: 0;
+  display: flex;
+  padding: 4px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: globals.$body-color;
+  cursor: pointer;
+
+  &:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+  }
+}
+
+.cloud-sync-panel__version {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+
+  > svg {
+    opacity: 0.6;
+  }
+}
+
+.cloud-sync-panel__badge {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background-color: rgba(62, 98, 192, 0.35);
+
+  &--pc {
+    background-color: rgba(22, 177, 149, 0.3);
+  }
+}
+
+// Medusa: importar uma versão específica do Google Drive.
+.cloud-sync-panel__version-use {
+  margin-left: auto;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: progress;
+  }
+}
+
+/* Onde a Medusa procura os saves (raiz + pasta + padrão, como na Steam). */
+.cloud-sync-panel__patterns {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    color: rgba(255, 255, 255, 0.65);
+    min-width: 0;
+
+    svg {
+      flex-shrink: 0;
+      opacity: 0.6;
+    }
+
+    span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+}
+
+/* Jogo original da Steam: o Goldberg não age (X vermelho). */
+.cloud-sync-panel__steam-original {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 14px 16px;
+  border-radius: 8px;
+  border: 1px solid rgba(232, 72, 72, 0.45);
+  background: rgba(232, 72, 72, 0.08);
+
+  > svg {
+    flex-shrink: 0;
+    color: #e84848;
+    margin-top: 1px;
+  }
+
+  strong {
+    display: block;
+    font-size: 14px;
+    color: #fff;
+    margin-bottom: 4px;
+  }
+
+  p {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.5;
+    color: rgba(255, 255, 255, 0.7);
+  }
+}

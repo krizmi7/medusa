@@ -1,0 +1,547 @@
+@use "../../scss/globals.scss";
+
+// Medusa — Início em blocos: destaque + continuar jogando + resumo, depois as recomendações.
+.home {
+  &__content {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: var(--mds-space-5);
+    padding: var(--mds-space-5) var(--mds-page-x) var(--mds-space-7);
+    flex: 1;
+  }
+
+  &__bento {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: var(--mds-space-4);
+
+    @media (max-width: 1180px) {
+      grid-template-columns: minmax(0, 1fr) 280px;
+    }
+  }
+
+  &__feature {
+    min-width: 0;
+    display: flex;
+
+    .hero {
+      height: 100%;
+      min-height: 300px;
+      max-height: 380px;
+      border-radius: var(--mds-radius-lg);
+    }
+  }
+
+  &__side {
+    display: flex;
+    flex-direction: column;
+    gap: var(--mds-space-4);
+    min-width: 0;
+  }
+
+  &__expanded {
+    display: flex;
+    flex-direction: column;
+    gap: var(--mds-space-4);
+  }
+
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+    gap: var(--mds-space-4);
+
+    .game-card--row {
+      height: 128px;
+    }
+  }
+
+  &__more {
+    display: flex;
+    justify-content: center;
+  }
+
+  &__empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--mds-space-2);
+    padding: var(--mds-space-7) var(--mds-space-5);
+    text-align: center;
+    border: 1px dashed var(--mds-line-strong);
+    border-radius: var(--mds-radius-lg);
+  }
+
+  &__empty-title {
+    margin: 0;
+    font-family: var(--mds-font-heading);
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--mds-text);
+  }
+
+  &__empty-text {
+    max-width: 520px;
+    margin: 0 0 var(--mds-space-2);
+    font-size: 13px;
+    color: var(--mds-text-muted);
+  }
+
+  &__offline-header {
+    h2 {
+      margin: 0 0 var(--mds-space-2);
+      font-family: var(--mds-font-heading);
+      font-weight: 600;
+      color: var(--mds-text);
+    }
+
+    p {
+      max-width: 640px;
+      margin: 0;
+      font-size: 13px;
+      color: var(--mds-text-muted);
+    }
+  }
+
+  &__offline-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: var(--mds-space-4);
+  }
+
+  &__offline-card {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--mds-line);
+    border-radius: var(--mds-radius-md);
+    background: var(--mds-surface);
+    cursor: pointer;
+    transition:
+      transform var(--mds-ease),
+      border-color var(--mds-ease);
+
+    &:hover {
+      transform: translateY(-2px);
+      border-color: var(--mds-line-accent);
+    }
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+  }
+
+  &__offline-card-title {
+    position: absolute;
+    inset: auto 0 0 0;
+    padding: 28px 10px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: left;
+    color: #fff;
+    background: linear-gradient(0deg, rgba(4, 8, 7, 0.92), transparent);
+  }
+
+  &__offline-empty {
+    margin: 0;
+  }
+}
+
+// Cartões do painel lateral do Início.
+.home-card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: var(--mds-space-2);
+  padding: var(--mds-space-4);
+  border-radius: var(--mds-radius-lg);
+  background: var(--mds-surface);
+  border: 1px solid var(--mds-line);
+  text-align: left;
+  color: var(--mds-text-soft);
+
+  &__eyebrow {
+    font-family: var(--mds-font-heading);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--mds-accent);
+  }
+
+  &__muted {
+    font-size: 13px;
+    color: var(--mds-text-muted);
+  }
+
+  &--continue {
+    flex: 1;
+    min-height: 190px;
+    justify-content: flex-end;
+    padding: 0;
+  }
+
+  &--empty {
+    justify-content: flex-start;
+    padding: var(--mds-space-4);
+  }
+
+  &__art {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.55;
+    mask-image: linear-gradient(180deg, #000 10%, transparent 92%);
+  }
+
+  &__body {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: var(--mds-space-4);
+    background: linear-gradient(0deg, rgba(10, 14, 13, 0.96) 35%, rgba(10, 14, 13, 0));
+  }
+
+  &__title {
+    margin: 0;
+    font-family: var(--mds-font-heading);
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--mds-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--mds-text-muted);
+  }
+
+  &__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--mds-space-2);
+    margin-top: 4px;
+  }
+
+  &__play {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 34px;
+    padding: 0 14px 0 12px;
+    border-radius: 999px;
+    background: var(--mds-accent);
+    color: var(--mds-accent-ink);
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    transition:
+      background-color var(--mds-ease),
+      box-shadow var(--mds-ease);
+
+    &:hover {
+      background: var(--mds-accent-strong);
+      box-shadow: var(--mds-glow);
+    }
+  }
+
+  &__recent {
+    display: flex;
+    gap: 6px;
+  }
+
+  &__recent-item {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    overflow: hidden;
+    cursor: pointer;
+    background: var(--mds-surface-2);
+    border: 1px solid var(--mds-line);
+    display: grid;
+    place-items: center;
+    font-weight: 700;
+    font-size: 12px;
+    color: var(--mds-text-muted);
+    transition: border-color var(--mds-ease);
+
+    &:hover {
+      border-color: var(--mds-line-accent);
+    }
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+  }
+
+  &--stats {
+    cursor: pointer;
+    transition: border-color var(--mds-ease);
+
+    &:hover {
+      border-color: var(--mds-line-accent);
+    }
+  }
+
+  &--stats {
+    gap: var(--mds-space-3);
+  }
+
+  // Três números lado a lado, cada um com ícone.
+  &__stats {
+    display: grid;
+    // Colunas pela largura do conteúdo: com três partes iguais, "49 min" era cortado na janela menor.
+    grid-template-columns: repeat(3, auto);
+    justify-content: space-between;
+    gap: 4px;
+
+    div {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      grid-template-rows: auto auto;
+      column-gap: 6px;
+      align-items: center;
+      min-width: 0;
+    }
+
+    strong {
+      font-family: var(--mds-font-heading);
+      font-size: 18px;
+      font-weight: 600;
+      line-height: 1.15;
+      color: var(--mds-text);
+      white-space: nowrap;
+    }
+
+    small {
+      grid-column: 2;
+      font-size: 11px;
+      color: var(--mds-text-muted);
+    }
+  }
+
+  &__stat-icon {
+    grid-row: 1 / span 2;
+    width: 26px;
+    height: 26px;
+    display: grid;
+    place-items: center;
+    border-radius: 8px;
+    color: var(--mds-accent);
+    background: var(--mds-accent-soft);
+  }
+}
+
+// Fileiras horizontais de recomendações.
+.home-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mds-space-3);
+  scroll-margin-top: var(--mds-space-4);
+
+  &__header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--mds-space-3);
+  }
+
+  &__heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+
+    > div {
+      min-width: 0;
+    }
+  }
+
+  &__icon {
+    width: 30px;
+    height: 30px;
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    border-radius: var(--mds-radius-sm);
+    background: var(--mds-accent-soft);
+    color: var(--mds-accent);
+  }
+
+  &__back {
+    width: 32px;
+    height: 32px;
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    border-radius: 50%;
+    color: var(--mds-text-soft);
+    background: var(--mds-surface);
+    border: 1px solid var(--mds-line);
+    cursor: pointer;
+
+    &:hover {
+      color: var(--mds-text);
+      border-color: var(--mds-line-accent);
+    }
+  }
+
+  &__title {
+    margin: 0;
+    font-family: var(--mds-font-heading);
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--mds-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__subtitle {
+    margin: 2px 0 0;
+    font-size: 12.5px;
+    color: var(--mds-text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+  }
+
+  &__more {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 10px;
+    margin-right: 4px;
+    border-radius: var(--mds-radius-sm);
+    color: var(--mds-accent);
+    font-family: var(--mds-font-heading);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--mds-accent-strong);
+      background: var(--mds-accent-soft);
+    }
+  }
+
+  &__arrow {
+    width: 32px;
+    height: 32px;
+    display: inline-grid;
+    place-items: center;
+    border-radius: 50%;
+    color: var(--mds-text-soft);
+    background: var(--mds-surface);
+    border: 1px solid var(--mds-line);
+    cursor: pointer;
+    transition:
+      border-color var(--mds-ease),
+      color var(--mds-ease);
+
+    &:hover:not(:disabled) {
+      color: var(--mds-text);
+      border-color: var(--mds-line-accent);
+    }
+
+    &:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+  }
+
+  // Quantos cartões cabem por "página" depende da largura útil.
+  &__track {
+    --per-page: 4;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: calc((100% - (var(--per-page) - 1) * var(--mds-space-4)) / var(--per-page));
+    gap: var(--mds-space-4);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    padding: 2px 0 4px;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+
+    @media (max-width: 1440px) {
+      --per-page: 3;
+    }
+
+    @media (max-width: 1000px) {
+      --per-page: 2;
+    }
+  }
+
+  &__item {
+    min-width: 0;
+    height: 128px;
+    scroll-snap-align: start;
+  }
+
+  &__skeleton {
+    display: block;
+    width: 100%;
+    height: 128px;
+    border-radius: var(--mds-radius-md);
+  }
+
+  &__empty {
+    margin: 0;
+    padding: var(--mds-space-5);
+    font-size: 13px;
+    text-align: center;
+    color: var(--mds-text-muted);
+    border: 1px dashed var(--mds-line-strong);
+    border-radius: var(--mds-radius-lg);
+  }
+
+  &__dots {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+
+    span {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      transition:
+        width var(--mds-ease),
+        background-color var(--mds-ease);
+    }
+  }
+
+  &__dot--active {
+    width: 18px !important;
+    background: var(--mds-accent) !important;
+  }
+}

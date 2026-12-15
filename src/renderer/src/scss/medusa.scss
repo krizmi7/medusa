@@ -1,0 +1,2340 @@
+// Medusa — identidade visual da interface completa.
+//
+// Estrutura (como uma biblioteca de jogos de PC, com identidade própria):
+//  - barra superior única em toda a largura: navegação à esquerda, marca no centro (leva ao
+//    início), busca e menu do perfil (com Big Picture / Lite) à direita; é a área de arrastar;
+//  - lista da biblioteca à esquerda só na Biblioteca e na página do jogo;
+//  - páginas com a mesma largura máxima, os mesmos espaçamentos (escala de 4 px), os mesmos
+//    cartões (superfície + borda de 1 px + raio de 14 px) e títulos em Space Grotesk.
+// Esmeralda é a cor de ação. Transparência e brilho só sobre imagens (capas) e no item ativo.
+// Tudo o que é caro (backdrop-filter, sombras grandes, transições) some com
+// `html.mds-effects-off` (execução sem aceleração de vídeo) e com prefers-reduced-motion.
+//
+// Os seletores começam com `html` para valer sobre o SCSS de cada componente, carregado depois
+// (páginas sob demanda) com a mesma especificidade.
+
+@use "./globals.scss";
+
+:root {
+  --mds-bg: #090c0b;
+  --mds-bg-2: #0c100f;
+  --mds-surface: #111614;
+  --mds-surface-2: #161d1a;
+  --mds-surface-3: #1c2521;
+  --mds-glass: rgba(10, 14, 13, 0.62);
+  --mds-line: rgba(255, 255, 255, 0.07);
+  --mds-line-strong: rgba(255, 255, 255, 0.12);
+  --mds-line-accent: rgba(47, 211, 154, 0.38);
+  --mds-text: #e8efec;
+  --mds-text-soft: #b6c3be;
+  --mds-text-muted: #82918b;
+  --mds-accent: #2fd39a;
+  --mds-accent-strong: #5ff0bd;
+  --mds-accent-ink: #04120d;
+  --mds-accent-soft: rgba(47, 211, 154, 0.12);
+  --mds-warning: #f2b84b;
+  --mds-danger: #f0566a;
+
+  --mds-radius-sm: 8px;
+  --mds-radius-md: 12px;
+  --mds-radius-card: 14px;
+  --mds-radius-lg: 16px;
+  --mds-radius-xl: 20px;
+
+  --mds-space-1: 4px;
+  --mds-space-2: 8px;
+  --mds-space-3: 12px;
+  --mds-space-4: 16px;
+  --mds-space-5: 20px;
+  --mds-space-6: 24px;
+  --mds-space-7: 32px;
+
+  --mds-page-x: 24px;
+  --mds-page-max: 1680px;
+
+  --mds-font-heading: "Space Grotesk", "Noto Sans", sans-serif;
+  --mds-font-body: "Noto Sans", "Segoe UI", sans-serif;
+
+  --mds-ease: 160ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  --mds-glow: 0 0 0 1px rgba(47, 211, 154, 0.25), 0 6px 22px -6px rgba(47, 211, 154, 0.45);
+  --mds-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.7);
+  --mds-blur: blur(14px) saturate(140%);
+
+  --mds-header-height: 52px;
+
+  color-scheme: dark;
+
+  @media (max-width: 1100px) {
+    --mds-page-x: 16px;
+  }
+}
+
+// O fundo opaco vale só para a janela principal (onde existe main.shell). A janela de
+// notificações de conquista é transparente e carrega este mesmo CSS: pintar html/body ali
+// deixava um retângulo preto no canto da tela desde a abertura do launcher.
+html:has(main.shell) {
+  background: var(--mds-bg);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Base
+// ---------------------------------------------------------------------------------------------
+
+html body {
+  font-family: var(--mds-font-body);
+  color: var(--mds-text-soft);
+  -webkit-font-smoothing: antialiased;
+}
+
+html:has(main.shell) body {
+  background: var(--mds-bg);
+}
+
+html h1,
+html h2,
+html h3,
+html h4 {
+  font-family: var(--mds-font-heading);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--mds-text);
+}
+
+html ::selection {
+  background: rgba(47, 211, 154, 0.35);
+  color: #fff;
+}
+
+html ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+  background: transparent;
+}
+
+html ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+html ::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.1);
+  border: 3px solid transparent;
+  background-clip: padding-box;
+  border-radius: 999px;
+}
+
+html ::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(255, 255, 255, 0.2);
+}
+
+html a:focus-visible,
+html button:focus-visible,
+html input:focus-visible,
+html select:focus-visible,
+html [tabindex]:focus-visible {
+  outline: 2px solid var(--mds-accent);
+  outline-offset: 2px;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Esqueleto
+// ---------------------------------------------------------------------------------------------
+
+html #root:has(> main.shell) {
+  background:
+    radial-gradient(1100px 420px at 50% -120px, rgba(47, 211, 154, 0.08), transparent 70%),
+    var(--mds-bg);
+}
+
+html main.shell {
+  flex-direction: column;
+  gap: 0;
+  height: 100%;
+}
+
+html .shell__body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+html .shell .container {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+}
+
+html .container__content {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  align-items: stretch;
+}
+
+// Mesma largura máxima e mesmo respiro lateral em todas as páginas.
+html .home__content,
+html .game-details__hero-panel,
+html .game-details__description-container,
+html .settings__container,
+html .libre-profile-page,
+html .library__content,
+html .downloads__container,
+html .achievements-stats {
+  width: 100%;
+  max-width: var(--mds-page-max);
+  margin-left: auto;
+  margin-right: auto;
+  box-sizing: border-box;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Barra superior
+// ---------------------------------------------------------------------------------------------
+
+html .header.topnav {
+  position: relative;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--mds-space-3);
+  height: var(--mds-header-height);
+  min-height: var(--mds-header-height);
+  padding: 0 var(--mds-space-3);
+  background: rgba(9, 12, 11, 0.88);
+  border-bottom: 1px solid var(--mds-line);
+  color: var(--mds-text-soft);
+  -webkit-app-region: drag;
+}
+
+// Linha de luz sob a barra, centrada na marca.
+html .header.topnav::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -1px;
+  width: 320px;
+  max-width: 40%;
+  height: 1px;
+  transform: translateX(-50%);
+  background: linear-gradient(90deg, transparent, rgba(47, 211, 154, 0.55), transparent);
+  pointer-events: none;
+}
+
+html .header--is-windows.topnav {
+  padding-right: 146px;
+}
+
+html .header--is-darwin.topnav {
+  padding-left: 84px;
+}
+
+html .header--dragging-disabled,
+html .header--dragging-disabled.topnav {
+  -webkit-app-region: no-drag;
+}
+
+html .topnav a,
+html .topnav button,
+html .topnav input,
+html .topnav .header__search {
+  -webkit-app-region: no-drag;
+}
+
+html .topnav__side {
+  display: flex;
+  align-items: center;
+  gap: var(--mds-space-1);
+  min-width: 0;
+}
+
+html .topnav__side--right {
+  justify-content: flex-end;
+}
+
+html .topnav__links {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+html .topnav__link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: var(--mds-radius-sm);
+  color: var(--mds-text-muted);
+  font-family: var(--mds-font-heading);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color var(--mds-ease),
+    color var(--mds-ease);
+}
+
+html .topnav__link:hover {
+  color: var(--mds-text);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+html .topnav__link--active {
+  color: var(--mds-text);
+  background: var(--mds-accent-soft);
+  box-shadow: inset 0 0 0 1px rgba(47, 211, 154, 0.22);
+}
+
+html .topnav__link--active svg {
+  color: var(--mds-accent);
+}
+
+html .topnav__downloads--busy {
+  color: var(--mds-accent-strong);
+}
+
+html .topnav__progress {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 3px;
+  height: 2px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+
+  span {
+    display: block;
+    height: 100%;
+    background: var(--mds-accent);
+  }
+}
+
+html .topnav__icon-button {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--mds-radius-sm);
+  color: var(--mds-text-muted);
+  cursor: pointer;
+  transition:
+    background-color var(--mds-ease),
+    color var(--mds-ease);
+}
+
+html .topnav__icon-button:hover:not(:disabled) {
+  color: var(--mds-text);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+html .topnav__icon-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+html .topnav .header__back-button {
+  position: static;
+  width: 34px;
+  height: 34px;
+  justify-content: center;
+  opacity: 1;
+  pointer-events: auto;
+  animation: none;
+  transform: none;
+  color: var(--mds-text-muted);
+  margin-right: var(--mds-space-1);
+}
+
+html .topnav .header__back-button:disabled {
+  opacity: 0.3;
+}
+
+html .topnav__crumb {
+  margin-left: var(--mds-space-2);
+  padding-left: var(--mds-space-3);
+  border-left: 1px solid var(--mds-line);
+  font-family: var(--mds-font-heading);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mds-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// Botão Início no centro: os olhos da Medusa (emblema largo, 30 px de altura — da altura dos outros
+// botões). Brilho discreto atrás dos olhos, que fica mais intenso ao passar o mouse e na página inicial.
+html .topnav__brand {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  color: var(--mds-text);
+  transition: background-color var(--mds-ease);
+}
+
+html .topnav__brand::before {
+  content: "";
+  position: absolute;
+  inset: 2px 18px;
+  border-radius: 999px;
+  background: radial-gradient(closest-side, rgba(47, 211, 154, 0.2), transparent);
+  opacity: 0.7;
+  pointer-events: none;
+  transition: opacity 240ms ease;
+}
+
+html .topnav__brand-mark {
+  position: relative;
+  flex: none;
+  display: block;
+  filter: drop-shadow(0 0 4px rgba(95, 240, 189, 0.35));
+  transition:
+    filter 240ms ease,
+    transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html .topnav__brand:hover::before,
+html .topnav__brand--active::before {
+  opacity: 1;
+}
+
+html .topnav__brand:hover .topnav__brand-mark {
+  filter: drop-shadow(0 0 8px rgba(95, 240, 189, 0.7));
+  transform: scale(1.04);
+}
+
+// O nome continua no botão para leitores de tela, mas o emblema é a marca visível.
+html .topnav__brand-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+html .topnav__divider {
+  width: 1px;
+  height: 22px;
+  margin: 0 var(--mds-space-2);
+  background: var(--mds-line-strong);
+  flex: none;
+}
+
+html .topnav .header__search {
+  height: 34px;
+  width: 220px;
+  margin-left: var(--mds-space-2);
+  border-radius: 999px;
+  background: var(--mds-surface);
+  border: 1px solid var(--mds-line);
+  padding: 0 6px;
+  transition:
+    width var(--mds-ease),
+    margin-left var(--mds-ease),
+    border-color var(--mds-ease),
+    box-shadow var(--mds-ease);
+}
+
+html .topnav .header__search:hover {
+  border-color: var(--mds-line-strong);
+}
+
+html .topnav .header__search--focused {
+  width: 300px;
+  border-color: var(--mds-line-accent);
+  box-shadow: 0 0 0 3px rgba(47, 211, 154, 0.1);
+}
+
+html .header__search-input {
+  color: var(--mds-text);
+  font-size: 13px;
+}
+
+html .header__search-input::placeholder {
+  color: var(--mds-text-muted);
+}
+
+html .header__action-button {
+  color: var(--mds-text-muted);
+}
+
+html .header__action-button:hover {
+  color: var(--mds-text);
+}
+
+// Perfil na barra superior: avatar com anel de cor + nome.
+html .topnav .sidebar-profile {
+  width: auto;
+  margin: 0 0 0 var(--mds-space-2);
+  padding: 3px 10px 3px 3px;
+  gap: 8px;
+  border-radius: 999px;
+  background: transparent;
+  border: 1px solid transparent;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  color: var(--mds-text);
+  transition:
+    background-color var(--mds-ease),
+    border-color var(--mds-ease);
+}
+
+html .topnav .sidebar-profile:hover,
+html .topnav .sidebar-profile--active {
+  background: var(--mds-surface);
+  border-color: var(--mds-line);
+}
+
+html .topnav .sidebar-profile__avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--mds-surface-3);
+  box-shadow: 0 0 0 2px var(--mds-bg), 0 0 0 3px rgba(47, 211, 154, 0.55);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+html .topnav .sidebar-profile__info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 120px;
+}
+
+html .topnav .sidebar-profile__name {
+  font-family: var(--mds-font-heading);
+  font-weight: 600;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html .topnav .sidebar-profile__hint {
+  display: none;
+}
+
+html .topnav .sidebar-profile--open {
+  background: var(--mds-surface);
+  border-color: var(--mds-line-strong);
+}
+
+html .topnav .sidebar-profile__chevron {
+  flex: none;
+  color: var(--mds-text-muted);
+  transition: transform var(--mds-ease);
+}
+
+html .topnav .sidebar-profile--open .sidebar-profile__chevron {
+  transform: rotate(180deg);
+}
+
+html .profile-menu {
+  position: relative;
+  -webkit-app-region: no-drag;
+}
+
+html .profile-menu__panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 40;
+  min-width: 210px;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  border-radius: var(--mds-radius-md);
+  background: var(--mds-surface);
+  border: 1px solid var(--mds-line-strong);
+  box-shadow: var(--mds-shadow);
+  -webkit-app-region: no-drag;
+}
+
+html .profile-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: var(--mds-radius-sm);
+  color: var(--mds-text-soft);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+
+  svg {
+    color: var(--mds-text-muted);
+    flex: none;
+  }
+
+  small {
+    margin-left: auto;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mds-accent);
+    background: var(--mds-accent-soft);
+  }
+}
+
+html .profile-menu__item:hover:not(:disabled) {
+  color: var(--mds-text);
+  background: rgba(255, 255, 255, 0.05);
+
+  svg {
+    color: var(--mds-accent);
+  }
+}
+
+html .profile-menu__item:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+html .profile-menu__separator {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--mds-line);
+}
+
+// Janelas menores: primeiro os rótulos da navegação viram só ícones (com dica), depois some o
+// nome do perfil e, por último, o nome da marca. A logo continua sempre no centro.
+@media (max-width: 1480px) {
+  html .topnav__side--left .topnav__label,
+  html .topnav__crumb {
+    display: none;
+  }
+
+  html .topnav__link {
+    padding: 0 10px;
+  }
+}
+
+@media (max-width: 1100px) {
+  html .topnav .sidebar-profile__info {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  html .topnav__brand-name {
+    display: none;
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Lista da biblioteca (Biblioteca e página do jogo)
+// ---------------------------------------------------------------------------------------------
+
+html .shell .sidebar {
+  background: rgba(12, 16, 15, 0.72);
+  border-right: 1px solid var(--mds-line);
+  padding-top: 0;
+  color: var(--mds-text-soft);
+}
+
+html .sidebar__container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+html .sidebar__rail-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--mds-space-4) var(--mds-space-4) var(--mds-space-1);
+}
+
+html .sidebar__rail-title {
+  font-family: var(--mds-font-heading);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--mds-text);
+}
+
+html .sidebar__rail-count {
+  min-width: 24px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--mds-surface-3);
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--mds-text-soft);
+}
+
+html .sidebar__content {
+  padding: var(--mds-space-2) var(--mds-space-3) var(--mds-space-4);
+  gap: var(--mds-space-4);
+}
+
+html .sidebar__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mds-space-2);
+}
+
+html .sidebar__menu {
+  gap: 2px;
+}
+
+html .sidebar__menu-item {
+  position: relative;
+  border-radius: var(--mds-radius-sm);
+  color: var(--mds-text-soft);
+  transition:
+    background-color var(--mds-ease),
+    color var(--mds-ease);
+}
+
+html .sidebar__menu-item:hover {
+  background-color: rgba(255, 255, 255, 0.045);
+  color: var(--mds-text);
+}
+
+// Jogo aberto na página: barra de destaque com brilho discreto.
+html .sidebar__menu-item--active {
+  background: linear-gradient(90deg, rgba(47, 211, 154, 0.14), rgba(47, 211, 154, 0.02));
+  color: var(--mds-text);
+}
+
+html .sidebar__menu-item--active::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 7px;
+  bottom: 7px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--mds-accent);
+  box-shadow: 0 0 10px rgba(47, 211, 154, 0.7);
+}
+
+html .sidebar__menu-item-button {
+  padding: 7px 10px 7px 12px;
+  gap: 10px;
+  font-size: 13px;
+}
+
+html .sidebar__section-header {
+  padding: 0 4px 0 6px;
+}
+
+html .sidebar__section-title {
+  font-family: var(--mds-font-heading);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--mds-text-muted);
+}
+
+html .sidebar__add-button,
+html .sidebar__play-button {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--mds-text-muted);
+  transition:
+    background-color var(--mds-ease),
+    color var(--mds-ease);
+}
+
+html .sidebar__add-button:hover,
+html .sidebar__play-button:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--mds-text);
+}
+
+html .sidebar__play-button--active {
+  color: var(--mds-accent);
+  background: var(--mds-accent-soft);
+}
+
+html .sidebar__collection-count {
+  background: var(--mds-surface-3);
+  color: var(--mds-text-soft);
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+html .sidebar__game-icon {
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
+  border-radius: 6px;
+}
+
+html .sidebar__game-badge {
+  background: var(--mds-accent-soft);
+  color: var(--mds-accent-strong);
+  border-color: rgba(47, 211, 154, 0.35);
+  box-shadow: none;
+}
+
+html .sidebar__handle {
+  right: -2px;
+  z-index: 2;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Componentes: botões, campos, modais
+// ---------------------------------------------------------------------------------------------
+
+html .button {
+  min-height: 38px;
+  padding: 0 16px;
+  border-radius: var(--mds-radius-sm);
+  font-family: var(--mds-font-body);
+  font-weight: 600;
+  font-size: 13px;
+  background-color: var(--mds-surface-3);
+  color: var(--mds-text);
+  border: 1px solid var(--mds-line);
+  transition:
+    background-color var(--mds-ease),
+    border-color var(--mds-ease),
+    box-shadow var(--mds-ease),
+    color var(--mds-ease);
+}
+
+html .button--primary {
+  background-color: var(--mds-accent);
+  color: var(--mds-accent-ink);
+  border-color: transparent;
+}
+
+html .button--primary:hover:not(:disabled) {
+  background-color: var(--mds-accent-strong);
+  box-shadow: var(--mds-glow);
+}
+
+html .button--primary:disabled {
+  background-color: var(--mds-surface-3);
+  color: var(--mds-text-muted);
+  box-shadow: none;
+}
+
+html .button--outline {
+  background-color: transparent;
+  border-color: var(--mds-line-strong);
+  color: var(--mds-text-soft);
+}
+
+html .button--outline:hover:not(:disabled) {
+  background-color: rgba(255, 255, 255, 0.04);
+  border-color: var(--mds-line-accent);
+  color: var(--mds-text);
+}
+
+html .button--dark {
+  background-color: var(--mds-surface);
+  color: var(--mds-text-soft);
+}
+
+html .button--dark:hover:not(:disabled) {
+  background-color: var(--mds-surface-2);
+}
+
+html .button--danger {
+  background-color: rgba(240, 86, 106, 0.14);
+  border-color: rgba(240, 86, 106, 0.35);
+  color: #ffb3bd;
+}
+
+html .button--danger:hover:not(:disabled) {
+  background-color: rgba(240, 86, 106, 0.24);
+}
+
+html .text-field-container__text-field {
+  background: var(--mds-bg-2);
+  border: 1px solid var(--mds-line);
+  border-radius: var(--mds-radius-sm);
+  transition:
+    border-color var(--mds-ease),
+    box-shadow var(--mds-ease);
+}
+
+html .text-field-container__text-field:hover {
+  border-color: var(--mds-line-strong);
+}
+
+html .text-field-container__text-field:focus-within {
+  border-color: var(--mds-line-accent);
+  box-shadow: 0 0 0 3px rgba(47, 211, 154, 0.1);
+}
+
+html .text-field-container__text-field-input {
+  color: var(--mds-text);
+}
+
+html .checkbox-field__checkbox {
+  border-radius: 5px;
+  background: var(--mds-bg-2);
+  border: 1px solid var(--mds-line-strong);
+}
+
+html .checkbox-field__checkbox.checked {
+  background: var(--mds-accent);
+  border-color: var(--mds-accent);
+  color: var(--mds-accent-ink);
+}
+
+html .select-field,
+html .select-field__option {
+  border-radius: var(--mds-radius-sm);
+}
+
+html .backdrop {
+  background: rgba(3, 6, 5, 0.66);
+}
+
+html .modal {
+  background: var(--mds-surface);
+  border: 1px solid var(--mds-line-strong);
+  border-radius: var(--mds-radius-lg);
+  box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.85);
+}
+
+html .modal__header {
+  border-bottom: 1px solid var(--mds-line);
+}
+
+html .modal__header h3 {
+  font-size: 16px;
+}
+
+// Cartão padrão do Medusa (mesma superfície em todas as páginas).
+html .home-card,
+html .sidebar-section,
+html .game-details__about,
+html .settings-context-panel__group,
+html .libre-profile__card,
+html .libre-profile__stat,
+html .achievements-stats__card {
+  background: var(--mds-surface);
+  border: 1px solid var(--mds-line);
+  border-radius: var(--mds-radius-card);
+  box-shadow: none;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Capas de jogo (Início, Catálogo, Biblioteca)
+// ---------------------------------------------------------------------------------------------
+
+html .game-card,
+html .game-item,
+html .library-game-list-item {
+  border-radius: var(--mds-radius-md);
+  border: 1px solid var(--mds-line);
+  background: var(--mds-surface);
+  box-shadow: none;
+  overflow: hidden;
+  transition:
+    transform var(--mds-ease),
+    border-color var(--mds-ease),
+    box-shadow var(--mds-ease);
+}
+
+html .game-card:hover,
+html .game-item:hover,
+html .library-game-list-item:hover {
+  border-color: var(--mds-line-accent);
+  box-shadow: 0 0 0 1px rgba(47, 211, 154, 0.15), var(--mds-shadow);
+}
+
+html .game-card:hover {
+  transform: translateY(-3px);
+}
+
+html .game-card__title,
+html .game-item__details span:first-child {
+  font-family: var(--mds-font-heading);
+  color: var(--mds-text);
+}
+
+html .game-card__score {
+  border-radius: 999px;
+}
+
+html .library-game-card__wrapper,
+html .library-game-card-large {
+  border-radius: var(--mds-radius-md);
+  overflow: hidden;
+  border: 1px solid var(--mds-line);
+  transition:
+    transform var(--mds-ease),
+    border-color var(--mds-ease),
+    box-shadow var(--mds-ease);
+}
+
+html .library-game-card__wrapper:hover,
+html .library-game-card-large:hover {
+  transform: translateY(-3px);
+  border-color: var(--mds-line-accent);
+  box-shadow: 0 0 0 1px rgba(47, 211, 154, 0.15), var(--mds-shadow);
+}
+
+html .hero {
+  border-radius: var(--mds-radius-lg);
+  border: 1px solid var(--mds-line);
+  box-shadow: var(--mds-shadow);
+}
+
+html .hero__backdrop {
+  background: linear-gradient(0deg, rgba(6, 9, 8, 0.92) 0%, rgba(6, 9, 8, 0.25) 55%, transparent 100%);
+}
+
+// Biblioteca: as coleções já estão na lista à esquerda (mesmo filtro, ?collection=).
+html .library__collections {
+  display: none;
+}
+
+html .library__content {
+  padding: var(--mds-space-5) var(--mds-page-x) var(--mds-space-6);
+}
+
+html .library__page-title {
+  font-family: var(--mds-font-heading);
+}
+
+html .library__controls-row {
+  padding: var(--mds-space-2);
+  border-radius: var(--mds-radius-card);
+  background: var(--mds-surface);
+  border: 1px solid var(--mds-line);
+}
+
+html .library__control-button {
+  border-radius: var(--mds-radius-sm);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Página do jogo: capa ampla com logo e fatos → barra de ações → conteúdo + cartões
+// ---------------------------------------------------------------------------------------------
+
+html .game-details__container {
+  height: auto;
+  padding: 0 0 var(--mds-space-7);
+  gap: var(--mds-space-4);
+}
+
+html .game-details__hero {
+  position: relative;
+  height: clamp(300px, 44vh, 500px);
+  min-height: 300px;
+  border-radius: 0;
+  border: 0;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+html .game-details__hero-image {
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+  border-radius: 0;
+}
+
+// A capa se dissolve no fundo da página (sem borda dura entre capa e conteúdo).
+html .game-details__hero-logo-backdrop {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  background:
+    linear-gradient(0deg, var(--mds-bg) 0%, rgba(9, 12, 11, 0.55) 30%, transparent 62%),
+    linear-gradient(90deg, rgba(9, 12, 11, 0.7) 0%, transparent 55%);
+}
+
+html .game-details__hero-content {
+  width: 100%;
+  max-width: var(--mds-page-max);
+  margin: 0 auto;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: var(--mds-space-4);
+  padding: 0 var(--mds-page-x) var(--mds-space-5);
+}
+
+html .game-details__game-logo,
+html .game-details__game-logo-text {
+  align-self: flex-start;
+  width: auto;
+  max-width: min(440px, 55%);
+  max-height: 150px;
+  object-fit: contain;
+  object-position: left bottom;
+}
+
+html .game-details__game-logo-text {
+  font-family: var(--mds-font-heading);
+  font-size: clamp(28px, 3.4vw, 44px);
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--mds-text);
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.6);
+}
+
+html .game-details__genres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mds-space-2);
+}
+
+html .game-details__genre {
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mds-text);
+  background: var(--mds-glass);
+  border: 1px solid var(--mds-line-strong);
+  backdrop-filter: var(--mds-blur);
+}
+
+html .game-details__hero-panel {
+  padding: 0 var(--mds-page-x);
+  margin-top: calc(var(--mds-space-2) * -1);
+  position: relative;
+  z-index: 1;
+}
+
+html .hero-panel {
+  position: relative;
+  height: auto;
+  min-height: 72px;
+  display: flex;
+  align-items: center;
+  gap: var(--mds-space-5);
+  padding: var(--mds-space-3);
+  border-radius: var(--mds-radius-lg);
+  background: var(--mds-surface);
+  backdrop-filter: none;
+  border: 1px solid var(--mds-line);
+  box-shadow: var(--mds-shadow);
+  overflow: hidden;
+}
+
+html .hero-panel__primary {
+  flex: none;
+  display: flex;
+}
+
+html .hero-panel__primary .hero-panel-actions__action {
+  min-height: 46px;
+  padding: 0 28px;
+  border-radius: var(--mds-radius-md);
+  font-size: 15px;
+  font-weight: 700;
+  gap: 10px;
+}
+
+html .hero-panel__primary .hero-panel-actions__action--primary {
+  min-width: 160px;
+  justify-content: center;
+  box-shadow: 0 8px 24px -10px rgba(47, 211, 154, 0.75);
+}
+
+html .hero-panel__spacer {
+  flex: 1;
+}
+
+html .hero-panel__content {
+  flex: 0 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+html .hero-panel__content p {
+  color: var(--mds-text-muted);
+  font-size: 12.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html .hero-panel__content p:first-child {
+  color: var(--mds-text);
+  font-family: var(--mds-font-heading);
+  font-size: 14px;
+}
+
+html .hero-panel__actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--mds-space-2);
+}
+
+html .hero-panel__actions .hero-panel-actions__action {
+  min-height: 38px;
+}
+
+html .hero-panel-actions__action--icon {
+  width: 38px;
+  padding: 0;
+  justify-content: center;
+}
+
+html .hero-panel__progress-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+}
+
+html .hero-panel__progress-bar::-webkit-progress-value {
+  background-color: var(--mds-accent);
+}
+
+html .game-details__cloud-sync-button,
+html .game-details__edit-custom-game-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: var(--mds-radius-sm);
+  background: transparent;
+  backdrop-filter: none;
+  border: 1px solid var(--mds-line-strong);
+  box-shadow: none;
+  color: var(--mds-text-soft);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color var(--mds-ease),
+    color var(--mds-ease),
+    background-color var(--mds-ease);
+}
+
+html .game-details__edit-custom-game-button {
+  width: 38px;
+  padding: 0;
+  justify-content: center;
+}
+
+html .game-details__cloud-sync-button:hover,
+html .game-details__edit-custom-game-button:hover {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: var(--mds-line-accent);
+  color: var(--mds-text);
+}
+
+@media (max-width: 1100px) {
+  html .game-details__cloud-sync-button span {
+    display: none;
+  }
+
+  html .game-details__cloud-sync-button {
+    width: 38px;
+    padding: 0;
+    justify-content: center;
+  }
+}
+
+// Página do jogo: coluna principal (vitrine, descrição, avaliações/requisitos) + coluna
+// lateral (conquistas, nuvem, duração, idiomas). A coluna lateral tem largura fixa por faixa
+// de tela; a principal se adapta e reorganiza a vitrine por container query.
+html .game-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  align-items: start;
+  gap: var(--mds-space-4) var(--mds-space-5);
+  width: 100%;
+  max-width: var(--mds-page-max);
+  margin: 0 auto;
+  padding: 0 var(--mds-page-x);
+  box-sizing: border-box;
+
+  @media (min-width: 1500px) {
+    grid-template-columns: minmax(0, 1fr) 360px;
+  }
+
+  @media (max-width: 1100px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+html .game-page:has(> .game-page__side:empty) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+html .game-page__main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mds-space-4);
+  min-width: 0;
+  container: game-main / inline-size;
+}
+
+html .game-page__side {
+  position: sticky;
+  top: var(--mds-space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--mds-space-3);
+  min-width: 0;
+
+  @media (max-width: 1100px) {
+    position: static;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    align-items: start;
+  }
+}
+
+html .game-page__side:empty {
+  display: none;
+}
+
+// Os cartões de duração/idiomas entram direto na coluna lateral.
+html .game-page__side .content-sidebar {
+  display: contents;
+}
+
+html .game-page__row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  align-items: start;
+  gap: var(--mds-space-4);
+}
+
+// Conteúdo principal + cartões laterais, alinhados pela mesma grade.
+html .game-details__description-container {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  align-items: start;
+  gap: var(--mds-space-4);
+  padding: 0 var(--mds-page-x);
+  background: none;
+
+  @media (max-width: 1100px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+html .game-details__description-container--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+html .game-details__description-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mds-space-4);
+  min-width: 0;
+  min-height: 0;
+}
+
+html .game-details__description-content .gallery-slider__container {
+  padding: 0;
+  max-height: none;
+}
+
+html .game-details__description-content .gallery-slider__viewport {
+  width: 100%;
+  max-height: 540px;
+  border-radius: var(--mds-radius-card);
+  border: 1px solid var(--mds-line);
+}
+
+html .game-details__about {
+  padding: var(--mds-space-5) var(--mds-space-6);
+}
+
+html .game-details__about-title {
+  margin-bottom: var(--mds-space-3);
+  font-size: 16px;
+}
+
+html .game-details__description {
+  width: 100%;
+  max-width: 120ch;
+  margin: 0;
+  line-height: 1.7;
+  color: var(--mds-text-soft);
+}
+
+html .game-details__description a {
+  color: var(--mds-accent);
+}
+
+html .game-details__description img,
+html .game-details__description video {
+  border-radius: var(--mds-radius-md);
+}
+
+html .content-sidebar {
+  width: auto;
+  height: auto;
+  gap: var(--mds-space-4);
+  background: none;
+  border: 0;
+}
+
+html .sidebar-section__header {
+  background: transparent;
+  padding: var(--mds-space-4) var(--mds-space-5);
+}
+
+html .sidebar-section__button {
+  font-family: var(--mds-font-heading);
+  font-weight: 600;
+  color: var(--mds-text);
+}
+
+html .sidebar-section__content {
+  background: transparent;
+  border-top: 1px solid var(--mds-line);
+}
+
+html .steam-reviews {
+  --tone-positive: var(--mds-accent);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Configurações
+// ---------------------------------------------------------------------------------------------
+
+html .settings__container {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mds-space-4);
+  max-width: 1440px;
+  height: auto;
+  padding: var(--mds-space-5) var(--mds-page-x) var(--mds-space-7);
+}
+
+html .settings__banner {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: var(--mds-space-4);
+  min-height: 96px;
+  padding: var(--mds-space-5) var(--mds-space-6);
+  border-radius: var(--mds-radius-lg);
+  border: 1px solid var(--mds-line);
+  background:
+    radial-gradient(420px 160px at 92% 50%, rgba(47, 211, 154, 0.1), transparent 70%),
+    linear-gradient(120deg, #101816 0%, #0b100e 100%);
+}
+
+html .settings__banner-icon {
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: var(--mds-radius-md);
+  background: var(--mds-accent-soft);
+  color: var(--mds-accent);
+  box-shadow: inset 0 0 0 1px rgba(47, 211, 154, 0.25);
+}
+
+html .settings__banner-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  h1 {
+    margin: 0;
+    font-size: 24px;
+  }
+
+  p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--mds-text-muted);
+  }
+}
+
+html .settings__banner-ornament {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 360px;
+  height: 100%;
+  color: var(--mds-accent);
+  pointer-events: none;
+
+  @media (max-width: 900px) {
+    width: 220px;
+    opacity: 0.6;
+  }
+}
+
+html .settings__content {
+  display: grid;
+  grid-template-columns: 236px minmax(0, 1fr);
+  align-items: start;
+  gap: var(--mds-space-4);
+  height: auto;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: visible;
+
+  @media (max-width: 960px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+html .settings__sidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  height: auto;
+  padding: var(--mds-space-2);
+  border-radius: var(--mds-radius-card);
+  background: var(--mds-surface);
+  border: 1px solid var(--mds-line);
+
+  @media (max-width: 960px) {
+    position: static;
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+}
+
+html .settings__sidebar-button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: var(--mds-radius-sm);
+  color: var(--mds-text-soft);
+  font-size: 13px;
+  text-align: left;
+  transition:
+    background-color var(--mds-ease),
+    color var(--mds-ease);
+}
+
+html .settings__sidebar-button:hover {
+  background: rgba(255, 255, 255, 0.045);
+  color: var(--mds-text);
+}
+
+html .settings__sidebar-button--active {
+  background: var(--mds-accent-soft);
+  color: var(--mds-text);
+  box-shadow: inset 0 0 0 1px rgba(47, 211, 154, 0.22);
+}
+
+html .settings__sidebar-button--active svg {
+  color: var(--mds-accent);
+}
+
+html .settings__panel {
+  min-width: 0;
+  height: auto;
+  padding: 0;
+  background: none;
+  overflow: visible;
+}
+
+html .settings__panel-header {
+  display: flex;
+  align-items: center;
+  gap: var(--mds-space-3);
+  margin-bottom: var(--mds-space-4);
+
+  h2 {
+    margin: 0;
+    font-size: 19px;
+  }
+}
+
+html .settings__panel-icon {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--mds-radius-sm);
+  background: var(--mds-surface-2);
+  color: var(--mds-accent);
+}
+
+html .settings-context-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mds-space-4);
+}
+
+html .settings-context-panel__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mds-space-2);
+  padding: var(--mds-space-5);
+}
+
+html .settings-context-panel__group > h3 {
+  margin: 0 0 var(--mds-space-2);
+  font-size: 15px;
+  color: var(--mds-text);
+}
+
+// Grupos com várias opções liga/desliga: duas colunas quando houver espaço.
+@media (min-width: 1200px) {
+  html .settings-context-panel__group:has(> .checkbox-field + .checkbox-field) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--mds-space-7);
+    row-gap: 0;
+  }
+
+  html .settings-context-panel__group:has(> .checkbox-field + .checkbox-field) > :not(.checkbox-field) {
+    grid-column: 1 / -1;
+  }
+
+  // Inicialização: uma coluna, para o Modo Lite ficar logo abaixo do Big Picture.
+  html .settings-context-panel__group:has(> .settings-context-general__hint):has(> .checkbox-field + .checkbox-field) {
+    display: flex;
+  }
+}
+
+// Interruptores no lugar das caixas de seleção dentro das configurações.
+html .settings__panel .checkbox-field {
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  gap: var(--mds-space-4);
+  min-height: 40px;
+  padding: 4px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+html .settings__panel .checkbox-field__checkbox {
+  position: relative;
+  width: 38px;
+  min-width: 38px;
+  height: 22px;
+  min-height: 22px;
+  border-radius: 999px;
+  background: var(--mds-surface-3);
+  border: 1px solid var(--mds-line-strong);
+  color: transparent;
+}
+
+html .settings__panel .checkbox-field__checkbox::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #9aa8a2;
+  transition:
+    transform var(--mds-ease),
+    background-color var(--mds-ease);
+  pointer-events: none;
+}
+
+html .settings__panel .checkbox-field__checkbox.checked {
+  background: rgba(47, 211, 154, 0.32);
+  border-color: var(--mds-accent);
+}
+
+html .settings__panel .checkbox-field__checkbox.checked::after {
+  transform: translateX(16px);
+  background: var(--mds-accent-strong);
+  box-shadow: 0 0 8px rgba(47, 211, 154, 0.6);
+}
+
+html .settings__panel .checkbox-field__icon {
+  display: none;
+}
+
+html .settings__panel .checkbox-field__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 1;
+}
+
+html .settings__panel .checkbox-field__label {
+  flex: 1;
+  color: var(--mds-text-soft);
+  cursor: pointer;
+}
+
+html .settings-context-general__hint {
+  margin: -2px 0 var(--mds-space-1);
+  max-width: 760px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--mds-text-muted);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Perfil
+// ---------------------------------------------------------------------------------------------
+
+html .libre-profile-page {
+  padding: var(--mds-space-5) var(--mds-page-x) var(--mds-space-7);
+}
+
+html .libre-profile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mds-space-4);
+  max-width: none;
+}
+
+html .libre-profile__hero {
+  position: relative;
+  height: 220px;
+  border-radius: var(--mds-radius-lg);
+  overflow: hidden;
+  border: 1px solid var(--mds-line);
+}
+
+html .libre-profile__banner {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+html .libre-profile__banner--empty {
+  background:
+    radial-gradient(600px 220px at 80% 30%, rgba(47, 211, 154, 0.22), transparent 70%),
+    linear-gradient(120deg, #13201c, #090c0b);
+}
+
+html .libre-profile__overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, rgba(9, 12, 11, 0.92) 0%, rgba(9, 12, 11, 0.2) 60%, transparent 100%);
+}
+
+html .libre-profile__identity {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--mds-space-4);
+  padding: var(--mds-space-5) var(--mds-space-6);
+}
+
+html .libre-profile__avatar {
+  width: 96px;
+  height: 96px;
+  flex: none;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: var(--mds-surface-3);
+  box-shadow: 0 0 0 3px var(--mds-bg), 0 0 0 5px rgba(47, 211, 154, 0.6), 0 0 24px rgba(47, 211, 154, 0.3);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+html .libre-profile__name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  h2 {
+    margin: 0;
+    font-size: 26px;
+  }
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--mds-text-soft);
+  }
+}
+
+html .libre-profile__progress {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: var(--mds-space-4);
+
+  @media (max-width: 1100px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+html .libre-profile__progress:not(:has(.libre-profile__level)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+html .libre-profile__level {
+  display: flex;
+  align-items: center;
+  gap: var(--mds-space-5);
+  padding: var(--mds-space-5);
+  border-radius: var(--mds-radius-card);
+  border: 1px solid var(--mds-line-accent);
+  background:
+    radial-gradient(360px 160px at 0% 50%, rgba(47, 211, 154, 0.14), transparent 70%),
+    var(--mds-surface);
+}
+
+html .libre-profile__level-badge {
+  display: flex;
+  align-items: center;
+  gap: var(--mds-space-3);
+  flex: none;
+
+  svg {
+    filter: drop-shadow(0 0 12px rgba(47, 211, 154, 0.55));
+  }
+
+  span {
+    display: flex;
+    flex-direction: column;
+    line-height: 1;
+  }
+
+  small {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--mds-text-muted);
+  }
+
+  strong {
+    font-family: var(--mds-font-heading);
+    font-size: 36px;
+    font-weight: 700;
+    color: var(--mds-text);
+  }
+}
+
+html .libre-profile__level-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+html .libre-profile__level-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--mds-space-3);
+
+  span {
+    font-family: var(--mds-font-heading);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--mds-text);
+  }
+
+  small {
+    font-size: 12px;
+    color: var(--mds-text-muted);
+  }
+}
+
+html .libre-profile__level-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--mds-accent), var(--mds-accent-strong));
+    box-shadow: 0 0 12px rgba(47, 211, 154, 0.55);
+  }
+}
+
+html .libre-profile__level-next {
+  font-size: 12px;
+  color: var(--mds-text-muted);
+}
+
+html .libre-profile__tiers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+html .libre-profile__tier {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  color: var(--mds-text-soft);
+  background: var(--mds-surface-2);
+  border: 1px solid var(--mds-line);
+
+  strong {
+    margin-left: 2px;
+    color: var(--mds-text);
+  }
+
+  &[data-rarity="incomum"] {
+    color: #7fd6a8;
+  }
+
+  &[data-rarity="rara"] {
+    color: #5fb0ff;
+  }
+
+  &[data-rarity="epica"] {
+    color: #b88bff;
+  }
+
+  &[data-rarity="lendaria"] {
+    color: #ffbf5c;
+  }
+
+  &[data-rarity="mitica"] {
+    color: #ff6b9a;
+  }
+}
+
+html .libre-profile__stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--mds-space-4);
+
+  @media (max-width: 600px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+html .libre-profile__stat {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: var(--mds-space-3);
+  align-items: center;
+  padding: var(--mds-space-4) var(--mds-space-5);
+
+  svg {
+    grid-row: 1 / span 2;
+    color: var(--mds-accent);
+  }
+
+  strong {
+    font-family: var(--mds-font-heading);
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.15;
+    color: var(--mds-text);
+  }
+
+  small {
+    font-size: 12px;
+    color: var(--mds-text-muted);
+  }
+}
+
+html .libre-profile__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--mds-space-4);
+
+  @media (max-width: 1000px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+html .libre-profile__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mds-space-3);
+  padding: var(--mds-space-5);
+  margin: 0;
+
+  h3 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 15px;
+
+    svg {
+      color: var(--mds-accent);
+    }
+  }
+}
+
+html .libre-profile__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mds-space-2);
+}
+
+html .libre-profile__ok {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--mds-accent);
+  font-size: 13px;
+}
+
+html .libre-profile__muted {
+  font-size: 13px;
+  color: var(--mds-text-muted);
+}
+
+html .libre-profile__recent {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--mds-space-3);
+}
+
+html .libre-profile__recent-game {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  color: var(--mds-text);
+
+  img,
+  > span {
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    object-fit: cover;
+    border-radius: var(--mds-radius-md);
+    border: 1px solid var(--mds-line);
+    background: var(--mds-surface-3);
+    display: grid;
+    place-items: center;
+    font-weight: 700;
+    color: var(--mds-text-muted);
+    transition:
+      border-color var(--mds-ease),
+      transform var(--mds-ease);
+  }
+
+  &:hover img,
+  &:hover > span {
+    border-color: var(--mds-line-accent);
+    transform: translateY(-2px);
+  }
+
+  strong {
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  small {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    color: var(--mds-text-muted);
+  }
+}
+
+html .libre-profile__activity {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: var(--mds-space-3);
+    padding: 10px 0;
+    border-bottom: 1px solid var(--mds-line);
+  }
+
+  li:last-child {
+    border-bottom: 0;
+  }
+
+  img {
+    width: 32px;
+    height: 32px;
+    flex: none;
+    border-radius: 8px;
+    object-fit: cover;
+  }
+}
+
+html .libre-profile__activity-icon {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--mds-accent-soft);
+  color: var(--mds-accent);
+}
+
+html .libre-profile__activity-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+  color: var(--mds-text-soft);
+
+  strong {
+    color: var(--mds-text);
+  }
+
+  small {
+    font-size: 11px;
+    color: var(--mds-text-muted);
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Catálogo, downloads e conquistas: mesmas superfícies, raios e respiros
+// ---------------------------------------------------------------------------------------------
+
+html .downloads__container,
+html .achievements-stats {
+  padding-left: var(--mds-page-x);
+  padding-right: var(--mds-page-x);
+}
+
+// Catálogo: rola a página inteira (barra de rolagem na borda da janela) e centraliza o conteúdo.
+html .catalogue {
+  max-width: none;
+  padding-left: max(var(--mds-page-x), calc((100% - var(--mds-page-max)) / 2));
+  padding-right: max(var(--mds-page-x), calc((100% - var(--mds-page-max)) / 2));
+}
+
+html .download-group__simple-card,
+html .download-group__item,
+html .download-group__details {
+  border-radius: var(--mds-radius-card);
+}
+
+html .download-group__simple-card {
+  background: var(--mds-surface);
+  border: 1px solid var(--mds-line);
+}
+
+html .achievements-stats__bar-fill {
+  background: var(--mds-accent);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Desempenho
+// ---------------------------------------------------------------------------------------------
+
+html.mds-effects-off {
+  --mds-glass: rgba(12, 16, 15, 0.94);
+  --mds-glow: none;
+  --mds-shadow: none;
+
+  #root:has(> main.shell) {
+    background: var(--mds-bg);
+  }
+
+  .game-details__genre,
+  .hero-panel {
+    backdrop-filter: none;
+  }
+
+  .topnav__brand svg {
+    filter: none;
+  }
+
+  .sidebar__menu-item--active::before {
+    box-shadow: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html *,
+  html *::before,
+  html *::after {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+// Nas fileiras horizontais do Início o cartão não "sobe" no hover (a fileira rola na horizontal e
+// cortaria o cartão); o destaque fica na borda.
+html .home-row__item .game-card:hover {
+  transform: none;
+}
+
+// Fundo da aba ativa que desliza de uma aba para a outra ao trocar de página.
+html .topnav__links {
+  position: relative;
+}
+
+html .topnav__links .topnav__link {
+  z-index: 1;
+}
+
+html .topnav__links .topnav__link--active {
+  background: transparent;
+  box-shadow: none;
+}
+
+html .topnav__indicator {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  height: 34px;
+  margin-top: -17px;
+  border-radius: var(--mds-radius-sm);
+  background: var(--mds-accent-soft);
+  box-shadow: inset 0 0 0 1px rgba(47, 211, 154, 0.22);
+  pointer-events: none;
+  transition:
+    transform 320ms cubic-bezier(0.16, 1, 0.3, 1),
+    width 320ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 200ms ease;
+}
+
+html .topnav__indicator--hidden {
+  opacity: 0;
+}
+
+
+// ---------------------------------------------------------------------------------------------
+// Animações de interface. As transições de página ficam em components/page-stage (direcionais).
+// Aqui: menu do perfil e o fundo deslizante da aba ativa. Valem mesmo sem aceleração de vídeo ou
+// com as animações do Windows desligadas (são leves); quem desliga é a opção "Animações de
+// transição" dos Ajustes (classe html.mds-transitions-off).
+// ---------------------------------------------------------------------------------------------
+
+// A página que entra desliza na horizontal: sem barra de rolagem lateral durante o movimento.
+html .container__content {
+  overflow-x: hidden;
+}
+
+@keyframes mds-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+html .profile-menu__panel,
+html.mds-effects-off .profile-menu__panel {
+  transform-origin: top right;
+  animation-name: mds-pop-in;
+  animation-duration: 150ms !important;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  animation-fill-mode: backwards;
+}
+
+html .topnav__indicator,
+html.mds-effects-off .topnav__indicator {
+  transition-duration: 340ms !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html .profile-menu__panel {
+    animation-duration: 150ms !important;
+  }
+
+  html .topnav__indicator {
+    transition-duration: 340ms !important;
+  }
+}
+
+html.mds-transitions-off .profile-menu__panel,
+html.mds-transitions-off.mds-effects-off .profile-menu__panel {
+  animation: none !important;
+}
+
+html.mds-transitions-off .topnav__indicator,
+html.mds-transitions-off.mds-effects-off .topnav__indicator {
+  transition-duration: 0s !important;
+}
+
+// Ícones da Medusa são de contorno: nenhuma regra herdada que pinta "fill" em SVG os preenche.
+// (As partes preenchidas de propósito têm fill="currentColor" no próprio desenho.)
+html svg.medusa-icon :is(path, circle, rect, ellipse, line, polyline, polygon):not([fill]) {
+  fill: none !important;
+}

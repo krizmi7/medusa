@@ -1,0 +1,651 @@
+import type { AuthPage } from "@shared";
+import type {
+  AppUpdaterEvent,
+  GameShop,
+  Steam250Game,
+  DownloadProgress,
+  SeedingStatus,
+  UserPreferences,
+  StartGameDownloadPayload,
+  RealDebridUser,
+  PremiumizeUser,
+  AllDebridUser,
+  UserProfile,
+  UpdateProfileRequest,
+  GameStats,
+  UserDetails,
+  LudusaviBackup,
+  UserAchievement,
+  LibraryGame,
+  LiteGame,
+  GameRunning,
+  TorBoxUser,
+  Theme,
+  ShortcutLocation,
+  ShopAssets,
+  ShopDetailsWithAssets,
+  AchievementCustomNotificationPosition,
+  AchievementNotificationInfo,
+  Game,
+  GameCollection,
+  BackupSelection,
+  BackupArchiveContents,
+  DiskUsage,
+  DownloadSource,
+  ProtonVersion,
+  CreateSteamShortcutOptions,
+  TorrentFilesResponse,
+  DownloadLayoutState,
+} from "@types";
+
+export interface DriveInfo {
+  root: string;
+  label: string;
+  free: number;
+  total: number;
+}
+
+declare global {
+  declare module "*.svg" {
+    const content: React.FunctionComponent<React.SVGAttributes<SVGElement>>;
+    export default content;
+  }
+
+  interface Electron {
+    /* Torrenting */
+    startGameDownload: (
+      payload: StartGameDownloadPayload
+    ) => Promise<{ ok: boolean; error?: string }>;
+    addGameToQueue: (
+      payload: StartGameDownloadPayload
+    ) => Promise<{ ok: boolean; error?: string }>;
+    cancelGameDownload: (shop: GameShop, objectId: string) => Promise<void>;
+    pauseGameDownload: (shop: GameShop, objectId: string) => Promise<void>;
+    resumeGameDownload: (
+      shop: GameShop,
+      objectId: string,
+      strategy?: "interruptActive" | "queueIfActive"
+    ) => Promise<void>;
+    pauseGameSeed: (shop: GameShop, objectId: string) => Promise<void>;
+    resumeGameSeed: (shop: GameShop, objectId: string) => Promise<void>;
+    updateDownloadQueuePosition: (
+      shop: GameShop,
+      objectId: string,
+      direction: "up" | "down"
+    ) => Promise<boolean>;
+    setDownloadQueuePosition: (
+      shop: GameShop,
+      objectId: string,
+      targetIndex: number
+    ) => Promise<boolean>;
+    setPausedDownloadPosition: (
+      shop: GameShop,
+      objectId: string,
+      targetIndex: number
+    ) => Promise<boolean>;
+    moveDownloadPlacement: (
+      shop: GameShop,
+      objectId: string,
+      targetArea: "hero" | "queue" | "paused",
+      targetIndex?: number
+    ) => Promise<boolean>;
+    getDownloadLayoutState: () => Promise<DownloadLayoutState>;
+    onDownloadProgress: (
+      cb: (value: DownloadProgress | null) => void
+    ) => () => Electron.IpcRenderer;
+    onSeedingStatus: (
+      cb: (value: SeedingStatus[]) => void
+    ) => () => Electron.IpcRenderer;
+    onHardDelete: (cb: () => void) => () => Electron.IpcRenderer;
+    checkDebridAvailability: (
+      magnets: string[]
+    ) => Promise<Record<string, boolean>>;
+    getTorrentFiles: (
+      magnet: string
+    ) => Promise<
+      { ok: true; data: TorrentFilesResponse } | { ok: false; error: string }
+    >;
+
+    /* Catalogue */
+    getGameShopDetails: (
+      objectId: string,
+      shop: GameShop,
+      language: string
+    ) => Promise<ShopDetailsWithAssets | null>;
+    getRandomGame: () => Promise<Steam250Game | null>;
+    /* Modo Lite */
+    getLiteLibrary: () => Promise<LiteGame[]>;
+    getLiteInfo: () => Promise<{ enabled: boolean; hardwareAccelerationDisabled: boolean; version: string; gameRunning: boolean }>;
+    relaunchApp: () => Promise<void>;
+    switchLiteMode: (
+      on: boolean
+    ) => Promise<{ ok: true } | { ok: false; reason: "game-running" | "busy" }>;
+    onLiteLaunchProgress: (
+      cb: (value: { id: string; status: string; detail: string | null }) => void
+    ) => () => Electron.IpcRenderer;
+    getCatalogueTags: () => Promise<Record<string, number>>;
+    getConnectivity: () => Promise<boolean>;
+    onConnectivityChange: (cb: (online: boolean) => void) => () => Electron.IpcRenderer;
+    onCatalogueUpdated: (cb: () => void) => () => Electron.IpcRenderer;
+    getGameStats: (objectId: string, shop: GameShop) => Promise<GameStats>;
+    getSteamReviews: (
+      objectId: string,
+      shop: GameShop
+    ) => Promise<import("@types").SteamReviewSummary | null>;
+    getGameAssets: (
+      objectId: string,
+      shop: GameShop
+    ) => Promise<ShopAssets | null>;
+    onUpdateAchievements: (
+      objectId: string,
+      shop: GameShop,
+      cb: (achievements: UserAchievement[]) => void
+    ) => () => Electron.IpcRenderer;
+
+    /* Library */
+    toggleAutomaticCloudSync: (
+      shop: GameShop,
+      objectId: string,
+      automaticCloudSync: boolean
+    ) => Promise<void>;
+    toggleGameMangohud: (
+      shop: GameShop,
+      objectId: string,
+      autoRunMangohud: boolean
+    ) => Promise<void>;
+    toggleGameGamemode: (
+      shop: GameShop,
+      objectId: string,
+      autoRunGamemode: boolean
+    ) => Promise<void>;
+    isGamemodeAvailable: () => Promise<boolean>;
+    isMangohudAvailable: () => Promise<boolean>;
+    isWinetricksAvailable: () => Promise<boolean>;
+    addGameToLibrary: (
+      shop: GameShop,
+      objectId: string,
+      title: string
+    ) => Promise<void>;
+    addCustomGameToLibrary: (
+      title: string,
+      executablePath: string,
+      iconUrl?: string,
+      logoImageUrl?: string,
+      libraryHeroImageUrl?: string
+    ) => Promise<Game>;
+    updateCustomGame: (params: {
+      shop: GameShop;
+      objectId: string;
+      title: string;
+      iconUrl?: string;
+      logoImageUrl?: string;
+      libraryHeroImageUrl?: string;
+      originalIconPath?: string;
+      originalLogoPath?: string;
+      originalHeroPath?: string;
+    }) => Promise<Game>;
+    copyCustomGameAsset: (
+      sourcePath: string,
+      assetType: "icon" | "logo" | "hero" | "cover"
+    ) => Promise<string>;
+    cleanupUnusedAssets: () => Promise<{
+      deletedCount: number;
+      errors: string[];
+    }>;
+    updateGameCustomAssets: (params: {
+      shop: GameShop;
+      objectId: string;
+      title: string;
+      customIconUrl?: string | null;
+      customLogoImageUrl?: string | null;
+      customHeroImageUrl?: string | null;
+      customCoverImageUrl?: string | null;
+      customOriginalIconPath?: string | null;
+      customOriginalLogoPath?: string | null;
+      customOriginalHeroPath?: string | null;
+      customOriginalCoverPath?: string | null;
+    }) => Promise<Game>;
+    createGameShortcut: (
+      shop: GameShop,
+      objectId: string,
+      location: ShortcutLocation
+    ) => Promise<boolean>;
+    updateExecutablePath: (
+      shop: GameShop,
+      objectId: string,
+      executablePath: string | null
+    ) => Promise<void>;
+    addGameToFavorites: (shop: GameShop, objectId: string) => Promise<void>;
+    removeGameFromFavorites: (
+      shop: GameShop,
+      objectId: string
+    ) => Promise<void>;
+    assignGameToCollection: (
+      shop: GameShop,
+      objectId: string,
+      collectionIds: string[]
+    ) => Promise<void>;
+    getCollections: () => Promise<GameCollection[]>;
+    createCollection: (name: string) => Promise<GameCollection>;
+    renameCollection: (id: string, name: string) => Promise<void>;
+    deleteCollection: (id: string) => Promise<void>;
+    clearNewDownloadOptions: (
+      shop: GameShop,
+      objectId: string
+    ) => Promise<void>;
+    updateLaunchOptions: (
+      shop: GameShop,
+      objectId: string,
+      launchOptions: string | null
+    ) => Promise<void>;
+    selectGameWinePrefix: (
+      shop: GameShop,
+      objectId: string,
+      winePrefixPath: string | null
+    ) => Promise<void>;
+    selectGameProtonPath: (
+      shop: GameShop,
+      objectId: string,
+      protonPath: string | null
+    ) => Promise<void>;
+    getInstalledProtonVersions: () => Promise<ProtonVersion[]>;
+    getGameLaunchProtonVersion: (
+      shop: GameShop,
+      objectId: string
+    ) => Promise<string | null>;
+    verifyExecutablePathInUse: (executablePath: string) => Promise<Game>;
+    getLibrary: () => Promise<LibraryGame[]>;
+    refreshLibraryAssets: () => Promise<void>;
+    openGameInstaller: (shop: GameShop, objectId: string) => Promise<boolean>;
+    getGameInstallerActionType: (
+      shop: GameShop,
+      objectId: string
+    ) => Promise<"install" | "open-folder">;
+    openGameInstallerPath: (shop: GameShop, objectId: string) => Promise<void>;
+    openGameWinetricks: (shop: GameShop, objectId: string) => Promise<boolean>;
+    openGameExecutablePath: (shop: GameShop, objectId: string) => Promise<void>;
+    getGameSaveFolder: (
+      shop: GameShop,
+      objectId: string
+    ) => Promise<string | null>;
+    openGameSaveFolder: (
+      shop: GameShop,
+      objectId: string,
+      saveFolderPath: string
+    ) => Promise<boolean>;
+    openGame: (
+      shop: GameShop,
+      objectId: string,
+      executablePath: string,
+      launchOptions?: string | null
+    ) => Promise<void>;
+    closeGame: (shop: GameShop, objectId: string) => Promise<boolean>;
+    removeGameFromLibrary: (shop: GameShop, objectId: string) => Promise<void>;
+    removeGame: (shop: GameShop, objectId: string) => Promise<void>;
+    deleteGameFolder: (shop: GameShop, objectId: string) => Promise<unknown>;
+    getGameByObjectId: (
+      shop: GameShop,
+      objectId: string
+    ) => Promise<LibraryGame | null>;
+    onGamesRunning: (
+      cb: (
+        gamesRunning: Pick<GameRunning, "id" | "sessionDurationInMillis">[]
+      ) => void
+    ) => () => Electron.IpcRenderer;
+    onLibraryBatchComplete: (cb: () => void) => () => Electron.IpcRenderer;
+    onDownloadsUpdated: (cb: () => void) => () => Electron.IpcRenderer;
+    resetGameAchievements: (shop: GameShop, objectId: string) => Promise<void>;
+    changeGamePlayTime: (
+      shop: GameShop,
+      objectId: string,
+      playtimeInSeconds: number
+    ) => Promise<void>;
+    /* User preferences */
+    authenticateRealDebrid: (apiToken: string) => Promise<RealDebridUser>;
+    authenticatePremiumize: (apiToken: string) => Promise<PremiumizeUser>;
+    authenticateAllDebrid: (apiToken: string) => Promise<AllDebridUser>;
+    authenticateTorBox: (apiToken: string) => Promise<TorBoxUser>;
+    getUserPreferences: () => Promise<UserPreferences | null>;
+    updateUserPreferences: (
+      preferences: Partial<UserPreferences>
+    ) => Promise<void>;
+    onUserPreferencesUpdated: (
+      cb: (preferences: UserPreferences | null) => void
+    ) => () => Electron.IpcRenderer;
+    autoLaunch: (autoLaunchProps: {
+      enabled: boolean;
+      minimized: boolean;
+    }) => Promise<void>;
+    extractGameDownload: (shop: GameShop, objectId: string) => Promise<boolean>;
+    scanInstalledGames: () => Promise<{
+      foundGames: { title: string; executablePath: string }[];
+      total: number;
+    }>;
+    onExtractionComplete: (
+      cb: (shop: GameShop, objectId: string) => void
+    ) => () => Electron.IpcRenderer;
+    onExtractionProgress: (
+      cb: (shop: GameShop, objectId: string, progress: number) => void
+    ) => () => Electron.IpcRenderer;
+    onExtractionFailed: (
+      cb: (shop: GameShop, objectId: string) => void
+    ) => () => Electron.IpcRenderer;
+    onArchiveDeletionPrompt: (
+      cb: (archivePaths: string[]) => void
+    ) => () => Electron.IpcRenderer;
+    deleteArchive: (filePath: string) => Promise<boolean>;
+    getDefaultWinePrefixSelectionPath: () => Promise<string | null>;
+    createSteamShortcut: (
+      shop: GameShop,
+      objectId: string,
+      options?: CreateSteamShortcutOptions
+    ) => Promise<void>;
+    deleteSteamShortcut: (shop: GameShop, objectId: string) => Promise<void>;
+    checkSteamShortcut: (shop: GameShop, objectId: string) => Promise<boolean>;
+
+    /* Download sources */
+    addDownloadSource: (filePath: string) => Promise<DownloadSource>;
+    getPathForFile: (file: File) => string;
+    removeDownloadSource: (
+      removeAll = false,
+      downloadSourceId?: string
+    ) => Promise<void>;
+    getDownloadSources: () => Promise<DownloadSource[]>;
+    updateDownloadSource: (
+      id: string,
+      patch: { pinned?: boolean }
+    ) => Promise<void>;
+    reorderDownloadSources: (orderedIds: string[]) => Promise<void>;
+    syncDownloadSources: () => Promise<void>;
+    getDownloadSourcesCheckBaseline: () => Promise<string | null>;
+    getDownloadSourcesSinceValue: () => Promise<string | null>;
+
+    /* Hardware */
+    getDiskFreeSpace: (path: string) => Promise<DiskUsage>;
+    checkFolderWritePermission: (path: string) => Promise<boolean>;
+
+    /* Cloud save */
+    uploadSaveGame: (
+      objectId: string,
+      shop: GameShop,
+      downloadOptionTitle: string | null
+    ) => Promise<void>;
+    getGameBackupPreview: (
+      objectId: string,
+      shop: GameShop
+    ) => Promise<LudusaviBackup | null>;
+    selectGameBackupPath: (
+      shop: GameShop,
+      objectId: string,
+      backupPath: string | null
+    ) => Promise<void>;
+    onUploadComplete: (
+      objectId: string,
+      shop: GameShop,
+      cb: () => void
+    ) => () => Electron.IpcRenderer;
+
+    /* Clipboard */
+    clipboard: {
+      writeText: (text: string) => Promise<void>;
+    };
+
+    /* Clipboard */
+    clipboard: {
+      writeText: (text: string) => Promise<void>;
+    };
+
+    /* Misc */
+    openExternal: (src: string) => Promise<void>;
+    getVersion: () => Promise<string>;
+    isStaging: () => Promise<boolean>;
+    ping: () => string;
+    getDefaultDownloadsPath: () => Promise<string>;
+    isPortableVersion: () => Promise<boolean>;
+    showOpenDialog: (
+      options: Electron.OpenDialogOptions
+    ) => Promise<Electron.OpenDialogReturnValue>;
+    exportBackup: (
+      selection: BackupSelection
+    ) => Promise<{ canceled: boolean; path?: string }>;
+    openBackupArchive: () => Promise<{
+      canceled: boolean;
+      path?: string;
+      contents?: BackupArchiveContents;
+    }>;
+    restoreBackup: (
+      archivePath: string,
+      selection: BackupSelection
+    ) => Promise<{
+      canceled: boolean;
+      restored?: boolean;
+      relaunched?: boolean;
+    }>;
+    openBackupsFolder: () => Promise<void>;
+    exportGameSave: (
+      shop: GameShop,
+      objectId: string
+    ) => Promise<{ canceled: boolean; path?: string }>;
+    importGameSave: (
+      shop: GameShop,
+      objectId: string
+    ) => Promise<{ canceled: boolean; restored?: boolean }>;
+    showItemInFolder: (path: string) => Promise<void>;
+    getImageDataUrl: (imageUrl: string) => Promise<string | null>;
+    hydraApi: {
+      get: <T = unknown>(
+        url: string,
+        options?: {
+          params?: unknown;
+          needsAuth?: boolean;
+          ifModifiedSince?: Date;
+        }
+      ) => Promise<T>;
+      post: <T = unknown>(
+        url: string,
+        options?: {
+          data?: unknown;
+          needsAuth?: boolean;
+        }
+      ) => Promise<T>;
+      put: <T = unknown>(
+        url: string,
+        options?: {
+          data?: unknown;
+          needsAuth?: boolean;
+        }
+      ) => Promise<T>;
+      patch: <T = unknown>(
+        url: string,
+        options?: {
+          data?: unknown;
+          needsAuth?: boolean;
+        }
+      ) => Promise<T>;
+      delete: <T = unknown>(
+        url: string,
+        options?: {
+          needsAuth?: boolean;
+        }
+      ) => Promise<T>;
+    };
+    canInstallCommonRedist: () => Promise<boolean>;
+    installCommonRedist: () => Promise<void>;
+    installHydraDeckyPlugin: () => Promise<{
+      success: boolean;
+      path: string;
+      currentVersion: string | null;
+      expectedVersion: string;
+      error?: string;
+    }>;
+    getHydraDeckyPluginInfo: () => Promise<{
+      installed: boolean;
+      version: string | null;
+      path: string;
+      outdated: boolean;
+      expectedVersion: string | null;
+    }>;
+    checkHomebrewFolderExists: () => Promise<boolean>;
+    onCommonRedistProgress: (
+      cb: (value: { log: string; complete: boolean; error?: string | null; missing?: string[] }) => void
+    ) => () => Electron.IpcRenderer;
+    onPreflightProgress: (
+      cb: (value: { status: string; detail: string | null }) => void
+    ) => () => Electron.IpcRenderer;
+    resetCommonRedistPreflight: () => Promise<void>;
+    saveTempFile: (fileName: string, fileData: Uint8Array) => Promise<string>;
+    deleteTempFile: (filePath: string) => Promise<void>;
+    platform: NodeJS.Platform;
+
+    /* Auto update */
+    onAutoUpdaterEvent: (
+      cb: (event: AppUpdaterEvent) => void
+    ) => () => Electron.IpcRenderer;
+    checkForUpdates: () => Promise<boolean>;
+    restartAndInstallUpdate: () => Promise<void>;
+
+    onAccountUpdated: (cb: () => void) => () => Electron.IpcRenderer;
+    onSignOut: (cb: () => void) => () => Electron.IpcRenderer;
+
+    /* User */
+    getUnlockedAchievements: (
+      objectId: string,
+      shop: GameShop
+    ) => Promise<UserAchievement[]>;
+
+    /* Profile */
+    getMe: () => Promise<UserDetails | null>;
+    updateProfile: (
+      updateProfile: UpdateProfileRequest
+    ) => Promise<UserProfile>;
+    updateProfile: (updateProfile: UpdateProfileProps) => Promise<UserProfile>;
+    getProfileImageMetadata: (
+      path: string
+    ) => Promise<{ mimeType: string | null; isAnimated: boolean }>;
+    processProfileImage: (
+      path: string
+    ) => Promise<{ imagePath: string; mimeType: string }>;
+    cropProfileImage: (
+      path: string,
+      params: {
+        left: number;
+        top: number;
+        width: number;
+        height: number;
+        outputWidth: number;
+        outputHeight: number;
+        rotation?: number;
+      }
+    ) => Promise<{ imagePath: string }>;
+
+    /* Notifications */
+    publishNewRepacksNotification: (newRepacksCount: number) => Promise<void>;
+    onAchievementUnlocked: (
+      cb: (
+        position?: AchievementCustomNotificationPosition,
+        achievements?: AchievementNotificationInfo[]
+      ) => void
+    ) => () => Electron.IpcRenderer;
+    onInAppAchievementUnlocked: (
+      cb: (
+        position: AchievementCustomNotificationPosition,
+        achievements: AchievementNotificationInfo[]
+      ) => void
+    ) => () => Electron.IpcRenderer;
+    onCombinedAchievementsUnlocked: (
+      cb: (
+        gameCount: number,
+        achievementCount: number,
+        position: AchievementCustomNotificationPosition
+      ) => void
+    ) => () => Electron.IpcRenderer;
+    updateAchievementCustomNotificationWindow: () => Promise<void>;
+    showAchievementTestNotification: () => Promise<void>;
+    achievementNotificationReady: () => void;
+
+    /* Themes */
+    addCustomTheme: (theme: Theme) => Promise<void>;
+    getAllCustomThemes: () => Promise<Theme[]>;
+    deleteAllCustomThemes: () => Promise<void>;
+    deleteCustomTheme: (themeId: string) => Promise<void>;
+    updateCustomTheme: (themeId: string, code: string) => Promise<void>;
+    getCustomThemeById: (themeId: string) => Promise<Theme | null>;
+    getActiveCustomTheme: () => Promise<Theme | null>;
+    toggleCustomTheme: (themeId: string, isActive: boolean) => Promise<void>;
+    copyThemeAchievementSound: (
+      themeId: string,
+      sourcePath: string
+    ) => Promise<void>;
+    removeThemeAchievementSound: (themeId: string) => Promise<void>;
+    getThemeSoundPath: (themeId: string) => Promise<string | null>;
+    getThemeSoundDataUrl: (themeId: string) => Promise<string | null>;
+    importThemeSoundFromStore: (
+      themeId: string,
+      themeName: string,
+      storeUrl: string
+    ) => Promise<void>;
+
+    /* Editor */
+    openEditorWindow: (themeId: string) => Promise<void>;
+    onCustomThemeUpdated: (cb: () => void) => () => Electron.IpcRenderer;
+    closeEditorWindow: (themeId?: string) => Promise<void>;
+
+    /* Game Launcher Window */
+    showGameLauncherWindow: () => Promise<boolean>;
+    closeGameLauncherWindow: () => Promise<void>;
+    openMainWindow: () => Promise<void>;
+    isMainWindowOpen: () => Promise<boolean>;
+
+    /* Big Picture Window */
+    openBigPictureWindow: () => Promise<void>;
+
+    /* Download Options */
+    onNewDownloadOptions: (
+      cb: (gamesWithNewOptions: { gameId: string; count: number }[]) => void
+    ) => () => Electron.IpcRenderer;
+
+    /* LevelDB Generic CRUD */
+    leveldb: {
+      get: (
+        key: string,
+        sublevelName?: string | null,
+        valueEncoding?: "json" | "utf8"
+      ) => Promise<unknown>;
+      put: (
+        key: string,
+        value: unknown,
+        sublevelName?: string | null,
+        valueEncoding?: "json" | "utf8"
+      ) => Promise<void>;
+      del: (key: string, sublevelName?: string | null) => Promise<void>;
+      clear: (sublevelName: string) => Promise<void>;
+      values: (sublevelName: string) => Promise<unknown[]>;
+      iterator: (sublevelName: string) => Promise<[string, unknown][]>;
+    };
+
+    /* Transfer Game */
+    getAvailableDrives: () => Promise<DriveInfo[]>;
+    transferGameFiles: (
+      shop: GameShop,
+      objectId: string,
+      destParent: string
+    ) => Promise<{
+      ok: boolean;
+      error?: string;
+      needed?: number;
+      available?: number;
+      newExePath?: string;
+    }>;
+
+    // Cancel for game transfers
+    cancelGameTransfer: (shop: GameShop, objectId: string) => Promise<void>;
+
+    /* Event listeners for transfer progress */
+    on: (channel: string, listener: (...args: any[]) => void) => void;
+    off: (channel: string, listener: (...args: any[]) => void) => void;
+  }
+
+  interface Window {
+    electron: Electron;
+  }
+}

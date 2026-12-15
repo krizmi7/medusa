@@ -1,0 +1,233 @@
+@use "../../scss/globals.scss";
+
+// Medusa: janela "Conflito de saves" (inspirada na escolha de saves da Steam).
+.save-choice {
+  position: relative;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 26px 28px 20px;
+  background: #0b0f0e;
+  color: #f2f5f4;
+  -webkit-app-region: drag;
+
+  button,
+  &__options {
+    -webkit-app-region: no-drag;
+  }
+
+  &--empty {
+    align-items: center;
+    justify-content: center;
+    color: rgba(255, 255, 255, 0.7);
+  }
+
+  &__hero {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 60%;
+    object-fit: cover;
+    object-position: center 25%;
+    opacity: 0.35;
+    filter: saturate(1.1);
+  }
+
+  &__shade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(11, 15, 14, 0.55) 0%, #0b0f0e 58%);
+    pointer-events: none;
+  }
+
+  &__header {
+    position: relative;
+    display: flex;
+    gap: 18px;
+    align-items: center;
+
+    h1 {
+      margin: 4px 0 6px;
+      font-size: 24px;
+      line-height: 1.15;
+    }
+
+    p {
+      margin: 0;
+      max-width: 520px;
+      font-size: 13px;
+      line-height: 1.45;
+      color: rgba(255, 255, 255, 0.72);
+    }
+  }
+
+  &__cover {
+    width: 72px;
+    aspect-ratio: 3 / 4;
+    object-fit: cover;
+    border-radius: 8px;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+    flex-shrink: 0;
+  }
+
+  &__eyebrow {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #f0b44c;
+  }
+
+  &__options {
+    position: relative;
+    display: grid;
+    gap: 14px;
+    flex: 1;
+    min-height: 0;
+  }
+
+  &__card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(10px);
+    transition:
+      border-color 0.15s ease,
+      background-color 0.15s ease;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    &--recommended {
+      border-color: rgba(47, 211, 154, 0.55);
+      box-shadow: 0 0 0 1px rgba(47, 211, 154, 0.25) inset;
+    }
+  }
+
+  &__card-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    strong {
+      font-size: 16px;
+    }
+  }
+
+  &__card-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    background: rgba(255, 255, 255, 0.08);
+    color: #f2f5f4;
+  }
+
+  &__badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-height: 22px;
+  }
+
+  &__badge {
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    background: rgba(255, 255, 255, 0.1);
+    color: rgba(255, 255, 255, 0.85);
+
+    &--progress {
+      background: rgba(47, 211, 154, 0.16);
+      color: globals.$brand-teal;
+    }
+  }
+
+  &__facts {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.85);
+
+    li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    svg {
+      flex-shrink: 0;
+      opacity: 0.7;
+    }
+  }
+
+  &__fact--muted {
+    color: rgba(255, 255, 255, 0.45);
+  }
+
+  &__use {
+    margin-top: auto;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: none;
+    background: #f2f5f4;
+    color: #0b0f0e;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.15s ease;
+
+    &:hover {
+      opacity: 0.9;
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: progress;
+    }
+  }
+
+  &__card--recommended &__use {
+    background: globals.$brand-teal;
+  }
+
+  &__footer {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.55);
+  }
+
+  &__later {
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: transparent;
+    color: #f2f5f4;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
+  }
+}

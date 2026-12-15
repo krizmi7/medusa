@@ -1,0 +1,13 @@
+﻿Medusa 4.1.1 — código-fonte completo
+
+A Medusa é derivada do Hydra Launcher (https://github.com/hydralauncher/hydra),
+Copyright (c) 2024 Los Broxas, licença MIT (texto completo em LICENSE).
+Usa como ponto de partida o fork Orthrus (https://github.com/mentalblank/orthrus).
+Todo o crédito pelo aplicativo original é da equipe do Hydra Launcher.
+
+Componentes de terceiros: 7-Zip (binaries/), Ludusavi, Rclone, libtorrent, Node.js, Tauri e as
+dependências listadas em package.json / yarn.lock, cada um com a sua licença.
+Os componentes recomendados para jogos (.NET, DirectX, Visual C++…) são baixados do repositório
+público do Hydra Launcher (hydralauncher/hydra-common-redist), numa versão fixa e conferida por SHA-256.
+
+Compilar no Windows: Compilar-Tauri.cmd (ferramentas portáteis; ver README.md).

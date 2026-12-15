@@ -1,0 +1,27 @@
+@use "../../../scss/globals.scss";
+
+// Medusa: fatos do jogo como etiquetas alinhadas ao conteúdo.
+.description-header {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mds-space-2);
+
+  &__fact {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 999px;
+    background: var(--mds-surface);
+    border: 1px solid var(--mds-line);
+    color: var(--mds-text-soft);
+    font-size: 12px;
+
+    svg {
+      color: var(--mds-accent);
+      flex: none;
+    }
+  }
+}

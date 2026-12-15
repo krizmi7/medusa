@@ -1,0 +1,39 @@
+.achievement-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 6px;
+  object-fit: cover;
+
+  &--placeholder {
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03));
+    color: rgba(255, 215, 120, 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  &--locked {
+    filter: grayscale(1);
+    opacity: 0.55;
+  }
+
+  &--placeholder.achievement-icon--locked {
+    color: rgba(255, 255, 255, 0.45);
+  }
+}
+
+/* Barra de progresso de conquistas na lateral do jogo */
+.libre-achievement-progress {
+  height: 6px;
+  margin: 0 16px 8px;
+  border-radius: 3px;
+  background-color: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+
+  &__bar {
+    height: 100%;
+    border-radius: 3px;
+    background: linear-gradient(90deg, #3e62c0, #16b195);
+    transition: width 0.3s ease;
+  }
+}

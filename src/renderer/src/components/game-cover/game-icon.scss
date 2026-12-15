@@ -1,0 +1,19 @@
+.game-icon {
+  display: inline-block;
+  border-radius: 4px;
+  object-fit: cover;
+  object-position: center;
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.06);
+  image-rendering: auto;
+
+  &--generated {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    line-height: 1;
+    user-select: none;
+  }
+}

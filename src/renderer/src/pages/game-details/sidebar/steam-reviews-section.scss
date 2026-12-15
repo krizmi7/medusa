@@ -1,0 +1,128 @@
+@use "../../../scss/globals.scss";
+
+.steam-reviews {
+  display: flex;
+  flex-direction: column;
+  gap: calc(globals.$spacing-unit * 1);
+  padding: calc(globals.$spacing-unit * 2);
+
+  --tone-positive: #4fa3e0;
+  --tone-mixed: #c9a64a;
+  --tone-negative: #d0614f;
+  --tone-neutral: rgba(255, 255, 255, 0.55);
+
+  &__headline {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: globals.$spacing-unit;
+  }
+
+  &__badge {
+    font-weight: 600;
+    font-size: 14px;
+
+    &--positive { color: var(--tone-positive); }
+    &--mixed { color: var(--tone-mixed); }
+    &--negative { color: var(--tone-negative); }
+    &--neutral { color: var(--tone-neutral); }
+  }
+
+  &__percent {
+    font-size: 20px;
+    font-weight: 700;
+    color: globals.$muted-color;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__bar {
+    position: relative;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+  }
+
+  &__bar-fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    border-radius: inherit;
+    transition: width 0.4s ease;
+
+    &--positive { background: var(--tone-positive); }
+    &--mixed { background: var(--tone-mixed); }
+    &--negative { background: var(--tone-negative); }
+    &--neutral { background: var(--tone-neutral); }
+  }
+
+  &__caption {
+    margin: 0;
+    font-size: globals.$small-font-size;
+    color: rgba(255, 255, 255, 0.55);
+  }
+
+  &__language {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: globals.$spacing-unit;
+    padding-top: globals.$spacing-unit;
+    border-top: 1px solid globals.$border-color;
+  }
+
+  &__language-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    color: globals.$body-color;
+  }
+
+  &__language-score {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+
+    &--positive { color: var(--tone-positive); }
+    &--mixed { color: var(--tone-mixed); }
+    &--negative { color: var(--tone-negative); }
+    &--neutral { color: var(--tone-neutral); }
+  }
+}
+
+// Avaliação discreta no painel ao lado do vídeo: "Extremamente positivas (96%)".
+.steam-rating-line {
+  dd {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  &__label {
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    &--positive {
+      color: #66d9b0;
+    }
+
+    &--mixed {
+      color: #d9b45a;
+    }
+
+    &--negative {
+      color: #e57a87;
+    }
+
+    &--neutral {
+      color: var(--mds-text-soft);
+    }
+  }
+
+  &__percent {
+    flex: none;
+    color: var(--mds-text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+}

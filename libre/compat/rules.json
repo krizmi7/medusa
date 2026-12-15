@@ -1,0 +1,83 @@
+{
+  "_sobre": "A Medusa — camada de compatibilidade. 'tools': substitutos colocados no FIM do PATH dos jogos abertos pela Medusa (o programa original do Windows, se existir, continua tendo preferência). 'fixes': ajustes de abertura que podem ser ligados por jogo (nunca alteram arquivos do jogo). 'issues': erros reconhecidos no registro do jogo (Player.log da Unity); 'fix' liga um ajuste, 'auto' liga sozinho, 'tool' diz qual substituto resolve. Novas regras entram só aqui.",
+  "version": 1,
+  "tools": [
+    {
+      "id": "wmic",
+      "file": "wmic.exe",
+      "label": "WMIC",
+      "description": "Substituto do comando WMIC, removido do Windows 11. Responde às consultas de leitura que jogos antigos fazem (programas abertos, processador, placa de vídeo, sistema)."
+    }
+  ],
+  "fixes": [
+    {
+      "id": "unity-windowed",
+      "engine": "unity",
+      "label": "Abrir em janela",
+      "description": "Abre o jogo em janela em vez de tela cheia. Ajuda quando a tela cheia fica preta ou pisca.",
+      "args": ["-screen-fullscreen", "0"]
+    },
+    {
+      "id": "unity-d3d11",
+      "engine": "unity",
+      "label": "Forçar DirectX 11",
+      "description": "Usa o DirectX 11 mesmo que o jogo prefira o 12. Ajuda quando o jogo fecha ao iniciar ou fica preto com DirectX 12.",
+      "args": ["-force-d3d11"],
+      "conflicts": ["unity-opengl"]
+    },
+    {
+      "id": "unity-opengl",
+      "engine": "unity",
+      "label": "Usar OpenGL",
+      "description": "Troca o DirectX pelo OpenGL. Último recurso quando o DirectX não consegue criar a tela do jogo.",
+      "args": ["-force-glcore"],
+      "conflicts": ["unity-d3d11"]
+    }
+  ],
+  "issues": [
+    {
+      "id": "wmic-missing",
+      "match": "ApplicationName='wmic'[^\\n]*(cannot find|não é possível|nao e possivel|não foi possível|system cannot find)",
+      "title": "O jogo procura o WMIC",
+      "detail": "O jogo usa o comando WMIC, que o Windows 11 removeu, e trava sem ele (tela preta). A Medusa entrega um substituto aos jogos que ela abre.",
+      "tool": "wmic"
+    },
+    {
+      "id": "wmic-missing-cmd",
+      "match": "'wmic' (is not recognized|não é reconhecido|nao e reconhecido)",
+      "title": "O jogo procura o WMIC",
+      "detail": "O jogo usa o comando WMIC, que o Windows 11 removeu. A Medusa entrega um substituto aos jogos que ela abre.",
+      "tool": "wmic"
+    },
+    {
+      "id": "d3d12-failed",
+      "engine": "unity",
+      "match": "(failed to (create|initialize)[^\\n]{0,40}d3d12|d3d12[^\\n]{0,60}(failed|error|not supported))",
+      "title": "O DirectX 12 falhou",
+      "detail": "O jogo não conseguiu iniciar o DirectX 12. A Medusa vai abrir com DirectX 11.",
+      "fix": "unity-d3d11",
+      "auto": true
+    },
+    {
+      "id": "d3d11-failed",
+      "engine": "unity",
+      "match": "(failed to (create|initialize)[^\\n]{0,40}(d3d11|direct3d)|d3d11[^\\n]{0,60}(creation failed|failed to create)|gfxdevice[^\\n]{0,40}failed)",
+      "title": "O DirectX falhou",
+      "detail": "O jogo não conseguiu criar a tela com DirectX 11. A Medusa vai abrir com OpenGL. Atualizar o driver da placa de vídeo também costuma resolver.",
+      "fix": "unity-opengl",
+      "auto": true
+    },
+    {
+      "id": "dll-missing",
+      "match": "(?:DllNotFoundException:?\\s*(?:Unable to load DLL\\s*)?|Unable to load DLL\\s*)'?(?!steam|unable\\b)([A-Za-z0-9_.\\-]+)",
+      "title": "Falta uma biblioteca do jogo",
+      "detail": "O jogo não encontrou a biblioteca \"$1\". Reinstalar os componentes que vêm com o jogo (pasta _Redist ou _CommonRedist: Visual C++, DirectX) costuma resolver."
+    },
+    {
+      "id": "out-of-memory",
+      "match": "(could not allocate memory|out of memory|outofmemoryexception)",
+      "title": "O jogo ficou sem memória",
+      "detail": "O jogo pediu mais memória do que havia livre. Feche outros programas pesados antes de jogar."
+    }
+  ]
+}

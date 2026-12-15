@@ -1,0 +1,113 @@
+@use "../../scss/globals.scss";
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.settings-download-sources {
+  &__list {
+    padding: 0;
+    margin: 0;
+    gap: calc(globals.$spacing-unit * 2);
+    display: flex;
+    flex-direction: column;
+  }
+
+  &__item {
+    display: flex;
+    flex-direction: column;
+    background-color: globals.$dark-background-color;
+    border-radius: 8px;
+    padding: calc(globals.$spacing-unit * 2);
+    gap: globals.$spacing-unit;
+    border: solid 1px globals.$border-color;
+    transition: all ease 0.2s;
+
+    &--syncing {
+      opacity: globals.$disabled-opacity;
+    }
+
+    &--pending {
+      opacity: 0.6;
+    }
+  }
+
+  &__spinner {
+    animation: spin 1s linear infinite;
+    margin-right: calc(globals.$spacing-unit / 2);
+    width: 12px;
+    height: 12px;
+  }
+
+  &__item-header {
+    margin-bottom: globals.$spacing-unit;
+    display: flex;
+    flex-direction: column;
+    gap: globals.$spacing-unit;
+  }
+
+  &__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  &__navigate-button {
+    display: flex;
+    align-items: center;
+    gap: globals.$spacing-unit;
+    color: globals.$muted-color;
+    text-decoration: underline;
+    cursor: pointer;
+    background: none;
+    border: none;
+    padding: 0;
+
+    &:disabled {
+      cursor: default;
+      text-decoration: none;
+    }
+  }
+
+  &__buttons-container {
+    display: flex;
+    gap: globals.$spacing-unit;
+  }
+}
+
+.settings-download-sources__item-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.settings-download-sources__icon-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 4px;
+  color: rgba(255, 255, 255, 0.6);
+  cursor: pointer;
+  transition: color 0.2s ease, background-color 0.2s ease;
+
+  &:hover:not(:disabled) {
+    color: #fff;
+    background-color: rgba(255, 255, 255, 0.08);
+  }
+
+  &:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  &--active {
+    color: var(--brand-teal, #1dd3b0);
+  }
+}
