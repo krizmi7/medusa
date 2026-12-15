@@ -54,7 +54,7 @@ Tudo fica na pasta `dados`, dentro da pasta da Medusa. Para atualizar, feche a M
 **O Windows ou o antivírus avisou?** A Medusa ainda não tem assinatura digital, então o SmartScreen mostra "aplicativo não reconhecido". Baixe só desta página e compare o SHA-256 do arquivo com o que está na versão lançada:
 
 ```powershell
-Get-FileHash .\Medusa-4.1.1-portatil.zip
+Get-FileHash .\Medusa-1.1-portatil.zip
 ```
 
 ## Como funciona

@@ -1,5 +1,7 @@
 # A Medusa sem Electron (Tauri 2 + WebView2)
 
+> A numeração recomeçou em 1.1. Os números 4.x citados abaixo são das versões de teste anteriores.
+
 Esta pasta transforma a Medusa 4.0.1 (Electron, código de 14/12/2026) na **Medusa 4.1.0 (Tauri)** sem reescrever a
 interface nem os serviços. Licença: MIT, como antes. Nenhum código do Hydra Neo foi usado.
 
@@ -32,7 +34,7 @@ Electron e a versão Tauri saem do **mesmo código-fonte**: dá para manter as d
 - `shim/medusa-window.js` — botões minimizar/maximizar/fechar sobre o cabeçalho, arrastar a janela pelas áreas `-webkit-app-region: drag`, endereços `local:`/`gradient:`, links externos no navegador, atalhos do navegador desligados.
 - `frontend-extra/medusa-dialog.html` — caixa de mensagem no visual da Medusa (aceita mais de 3 botões, usada no conflito de saves).
 - `src-tauri/` — o `Medusa.exe` em Rust: `host.rs` (ligação com o Node), `windows.rs`, `tray.rs`, `dialogs.rs`, `protocols.rs`, `native.rs`, `boot.rs`.
-- `build/build.mjs` — `prepare` (gera `out/tauri/app`) e `package` (monta `dist-tauri/Medusa-4.1.0`).
+- `build/build.mjs` — `prepare` (gera `out/tauri/app`) e `package` (monta `dist-tauri/Medusa-<versão>`).
 
 ## Compilar
 
@@ -48,7 +50,7 @@ Etapas e registros (em `logs-compilacao-tauri\`):
 5. `02e-prepare.log` — processo principal sem Electron + script das janelas
 6. `02f-cargo.log` — `Medusa.exe` (a primeira vez baixa as bibliotecas Rust e demora uns 10–20 min)
 7. `02g-package.log` — monta a pasta
-8. zip em `dist-tauri\Medusa-4.1.0-tauri.zip`
+8. zip em `dist-tauri\Medusa-<versão>-tauri.zip`
 
 A versão fica em `src-tauri/tauri.conf.json` (e em `src-tauri/Cargo.toml`).
 
@@ -58,7 +60,7 @@ A pasta de dados segue a mesma regra de `src/main/bootstrap-paths.ts`:
 `medusa-portatil.txt` ao lado do `Medusa.exe` → `dados\`; senão `%APPDATA%\Hydra Livre Local` (se
 tiver dados) ou `%APPDATA%\Medusa`. Biblioteca, conquistas, perfil, Drive e saves são os mesmos da
 versão Electron. Para testar com os dados da versão portátil 4.0.1, copie `medusa-portatil.txt` e
-a pasta `dados` para dentro de `dist-tauri\Medusa-4.1.0`.
+a pasta `dados` para dentro de `dist-tauri\Medusa-<versão>`.
 
 O cache do WebView2 fica em `<dados>\WebView2`. Os logs ficam em `<dados>\logs`:
 `main-process.txt` (saída do Node), `medusa-host.txt` (Medusa.exe) e os de sempre (`info.txt`, `error.txt`...).

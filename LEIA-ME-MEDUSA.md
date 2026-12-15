@@ -1,4 +1,6 @@
-# Medusa 4.0 no Windows
+# Medusa no Windows
+
+> A numeração recomeçou em 1.1. Os números 4.x citados abaixo são das versões de teste anteriores.
 
 O Medusa é o antigo **Hydra Livre**, com nova identidade. Ele é derivado do Hydra Launcher (licença MIT);
 os créditos e a licença originais estão em `LICENSE-Hydra.txt` e `libre/THIRD-PARTY-HYDRA.txt`.

@@ -3,7 +3,7 @@ rem Medusa (Tauri) - recompila e abre a versao de teste com uma COPIA dos dados 
 setlocal
 cd /d "%~dp0"
 set "ORIGEM=E:\Medusa-4.0.1-portatil"
-set "DESTINO=%~dp0dist-tauri\Medusa-4.1.1"
+set "DESTINO=%~dp0dist-tauri\Medusa-1.1.0"
 set "HL_NOPAUSE=1"
 
 echo === 1/3 Recompilando (interface, processo principal, Medusa.exe e pasta) ===

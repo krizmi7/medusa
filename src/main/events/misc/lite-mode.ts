@@ -1,3 +1,4 @@
+import { shortVersion } from "@main/constants";
 import { app } from "electron";
 import { registerEvent } from "../register-event";
 import { isHardwareAccelerationDisabled, isLiteMode } from "@main/services/lite-mode";
@@ -8,7 +9,7 @@ import { gamesPlaytime } from "@main/services/process-watcher";
 registerEvent("getLiteInfo", async () => ({
   enabled: isLiteMode(),
   hardwareAccelerationDisabled: isHardwareAccelerationDisabled(),
-  version: app.getVersion(),
+  version: shortVersion(app.getVersion()),
   gameRunning: gamesPlaytime.size > 0,
 }));
 

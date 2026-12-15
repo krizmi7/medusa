@@ -40,6 +40,8 @@ export const achievementSoundPath = app.isPackaged
 export const backupsPath = path.join(SystemPath.getPath("userData"), "Backups");
 
 /* Packaged builds use the tagged version (set in CI); dev builds are marked -DEV. */
+/** Versao como aparece na tela: "1.1.0" vira "1.1". */
+export const shortVersion = (version: string) => version.replace(/^(\d+\.\d+)\.0$/, "$1");
 export const appVersion = `${app.getVersion()}${app.isPackaged ? "" : "-DEV"}`;
 
 export const ASSETS_PATH = path.join(SystemPath.getPath("userData"), "Assets");
