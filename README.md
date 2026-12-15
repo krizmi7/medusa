@@ -64,10 +64,10 @@ flowchart LR
     UI["① Interface<br>(React)"] -->|você clica| EXE["② Medusa.exe<br>(Rust, Tauri)"]
     EXE -->|repassa| NODE["③ Serviços<br>(Node.js)"]
     NODE -->|guarda| DB[("④ Dados no PC")]
-    NODE -->|busca| STEAM["④ Dados públicos<br>da Steam"]
-    NODE -->|baixa| DL["④ Downloads<br>(libtorrent)"]
     NODE -->|copia| SAVE["④ Saves<br>(Ludusavi)"]
-    SAVE -->|se você ligar| DRIVE["⑤ Seu Google Drive<br>(Rclone)"]
+    NODE -->|baixa| DL["④ Downloads<br>(libtorrent)"]
+    NODE -->|busca| STEAM["④ Dados da Steam<br>(públicos)"]
+    SAVE -->|opcional| DRIVE["⑤ Seu Drive<br>(Rclone)"]
 ```
 
 Leia da esquerda para a direita. Na etapa ④, a Medusa usa só a parte que o seu pedido precisa. A resposta volta pelo mesmo caminho até a tela.
