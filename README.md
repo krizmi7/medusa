@@ -8,7 +8,7 @@
 > [!WARNING]
 > **Projeto em fase de testes.** Podem aparecer erros. Se encontrar um, [abra uma issue](https://github.com/krizmi7/medusa/issues).
 
-**[Baixar a versão mais recente](https://github.com/krizmi7/medusa/releases)** · [Diferenças para o Hydra](#principais-diferenças-para-o-hydra) · [Como funciona](#como-funciona) · [Compilar](#compilar) · [Privacidade](https://krizmi7.github.io/medusa/privacidade.html)
+**[Baixar a versão mais recente](https://github.com/krizmi7/medusa/releases)** · [Diferenças para o Hydra](#principais-diferenças-para-o-hydra) · [Como funciona](#como-funciona) · [Privacidade](https://krizmi7.github.io/medusa/privacidade.html)
 
 ## O que ela faz
 
@@ -124,38 +124,11 @@ Leia a [Política de Privacidade](https://krizmi7.github.io/medusa/privacidade.h
 - Não se atualiza sozinha: confira a página de Releases.
 - Não dá para arrastar arquivos do Windows para a janela da Medusa. Use o botão de escolher arquivo.
 
-## Compilar
-
-Você precisa do Windows e de internet. O script baixa as ferramentas (Node.js, Python, MinGW e Rust) para uma pasta própria, sem instalar nada no sistema.
-
-1. Baixe o código deste repositório.
-2. Três arquivos grandes ficam fora do repositório. Copie-os do zip da versão lançada:
-
-   | No zip da versão | No código |
-   | --- | --- |
-   | `resources\libre\rclone.exe` | `libre\rclone.exe` |
-   | `resources\ludusavi\ludusavi.exe` | `ludusavi\ludusavi.exe` |
-   | `resources\ludusavi\manifest.yaml` | `ludusavi\manifest.yaml` |
-
-3. Rode `assistente\compilar-assistente.cmd` para gerar o assistente do Drive.
-4. Rode `Compilar-Tauri.cmd`. O resultado fica em `dist-tauri`.
-
-`Verificar-Medusa.cmd` confere os tipos e roda os testes. Há mais detalhes em [tauri/README-TAURI.md](tauri/README-TAURI.md).
-
-| Pasta | O que tem |
-| --- | --- |
-| `src/renderer` | Interface em React |
-| `src/main` | Serviços: biblioteca, downloads, conquistas e saves |
-| `libre` | Catálogo, recomendações, XP e sincronização |
-| `tauri` | `Medusa.exe` em Rust e a ligação com o Node.js |
-| `native` | Módulo em Rust para a busca de nomes e processos |
-| `python_rpc` | Serviço de torrent |
-| `assistente` | Assistente do Google Drive, em C# |
-
 ## Como ajudar
 
 - Teste e conte o que quebrou em uma [issue](https://github.com/krizmi7/medusa/issues).
 - A Medusa ainda procura uma identidade visual definitiva. Se você é designer ou ilustrador, mande a sua ideia em uma issue.
+- Quer mexer no código? Veja [COMPILAR.md](COMPILAR.md).
 
 ## Uso de inteligência artificial
 
