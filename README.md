@@ -59,12 +59,18 @@ Get-FileHash .\Medusa-4.1.1-portatil.zip
 
 ## Como funciona
 
-<picture>
-  <source media="(prefers-color-scheme: light)" srcset="docs/como-funciona-claro.svg">
-  <img src="docs/como-funciona-escuro.svg" width="800" alt="Adicione uma fonte ou um jogo, baixe, jogue com conquistas e XP, e guarde os saves no PC ou no Google Drive.">
-</picture>
+```mermaid
+flowchart LR
+    UI["① Interface<br>(React)"] -->|você clica| EXE["② Medusa.exe<br>(Rust, Tauri)"]
+    EXE -->|repassa| NODE["③ Serviços<br>(Node.js)"]
+    NODE -->|guarda| DB[("④ Dados no PC")]
+    NODE -->|busca| STEAM["④ Dados públicos<br>da Steam"]
+    NODE -->|baixa| DL["④ Downloads<br>(libtorrent)"]
+    NODE -->|copia| SAVE["④ Saves<br>(Ludusavi)"]
+    SAVE -->|se você ligar| DRIVE["⑤ Seu Google Drive<br>(Rclone)"]
+```
 
-### Por dentro
+Leia da esquerda para a direita. Na etapa ④, a Medusa usa só a parte que o seu pedido precisa. A resposta volta pelo mesmo caminho até a tela.
 
 O `Medusa.exe` abre as janelas e conversa com um processo Node.js que fica no mesmo PC. É nesse processo que rodam a biblioteca, os downloads, as conquistas e os saves. O Node.js vai junto no zip.
 
