@@ -59,7 +59,10 @@ Get-FileHash .\Medusa-4.1.1-portatil.zip
 
 ## Como funciona
 
-![O caminho de um jogo na Medusa: adicionar uma fonte ou um jogo do PC, baixar, jogar e guardar os saves no PC e, se você quiser, no Google Drive.](docs/como-funciona.svg)
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/como-funciona-claro.svg">
+  <img src="docs/como-funciona-escuro.svg" width="800" alt="Adicione uma fonte ou um jogo, baixe, jogue com conquistas e XP, e guarde os saves no PC ou no Google Drive.">
+</picture>
 
 ### Por dentro
 
