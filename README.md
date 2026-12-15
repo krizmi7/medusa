@@ -59,16 +59,9 @@ Get-FileHash .\Medusa-4.1.1-portatil.zip
 
 ## Como funciona
 
-```mermaid
-flowchart LR
-    UI["Interface (React)"] <--> EXE["Medusa.exe (Rust, Tauri)"]
-    EXE <--> NODE["Serviços (Node.js)"]
-    NODE --> DB[("Dados no PC")]
-    NODE --> DL["Downloads (libtorrent)"]
-    NODE --> SAVE["Saves (Ludusavi)"]
-    SAVE --> DRIVE["Seu Google Drive (Rclone)"]
-    NODE --> STEAM["Dados públicos da Steam"]
-```
+![O caminho de um jogo na Medusa: adicionar uma fonte ou um jogo do PC, baixar, jogar e guardar os saves no PC e, se você quiser, no Google Drive.](docs/como-funciona.svg)
+
+### Por dentro
 
 O `Medusa.exe` abre as janelas e conversa com um processo Node.js que fica no mesmo PC. É nesse processo que rodam a biblioteca, os downloads, as conquistas e os saves. O Node.js vai junto no zip.
 
@@ -97,7 +90,7 @@ Nenhuma conquista é marcada por suposição. Cada uma mostra de onde veio:
 
 - **Steam:** lida da cópia que a Steam guarda no seu PC.
 - **Goldberg/Emulador:** lida dos arquivos do emulador que já está no jogo.
-- **Local da Medusa:** comprovada pelo save do jogo. Hoje só funciona com o Black Souls.
+- **Local da Medusa:** comprovada pelo save, em jogos compatíveis.
 
 Se o jogo já usa o Goldberg ou o GSE, a Medusa pode completar a lista de conquistas na configuração dele. Ela guarda uma cópia antes e não instala nem troca nenhuma DLL.
 
