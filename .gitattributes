@@ -1,1 +1,7 @@
 * text=auto eol=lf
+# Scripts do Windows precisam de CRLF, inclusive no zip baixado do GitHub.
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+# Arquivos de teste: exatamente como o jogo grava.
+scripts/medusa/fixtures/** -text

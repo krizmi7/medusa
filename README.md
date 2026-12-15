@@ -8,7 +8,7 @@
 > [!WARNING]
 > **Projeto em fase de testes.** Podem aparecer erros. Se encontrar um, [abra uma issue](https://github.com/krizmi7/medusa/issues).
 
-**[Baixar a versão mais recente](https://github.com/krizmi7/medusa/releases/latest)** · [Diferenças para o Hydra](#principais-diferenças-para-o-hydra) · [Como funciona](#como-funciona) · [Compilar](#compilar) · [Privacidade](https://krizmi7.github.io/medusa/privacidade.html)
+**[Baixar a versão mais recente](https://github.com/krizmi7/medusa/releases)** · [Diferenças para o Hydra](#principais-diferenças-para-o-hydra) · [Como funciona](#como-funciona) · [Compilar](#compilar) · [Privacidade](https://krizmi7.github.io/medusa/privacidade.html)
 
 ## O que ela faz
 
