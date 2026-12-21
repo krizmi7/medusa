@@ -8,14 +8,14 @@ if not defined HL_T (
   if exist "%~dp0..\toolchain\node\node.exe" (
     for %%I in ("%~dp0..\toolchain") do set "HL_T=%%~fI"
   ) else (
-    set "HL_T=%LOCALAPPDATA%\HydraLivre\toolchain"
+    set "HL_T=%LOCALAPPDATA%\Medusa-compilacao\toolchain"
   )
 )
 if not defined HL_LOGS set "HL_LOGS=%~dp0logs-compilacao-tauri"
 if not exist "%HL_LOGS%" mkdir "%HL_LOGS%"
 echo Ferramentas: %HL_T%
 echo Registros:   %HL_LOGS%
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\hydralivre\preparar-ambiente.ps1" -T "%HL_T%" -Logs "%HL_LOGS%" -Root "%~dp0."
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\ambiente\preparar-ambiente.ps1" -T "%HL_T%" -Logs "%HL_LOGS%" -Root "%~dp0."
 if errorlevel 1 (
   echo ERRO> "%HL_LOGS%\compilacao.status"
   echo Falha ao preparar as ferramentas. Veja %HL_LOGS%\01-preparar-ambiente.log

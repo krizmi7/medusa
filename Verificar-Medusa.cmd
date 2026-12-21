@@ -57,9 +57,25 @@ echo === testes: recados com o assistente do Drive ===>> "%LOG%"
 "%NODE%" scripts\medusa\test-drive-link.cjs >> "%LOG%" 2>&1
 if errorlevel 1 (set "FALHA=1" & echo [FALHOU] test-drive-link>> "%LOG%") else (echo [OK] test-drive-link>> "%LOG%")
 
+echo === testes: identificacao de jogos pelo .exe ===>> "%LOG%"
+"%NODE%" scripts\medusa\test-identificacao.mjs >> "%LOG%" 2>&1
+if errorlevel 1 (set "FALHA=1" & echo [FALHOU] test-identificacao>> "%LOG%") else (echo [OK] test-identificacao>> "%LOG%")
+
+echo === testes: tempo de jogo e horas nos saves ===>> "%LOG%"
+"%NODE%" scripts\medusa\test-tempo.mjs >> "%LOG%" 2>&1
+if errorlevel 1 (set "FALHA=1" & echo [FALHOU] test-tempo>> "%LOG%") else (echo [OK] test-tempo>> "%LOG%")
+"%NODE%" scripts\medusa\test-rpgmaker.mjs >> "%LOG%" 2>&1
+if errorlevel 1 (set "FALHA=1" & echo [FALHOU] test-rpgmaker>> "%LOG%") else (echo [OK] test-rpgmaker>> "%LOG%")
+"%NODE%" scripts\medusa\test-registros.mjs >> "%LOG%" 2>&1
+if errorlevel 1 (set "FALHA=1" & echo [FALHOU] test-registros>> "%LOG%") else (echo [OK] test-registros>> "%LOG%")
+
+echo === testes: jogos repetidos na biblioteca ===>> "%LOG%"
+"%NODE%" scripts\medusa\test-duplicados.mjs >> "%LOG%" 2>&1
+if errorlevel 1 (set "FALHA=1" & echo [FALHOU] test-duplicados>> "%LOG%") else (echo [OK] test-duplicados>> "%LOG%")
+
 echo === testes: saves e Google Drive (simulado) ===>> "%LOG%"
-if exist scripts\hydralivre\test-saves.cjs (
-  "%NODE%" scripts\hydralivre\test-saves.cjs >> "%LOG%" 2>&1
+if exist scripts\ambiente\test-saves.cjs (
+  "%NODE%" scripts\ambiente\test-saves.cjs >> "%LOG%" 2>&1
   if errorlevel 1 (set "FALHA=1" & echo [FALHOU] test-saves>> "%LOG%") else (echo [OK] test-saves>> "%LOG%")
 )
 

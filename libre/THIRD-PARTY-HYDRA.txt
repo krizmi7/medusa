@@ -1,7 +1,7 @@
-Hydra Livre — créditos e licença de código/dados adaptados do Hydra Launcher
-=============================================================================
+Medusa — créditos e licença de código/dados adaptados do Hydra Launcher
+=======================================================================
 
-O Hydra Livre é uma reconstrução independente do Hydra Launcher. As partes abaixo foram
+A Medusa é um projeto independente derivado do Hydra Launcher. As partes abaixo foram
 adaptadas do código-fonte aberto do Hydra Launcher (https://github.com/hydralauncher/hydra),
 distribuído sob a licença MIT reproduzida no fim deste arquivo. Todo o crédito pelo trabalho
 original é dos desenvolvedores do Hydra.
@@ -9,7 +9,7 @@ original é dos desenvolvedores do Hydra.
 1. Formato e validação das fontes (Hydra Library)
    Origem: src/renderer/src/workers/download-sources.worker.ts (tag v3.4.10, commit 4fbcfb21e5111b7f88e0cbdc79d62b81b14dd1d5)
            src/main/events/helpers/validators.ts (tag v2.1.7)
-   Uso no Hydra Livre: libre/catalogue.cjs — mesmo formato {name, downloads:[{title, uris,
+   Uso na Medusa: libre/catalogue.cjs — mesmo formato {name, downloads:[{title, uris,
    uploadDate, fileSize}]}, importação por URL, atualização condicional por ETag (If-None-Match)
    e contagem de downloads novos. Diferenças: tudo roda no PC do usuário (sem o servidor do
    Hydra), entradas malformadas são ignoradas em vez de invalidar a fonte inteira, e fontes
@@ -18,14 +18,14 @@ original é dos desenvolvedores do Hydra.
 2. Normalização de nomes de jogos
    Origem: src/shared/index.ts → formatName, removeSpecialEditionFromName, charMap;
            download-sources.worker.ts → formatRepackName (tag v3.4.10)
-   Uso no Hydra Livre: libre/title-match.cjs (função key e sufixos de edição), ampliada para
+   Uso na Medusa: libre/title-match.cjs (função key e sufixos de edição), ampliada para
    títulos reais das fontes (versão/build, "Free Download", apelidos "A / B", numerais romanos).
    Diferença: o Hydra casa por prefixo (startsWith) e aceita todos os prefixos; aqui vence só o
    nome mais completo que bate exatamente com a loja.
 
 3. Lista de nomes de jogos da loja Steam
    Origem: seeds/steam-games.json (tag v3.0.8, commit 31c3458cadf7d36b04a671be7b928e7fb8e530c1) — appid e nome de ~120 mil jogos.
-   Uso no Hydra Livre: libre/steam-names.json (somente "id" e "name"), para identificar os jogos
+   Uso na Medusa: libre/steam-names.json (somente "id" e "name"), para identificar os jogos
    das fontes sem rede e sem depender de serviços do Hydra. Jogos lançados depois dessa lista
    são encontrados pela busca pública da loja Steam, em segundo plano.
 

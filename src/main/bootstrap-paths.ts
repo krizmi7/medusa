@@ -5,10 +5,9 @@ import path from "node:path";
 /**
  * Medusa — pasta de dados.
  *
- * O nome do app passou de "Hydra Livre Local" para "Medusa", e o Electron deriva a pasta de dados
- * (userData) do nome. Para não perder nada (biblioteca, configurações, conquistas, perfil,
- * credenciais do Google Drive, estado dos saves, armazenamento local da interface), quem já usava
- * o launcher continua na pasta antiga; instalações novas usam %APPDATA%\Medusa.
+ * Instalações novas usam %APPDATA%\Medusa. Uma pasta de dados de versões de teste anteriores, se
+ * existir com dados, continua sendo usada (biblioteca, configurações, conquistas, perfil, conexão
+ * com o Google Drive, estado dos saves), para não perder nada.
  *
  * Precisa ser o PRIMEIRO import de src/main/index.ts: vários módulos calculam caminhos a partir
  * de userData no momento em que são carregados (banco de dados, logs, saves, Modo Lite).

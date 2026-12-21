@@ -118,11 +118,11 @@ export interface BlackSoulsAnalysis {
   problems: string[];
 }
 
-type Command = RubyObject & { code: number; indent: number; parameters: unknown[] };
+export type Command = { code: number; indent: number; parameters: unknown[] };
 
 const readData = (dir: string, name: string) => readMarshal(fs.readFileSync(path.join(dir, name)));
 
-type CommandList = { map: number; event: number; list: Command[]; guards: number[] | null };
+export type CommandList = { map: number; event: number; list: Command[]; guards: number[] | null };
 
 /** Interruptores exigidos pela condição da página do evento (switch1/switch2). */
 function pageGuards(page: RubyObject): number[] {
@@ -229,6 +229,57 @@ function collectSetters(lists: CommandList[]) {
   return { setters, turnedOff, massReset };
 }
 
+/**
+ * Núcleo da prova de vitória (vale para qualquer jogo do RPG Maker): para cada conquista, os grupos de
+ * inimigos que são aquele chefe → interruptores que SÓ a vitória contra eles liga (ver Evidence).
+ */
+export function winEvidence(lists: CommandList[], mapping: Record<string, number[]>, troopName: Map<number, string>) {
+  const result = { evidence: {} as Record<string, Evidence[]>, excluded: {} as Record<string, string>, details: {} as Record<string, string> };
+  const { setters, turnedOff, massReset } = collectSetters(lists);
+  const massScript = setters.has("sw:-1");
+  /**
+   * Trava confiável para a prova X: o interruptor G só é desligado junto com o próprio X (ex.: o
+   * Novo Jogo+ zera os dois). Assim, "X ligado e G desligado" garante que a cena que exige G não
+   * rodou desde a última vez que X foi zerado.
+   */
+  const lockable = (guard: number, proof: number) =>
+    !massReset && [...(turnedOff.get(guard) ?? [])].every((list) => turnedOff.get(proof)?.has(list));
+  for (const [api, troopIds] of Object.entries(mapping)) {
+    const ids = new Set(troopIds);
+    const proofs: Evidence[] = [];
+    const conflicts: string[] = [];
+    for (const { evidence, wins, all } of setters.values()) {
+      if ("switch" in evidence && evidence.switch < 0) continue;
+      if (!wins.some((win) => win !== null && ids.has(win))) continue;
+      const exclusive = wins.every((win) => win !== null && ids.has(win));
+      if (exclusive && !("switch" in evidence && massScript)) {
+        proofs.push(evidence);
+        continue;
+      }
+      // Outras cenas também ligam o interruptor: ainda serve se TODAS elas estão em páginas que
+      // exigem um interruptor que o jogo nunca desliga — o save mostra se aquela cena rodou.
+      const others = all.filter((setter) => !(setter.win !== null && ids.has(setter.win)));
+      const proofId = "switch" in evidence ? evidence.switch : -1;
+      const blockers = others.map((setter) => (setter.guards ?? []).filter((guard) => lockable(guard, proofId)));
+      if ("switch" in evidence && !massScript && blockers.every((group) => group.length > 0)) {
+        const unique = [...new Map(blockers.map((group) => [group.join(","), group])).values()];
+        proofs.push({ switch: evidence.switch, unless: unique });
+        continue;
+      }
+      {
+        const others = [...new Set(wins.map((win) => (win === null ? "fora de batalha" : (troopName.get(win) ?? String(win)))))];
+        conflicts.push(`${evidenceKey(evidence)} também é ligado por: ${others.filter((name) => ![...ids].some((id) => troopName.get(id) === name)).join(", ")}`);
+      }
+    }
+    if (proofs.length) result.evidence[api] = proofs;
+    else {
+      result.excluded[api] = conflicts.length ? SHARED_REASON : NO_MARK_REASON;
+      result.details[api] = conflicts.length ? conflicts.join("; ") : "nenhum interruptor ligado no ramo de vitória";
+    }
+  }
+  return result;
+}
+
 export function isRgss3Game(gameDir: string) {
   const ini = (() => {
     try {
@@ -305,48 +356,10 @@ export function analyzeBlackSouls(gameDir: string): BlackSoulsAnalysis {
     return result;
   }
 
-  const { setters, turnedOff, massReset } = collectSetters(collected.lists);
-  const massScript = setters.has("sw:-1");
-  /**
-   * Trava confiável para a prova X: o interruptor G só é desligado junto com o próprio X (ex.: o
-   * Novo Jogo+ zera os dois). Assim, "X ligado e G desligado" garante que a cena que exige G não
-   * rodou desde a última vez que X foi zerado.
-   */
-  const lockable = (guard: number, proof: number) =>
-    !massReset && [...(turnedOff.get(guard) ?? [])].every((list) => turnedOff.get(proof)?.has(list));
-  for (const [api, troops] of Object.entries(BOSS_TROOPS)) {
-    const ids = new Set(troops.map(([id]) => id));
-    const proofs: Evidence[] = [];
-    const conflicts: string[] = [];
-    for (const { evidence, wins, all } of setters.values()) {
-      if ("switch" in evidence && evidence.switch < 0) continue;
-      if (!wins.some((win) => win !== null && ids.has(win))) continue;
-      const exclusive = wins.every((win) => win !== null && ids.has(win));
-      if (exclusive && !("switch" in evidence && massScript)) {
-        proofs.push(evidence);
-        continue;
-      }
-      // Outras cenas também ligam o interruptor: ainda serve se TODAS elas estão em páginas que
-      // exigem um interruptor que o jogo nunca desliga — o save mostra se aquela cena rodou.
-      const others = all.filter((setter) => !(setter.win !== null && ids.has(setter.win)));
-      const proofId = "switch" in evidence ? evidence.switch : -1;
-      const blockers = others.map((setter) => (setter.guards ?? []).filter((guard) => lockable(guard, proofId)));
-      if ("switch" in evidence && !massScript && blockers.every((group) => group.length > 0)) {
-        const unique = [...new Map(blockers.map((group) => [group.join(","), group])).values()];
-        proofs.push({ switch: evidence.switch, unless: unique });
-        continue;
-      }
-      {
-        const others = [...new Set(wins.map((win) => (win === null ? "fora de batalha" : (troopName.get(win) ?? String(win)))))];
-        conflicts.push(`${evidenceKey(evidence)} também é ligado por: ${others.filter((name) => !troops.some(([, n]) => n === name)).join(", ")}`);
-      }
-    }
-    if (proofs.length) result.evidence[api] = proofs;
-    else {
-      result.excluded[api] = conflicts.length ? SHARED_REASON : NO_MARK_REASON;
-      result.details[api] = conflicts.length ? conflicts.join("; ") : "nenhum interruptor ligado no ramo de vitória";
-    }
-  }
+  const found = winEvidence(collected.lists, Object.fromEntries(Object.entries(BOSS_TROOPS).map(([api, troops]) => [api, troops.map(([id]) => id)])), troopName);
+  Object.assign(result.evidence, found.evidence);
+  Object.assign(result.excluded, found.excluded);
+  Object.assign(result.details, found.details);
   for (const api of ENDINGS) result.excluded[api] = ENDING_REASON;
   Object.assign(result.excluded, UNKNOWN_BOSS);
   return result;

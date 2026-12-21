@@ -2,7 +2,7 @@ import { WindowManager } from "./window-manager";
 import { diagnoseGame } from "./compatibility";
 import { createGame, trackGamePlaytime } from "./library-sync";
 import type { Game, GameRunning, UserPreferences } from "@types";
-import { loadExecutables, gameSave, notifySaveError, saveInfo } from "./libre-runtime";
+import { loadExecutables, gameSave, notifySaveError, saveInfo, locateSaves } from "./libre-runtime";
 import { learnSaveLocation } from "./save-locations";
 import { storeVersionSaves } from "./game-versions";
 import { db, gamesSublevel, levelKeys } from "@main/level";
@@ -15,7 +15,8 @@ import { AchievementWatcherManager } from "./achievements/achievement-watcher-ma
 import { INTERVALS } from "@main/constants";
 import { Wine } from "./wine";
 import { NativeAddon } from "./native-addon";
-import { scheduleAccountSync } from "./libre-account";
+import { recordSavePlaytime, scheduleAccountSync } from "./libre-account";
+import { enableAutoSaveAchievements } from "./achievements/achievement-tracking";
 
 export const gamesPlaytime = new Map<
   string,
@@ -52,6 +53,14 @@ async function syncAfterClose(game: Game, sessionStart: number) {
     logger.error("Cloud Save ao fechar", game.title, error);
     notifySaveError(error);
   }
+  // Medusa: horas que o próprio jogo gravou no save (piso do tempo de jogo; nunca soma).
+  try {
+    await recordSavePlaytime(game);
+  } catch (error) {
+    logger.warn("Tempo de jogo: horas do save ao fechar", game.title, error);
+  }
+  // Medusa: RPG Maker com conquistas comprováveis pelo save passa a ser lido sozinho.
+  await enableAutoSaveAchievements(game, locateSaves).catch(() => false);
   // Medusa: jogo com várias versões — guarda o progresso no cofre da versão que estava aberta.
   try {
     await storeVersionSaves(game);

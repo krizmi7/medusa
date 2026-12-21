@@ -24,7 +24,7 @@ files:
   - "!{.env,.env.*,.npmrc,pnpm-lock.yaml}"
   - "!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}"
   - "!logs-compilacao{,/**}"
-  - "!{Compilar.cmd,LEIA-ME-MEDUSA.md,LEIA-ME-HYDRA-LIVRE.md}"
+  - "!{Compilar.cmd,LEIA-ME-MEDUSA.md}"
   # A Medusa: fora do pacote o que o app instalado nunca lê. O 7-Zip vai para resources/ (extraResources
   # abaixo; binaries/ só é usado rodando pelo código-fonte), os mapas de depuração (.map, ~15 MB) não
   # são usados em execução e docs/ é documentação do repositório.
@@ -80,7 +80,6 @@ linux:
   category: Game
   mimeTypes:
     - x-scheme-handler/medusa
-    - x-scheme-handler/hydralivre
 appImage:
   artifactName: ${name}-${version}.${ext}
 npmRebuild: false

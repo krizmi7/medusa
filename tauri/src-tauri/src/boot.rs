@@ -3,7 +3,7 @@
 //! A pasta de dados segue exatamente a regra de `src/main/bootstrap-paths.ts`, para que a versão
 //! Tauri use os mesmos dados da versão Electron:
 //!  1. `medusa-portatil.txt` ao lado do Medusa.exe → `<pasta>\dados` (modo portátil);
-//!  2. `%APPDATA%\Hydra Livre Local` com dados → continua nela (quem veio do Hydra Livre);
+//!  2. pasta de dados de versões de teste anteriores, se tiver dados → continua nela;
 //!  3. senão `%APPDATA%\Medusa`.
 
 use std::path::{Path, PathBuf};

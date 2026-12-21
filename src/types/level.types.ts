@@ -35,6 +35,12 @@ export interface Game {
   customCoverImageUrl?: string | null;
   /** AppID da Steam descoberto para jogos personalizados (imagens, conquistas, avaliações). */
   libreSteamAppId?: string;
+  /** Identificação na Steam de um jogo adicionado pelo .exe (resultado e motivo, para a página do jogo). */
+  libreIdentify?: { status: "ok" | "none" | "offline"; source: string | null; term: string | null; reason: string; at: number; sig: string };
+  /** Tempo de jogo por PC (para não perder nem duplicar horas na sincronização). Ver playtime-ledger.ts. */
+  libreTempo?: { base: number; devices: Record<string, number>; floor: number; shown: number };
+  /** Entrada repetida que foi juntada a outra: chave "loja:id" da que ficou (esta fica como removida). */
+  libreUnitedInto?: string;
   originalIconPath?: string | null;
   originalLogoPath?: string | null;
   originalHeroPath?: string | null;

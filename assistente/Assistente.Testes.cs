@@ -1,4 +1,4 @@
-// A Medusa — Assistente do Google Drive: testes automáticos e capturas de tela.
+﻿// A Medusa — Assistente do Google Drive: testes automáticos e capturas de tela.
 //
 //   --autoteste [arquivo]   roda os testes (o resultado vai para o arquivo, ou para a pasta do programa)
 //   --capturas <pasta>      salva uma imagem de cada tela, em janela larga e estreita, com dados fictícios
@@ -275,7 +275,7 @@ namespace MedusaAssistente
             Check("dados: pasta antiga vazia não conta", MedusaInstall.DataRoot(app) == Path.Combine(app, "Medusa"));
             Directory.CreateDirectory(Path.Combine(app, "Medusa"));
             Directory.CreateDirectory(Path.Combine(app, "Hydra Livre Local", "hydra-db"));
-            Check("dados: quem veio do Hydra Livre continua na pasta antiga", MedusaInstall.DataRoot(app) == Path.Combine(app, "Hydra Livre Local"));
+            Check("dados: pasta de dados antiga com dados continua em uso", MedusaInstall.DataRoot(app) == Path.Combine(app, "Hydra Livre Local"));
             Check("pasta sem Medusa — nada encontrado", MedusaInstall.At(Temp("vazia")) == null);
         }
 

@@ -1,21 +1,19 @@
-# A Medusa sem Electron (Tauri 2 + WebView2)
+# Medusa com Tauri 2 + WebView2
 
-> A numeração recomeçou em 1.1. Os números 4.x citados abaixo são das versões de teste anteriores.
+Esta pasta monta a Medusa com Tauri, sem reescrever a interface nem os serviços, que continuam
+escritos para a API do Electron. Licença: MIT. Nenhum código do Hydra Neo é usado.
 
-Esta pasta transforma a Medusa 4.0.1 (Electron, código de 14/12/2026) na **Medusa 4.1.0 (Tauri)** sem reescrever a
-interface nem os serviços. Licença: MIT, como antes. Nenhum código do Hydra Neo foi usado.
+## Como funciona
 
-## O que mudou
-
-| Antes (Electron) | Agora (Tauri) |
+| Electron (Hydra original) | Medusa (Tauri) |
 |---|---|
-| `Medusa.exe` com Chromium + Node embutidos (~200 MB) | `Medusa.exe` em Rust (alguns MB) + `runtime\node.exe` |
+| Executável com Chromium + Node embutidos (~200 MB) | `Medusa.exe` em Rust (alguns MB) + `runtime\node.exe` |
 | A interface roda no Chromium do Electron | A interface roda no **WebView2** que já vem no Windows 10/11 |
 | Processo principal (`src/main`) dentro do Electron | O **mesmo** `src/main`, num Node.js comum, sem Chromium |
 | `window.electron` via preload isolado | O mesmo preload, injetado como script de inicialização |
 
 ```
-Medusa.exe (Rust/Tauri) ── janelas WebView2 (interface React, a mesma de antes)
+Medusa.exe (Rust/Tauri) ── janelas WebView2 (interface React)
      │  socket local 127.0.0.1 (JSON, uma mensagem por linha)
 runtime\node.exe resources\app\main.mjs (src/main: biblioteca, downloads, conquistas, Drive...)
 ```
@@ -24,12 +22,12 @@ O código da Medusa continua escrito "para o Electron". Na compilação Tauri, o
 trocado por `tauri/shim/electron-main.cjs`, que implementa a parte da API que a Medusa usa
 (`app`, `BrowserWindow`, `ipcMain`, `dialog`, `shell`, `Tray`, `Menu`, `Notification`, `screen`,
 `powerSaveBlocker`, `net`...) pedindo as coisas de janela/sistema ao `Medusa.exe`. Assim a versão
-Electron e a versão Tauri saem do **mesmo código-fonte**: dá para manter as duas enquanto testa.
+Electron e a versão Tauri saem do **mesmo código-fonte**.
 
 ## Arquivos
 
 - `shim/electron-main.cjs` — o "electron" do processo principal (Node).
-- `shim/electron-toolkit.cjs`, `shim/electron-log.cjs` — substituem `@electron-toolkit/utils` e `electron-log` (mesmos arquivos de log de antes).
+- `shim/electron-toolkit.cjs`, `shim/electron-log.cjs` — substituem `@electron-toolkit/utils` e `electron-log`.
 - `shim/electron-renderer.js` — o "electron" do preload (`contextBridge`, `ipcRenderer`).
 - `shim/medusa-window.js` — botões minimizar/maximizar/fechar sobre o cabeçalho, arrastar a janela pelas áreas `-webkit-app-region: drag`, endereços `local:`/`gradient:`, links externos no navegador, atalhos do navegador desligados.
 - `frontend-extra/medusa-dialog.html` — caixa de mensagem no visual da Medusa (aceita mais de 3 botões, usada no conflito de saves).
@@ -38,8 +36,8 @@ Electron e a versão Tauri saem do **mesmo código-fonte**: dá para manter as d
 
 ## Compilar
 
-Na raiz do projeto: **`Compilar-Tauri.cmd`**. Usa as mesmas ferramentas portáteis do `Compilar.cmd`
-(Node 22, Yarn, Python 3.9, MinGW e Rust GNU na pasta `toolchain`), nada é instalado no sistema.
+Na raiz do projeto: **`Compilar-Tauri.cmd`**. Ele baixa ferramentas portáteis (Node 22, Yarn,
+Python 3.9, MinGW e Rust GNU) para a pasta `toolchain`; nada é instalado no sistema.
 
 Etapas e registros (em `logs-compilacao-tauri\`):
 
@@ -56,16 +54,15 @@ A versão fica em `src-tauri/tauri.conf.json` (e em `src-tauri/Cargo.toml`).
 
 ## Dados
 
-A pasta de dados segue a mesma regra de `src/main/bootstrap-paths.ts`:
-`medusa-portatil.txt` ao lado do `Medusa.exe` → `dados\`; senão `%APPDATA%\Hydra Livre Local` (se
-tiver dados) ou `%APPDATA%\Medusa`. Biblioteca, conquistas, perfil, Drive e saves são os mesmos da
-versão Electron. Para testar com os dados da versão portátil 4.0.1, copie `medusa-portatil.txt` e
-a pasta `dados` para dentro de `dist-tauri\Medusa-<versão>`.
+A pasta de dados segue a regra de `src/main/bootstrap-paths.ts`: com `medusa-portatil.txt` ao lado
+do `Medusa.exe`, os dados ficam em `dados\`; sem ele, em `%APPDATA%\Medusa`. Para testar uma
+compilação com dados de teste, copie `medusa-portatil.txt` e uma pasta `dados` para dentro de
+`dist-tauri\Medusa-<versão>` (recompilar não apaga essa pasta).
 
 O cache do WebView2 fica em `<dados>\WebView2`. Os logs ficam em `<dados>\logs`:
 `main-process.txt` (saída do Node), `medusa-host.txt` (Medusa.exe) e os de sempre (`info.txt`, `error.txt`...).
 
-## Desempenho (4.1.1)
+## Desempenho
 
 Medido numa cópia com 5 fontes (28.526 downloads, 13.839 jogos):
 
@@ -92,16 +89,14 @@ Medido numa cópia com 5 fontes (28.526 downloads, 13.839 jogos):
   isso a chave de nomes com a palavra "Constructor" é estranha, e o Rust reproduz isso para não mudar
   os IDs locais já salvos.
 
-## Limitações conhecidas desta primeira versão
+## Limitações conhecidas
 
 - **Arrastar arquivos do Windows para dentro da janela** não informa o caminho do arquivo
   (`getPathForFile` devolve vazio). Use o botão de escolher arquivo.
-- **Preferências de visualização** guardadas só na interface (modo de grade/lista da biblioteca e do
-  catálogo, largura da barra lateral) voltam ao padrão uma vez: eram do armazenamento do Electron.
 - **Notificações do Windows**: simples (título e texto). As de conquista em jogo continuam com a
-  janela própria da Medusa, como antes.
-- **"Iniciar com o Windows"** e os atalhos `medusa://`: desligue e ligue de novo nas configurações
-  para passarem a apontar para o novo `Medusa.exe`.
+  janela própria da Medusa.
+- **"Iniciar com o Windows"** e os atalhos `medusa://` apontam para o `Medusa.exe` de quando foram
+  ligados. Se mudar a Medusa de pasta, desligue e ligue de novo nas configurações.
 - Para abrir as ferramentas de desenvolvedor: defina `MEDUSA_DEVTOOLS=1` antes de abrir a Medusa.
 
 ## Lista de testes

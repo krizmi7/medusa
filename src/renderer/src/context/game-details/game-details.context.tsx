@@ -304,6 +304,33 @@ export function GameDetailsContextProvider({
     };
   }, [updateGame]);
 
+  // Medusa: jogo adicionado pelo .exe que acabou de ser identificado na Steam — a página carrega
+  // descrição, capturas, vídeos e conquistas sem precisar sair e voltar.
+  const identifiedAppId =
+    shop === "custom" ? (game as { libreSteamAppId?: string } | null)?.libreSteamAppId : undefined;
+  useEffect(() => {
+    if (!identifiedAppId) return;
+    if (shopDetails && String(shopDetails.steam_appid) === identifiedAppId) return;
+    let cancelled = false;
+    window.electron
+      .getGameShopDetails(objectId, shop, getSteamLanguage(i18n.language))
+      .then((result) => {
+        if (cancelled || !result) return;
+        setShopDetails((prev) => ({ ...result, assets: result.assets ?? prev?.assets ?? null }));
+      })
+      .catch(() => void 0);
+    window.electron
+      .getUnlockedAchievements(objectId, shop)
+      .then((list) => {
+        if (!cancelled) setAchievements(list);
+      })
+      .catch(() => void 0);
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [identifiedAppId]);
+
   useEffect(() => {
     const handler = (ev: Event) => {
       try {

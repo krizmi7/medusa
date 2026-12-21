@@ -414,7 +414,7 @@ namespace MedusaAssistente
 
         /// <summary>
         /// Pasta de dados fora do modo portátil. É a MESMA regra do launcher (tauri/src-tauri/src/boot.rs):
-        /// "Hydra Livre Local" só se tiver dados; senão "Medusa". Se as duas regras divergirem, o
+        /// a pasta das versões de teste só se tiver dados; senão "Medusa". Se as duas regras divergirem, o
         /// assistente grava a conexão numa pasta que a Medusa não lê.
         /// </summary>
         public static string DataRoot(string appData)

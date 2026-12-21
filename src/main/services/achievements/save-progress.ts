@@ -16,8 +16,11 @@ import type { Game, UnlockedAchievement } from "@types";
 import { SystemPath } from "../system-path";
 import { Wine } from "../wine";
 import type { InstallInfo } from "./game-identity";
-import { provenAchievements, readSaveState, saveSlots } from "./black-souls";
-import { ensureLocalConfig, getLocalConfig, getLocalConfigAny, refreshLocalConfig } from "./local-achievements";
+import { provenAchievements, readSaveState, saveSlots, type Evidence } from "./black-souls";
+import { ensureLocalConfig, getLocalConfig, getLocalConfigAny, readRegistryKey, refreshLocalConfig, scanRecords } from "./local-achievements";
+import { provenBy, readSave, type AutoEvidence } from "./rpgmaker-auto";
+import { scanFile } from "./game-records";
+import { installSaveFiles } from "../save-playtime";
 
 export interface SaveFile {
   path: string;
@@ -46,6 +49,8 @@ export interface SaveProgressProvider {
   isReadable(file: SaveFile): boolean;
   /** Atualiza as regras se o jogo ou o Medusa mudaram; true = os saves precisam ser relidos. */
   refresh?(game: ProviderGame): boolean;
+  /** Algo além dos arquivos que muda quando o progresso muda (ex.: registro do Windows). */
+  extraSignature?(game: ProviderGame): string;
 }
 
 export const detectableKeys = (provider: SaveProgressProvider, game: ProviderGame) =>
@@ -224,7 +229,7 @@ const blackSouls: SaveProgressProvider = {
       } catch {
         continue; // save sendo gravado agora: a próxima leitura pega
       }
-      for (const key of provenAchievements(state, config.evidence)) {
+      for (const key of provenAchievements(state, config.evidence as Record<string, Evidence[]>)) {
         const known = first.get(key);
         if (known === undefined || file.mtimeMs < known) first.set(key, file.mtimeMs);
       }
@@ -233,7 +238,103 @@ const blackSouls: SaveProgressProvider = {
   },
 };
 
-export const SAVE_PROGRESS_PROVIDERS: SaveProgressProvider[] = [cuphead, blackSouls];
+// ---------------------------------------------------------------------------------------------
+// Qualquer RPG Maker (XP, VX, VX Ace, MV, MZ): conquistas da Steam ligadas aos dados do jogo pela
+// descrição (rpgmaker-auto.ts). Ativa sozinho (ensureAutoConfig); aqui só lê os saves.
+// ---------------------------------------------------------------------------------------------
+
+const rpgMaker: SaveProgressProvider = {
+  id: "rpgmaker",
+  label: "Arquivo de save (RPG Maker)",
+  matches: (game) => getLocalConfig(game)?.provider === "rpgmaker",
+  saveFiles: (game) => {
+    const config = getLocalConfigAny(game);
+    // global/config do MV/MZ não são partidas (sem interruptores): ficariam "ilegíveis" e relidos sem parar.
+    return config ? installSaveFiles(path.join(config.gameDir, "Game.exe")).filter((file) => !/(global|config)\.(rpgsave|rmmzsave)$/i.test(file)) : [];
+  },
+  detectable: (game) => Object.keys(getLocalConfig(game)?.evidence ?? {}),
+  isReadable({ path: file, data }) {
+    try {
+      readSave(file, data);
+      return true;
+    } catch {
+      return false;
+    }
+  },
+  refresh: (game) => refreshLocalConfig(game).changed,
+  evaluate(files, game) {
+    const { config } = refreshLocalConfig(game);
+    if (!config || config.provider !== "rpgmaker") return [];
+    const first = new Map<string, number>();
+    for (const file of files) {
+      let state;
+      try {
+        state = readSave(file.path, file.data);
+      } catch {
+        continue; // save sendo gravado agora: a próxima leitura pega
+      }
+      for (const key of provenBy(state, config.evidence as Record<string, AutoEvidence[]>)) {
+        const known = first.get(key);
+        if (known === undefined || file.mtimeMs < known) first.set(key, file.mtimeMs);
+      }
+    }
+    return [...first].map(([name, unlockTime]) => ({ name, unlockTime: Math.round(unlockTime) }));
+  },
+};
+
+// ---------------------------------------------------------------------------------------------
+// Qualquer jogo que grave o próprio registro de conquistas (game-records.ts): Ren'Py (persistent),
+// Unity (PlayerPrefs no registro), JSON/INI/XML. Ativa sozinho (ensureRecordConfig).
+// ---------------------------------------------------------------------------------------------
+
+const recordFiles = (game: ProviderGame) => {
+  const record = getLocalConfig(game)?.record;
+  if (!record) return [];
+  const files = new Set(record.files);
+  // Arquivos novos nas mesmas pastas (um slot novo, por exemplo).
+  for (const folder of record.folders.slice(0, 8)) {
+    try {
+      for (const entry of fs.readdirSync(folder, { withFileTypes: true })) if (entry.isFile()) files.add(path.join(folder, entry.name));
+    } catch { /* pasta sumiu */ }
+  }
+  return [...files].slice(0, 400);
+};
+// O registro do Windows é lido no máximo a cada 10 s (a checagem do jogo aberto roda a cada 2 s).
+const registryCache = new Map<string, { at: number; text: string }>();
+const registryCached = (key: string) => {
+  const hit = registryCache.get(key);
+  if (hit && Date.now() - hit.at < 10_000) return hit.text;
+  const text = readRegistryKey(key) ?? "";
+  registryCache.set(key, { at: Date.now(), text });
+  return text;
+};
+const gameRecord: SaveProgressProvider = {
+  id: "game-record",
+  label: "Registro de conquistas do próprio jogo",
+  matches: (game) => getLocalConfig(game)?.provider === "game-record",
+  saveFiles: recordFiles,
+  // O próprio jogo registra as conquistas dele: qualquer uma da lista pode aparecer ali.
+  detectable: (game) => getLocalConfig(game)?.record?.names ?? getLocalConfig(game)?.record?.seen ?? [],
+  isReadable: () => true,
+  extraSignature: (game) => (getLocalConfig(game)?.record?.registry ?? []).map((key) => registryCached(key)).join("|"),
+  evaluate(files, game) {
+    const record = getLocalConfig(game)?.record;
+    if (!record) return [];
+    // Todos os nomes da Steam: uma conquista feita depois da ativação também precisa ser vista.
+    const names = record.names ?? record.seen;
+    const out: UnlockedAchievement[] = [];
+    const inRegistry = scanRecords([], record.registry, names);
+    for (const [name] of inRegistry.unlocked) out.push({ name, unlockTime: Date.now() });
+    for (const file of files) {
+      if (file.data.length > 16 * 1024 * 1024) continue;
+      const scan = scanFile(file.path, file.data, names);
+      for (const [name] of scan.unlocked) if (!out.some((item) => item.name === name)) out.push({ name, unlockTime: Math.round(file.mtimeMs) });
+    }
+    return out;
+  },
+};
+
+export const SAVE_PROGRESS_PROVIDERS: SaveProgressProvider[] = [cuphead, blackSouls, rpgMaker, gameRecord];
 
 export function findSaveProvider(game: MatchGame, info: InstallInfo) {
   return SAVE_PROGRESS_PROVIDERS.find((provider) => provider.matches(game, info)) ?? null;
@@ -266,5 +367,6 @@ export function saveSignature(provider: SaveProgressProvider, game: ProviderGame
       /* slot inexistente */
     }
   }
+  if (provider.extraSignature) parts.push(provider.extraSignature(game));
   return parts.join("|");
 }

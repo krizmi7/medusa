@@ -53,7 +53,7 @@ function inside(child, parent) {
 }
 
 /** Pastas e arquivos que nunca são save (logs, caches, relatórios de erro, capturas de tela). */
-const NOISE_DIR = /^(cache|caches|gpucache|gpu ?cache|code ?cache|shadercache|shader ?cache|shaders|dxcache|glcache|d3dscache|grshadercache|graphitedawncache|dawn.*cache|logs?|crash(es|dumps|reports|pad)?|dumps?|temp|tmp|webcache|analytics|telemetry|unity|screenshots?|__pycache__|blob_storage|service worker|indexeddb|local storage|session storage|cookies|network|mods?|workshop|downloads?|movies?|videos?|node_modules|\.git|\.svn|\.vs|\.idea|dist|build|out|target)$/i;
+const NOISE_DIR = /^(cache|caches|gpucache|gpu ?cache|code ?cache|shadercache|shader ?cache|shaders|dxcache|glcache|d3dscache|grshadercache|graphitedawncache|dawn.*cache|logs?|crash(es|dumps|reports|pad)?|crash ?reports?(client|er)?|crashreportclient|dumps?|temp|tmp|webcache|analytics|telemetry|unity|screenshots?|__pycache__|blob_storage|service worker|indexeddb|local storage|session storage|cookies|network|mods?|workshop|downloads?|movies?|videos?|node_modules|\.git|\.svn|\.vs|\.idea|dist|build|out|target)$/i;
 const NOISE_FILE = /(\.log|\.log\.\d+|\.tmp|\.temp|\.dmp|\.mdmp|\.lock|\.pid|\.etl|\.crash|\.lnk|\.url)$|^(player(-prev)?\.log|output_log\.txt|desktop\.ini|thumbs\.db|\.ds_store|crash.*\.txt|log\.txt|errorlog.*)$/i;
 /** Extensões de executáveis e dados do jogo: num save não aparecem. */
 const GAME_FILE = /\.(exe|dll|pak|pck|ucas|utoc|bundle|assets|ress|resource|resS|bank|wem|bnk|ogg|wav|mp3|mp4|webm|bik|usm|png|jpe?g|dds|ttf|otf|rgss[23]?a|rgssad|asar|so|dylib|py[cd]?|rpyc|rpa|rpy|js|html|css|map)$/i;
@@ -186,7 +186,16 @@ function nameScore(folderName, keys) {
   let best = 0;
   for (const key of keys) {
     if (name === key) best = Math.max(best, 3);
-    else if (Math.min(name.length, key.length) >= 5 && (name.includes(key) || key.includes(name))) best = Math.max(best, 2);
+    else if (Math.min(name.length, key.length) >= 5 && (name.includes(key) || key.includes(name))) {
+      // "SilentHill2" não é a pasta de "Silent Hill" (Downpour): o que sobra não pode ser só um número
+      // de continuação, e o nome menor precisa ser a maior parte do maior (evita "silenthill2" dentro de
+      // "silenthill2enhancededitionbyfulano", que é outro jogo da série).
+      const [short, long] = name.length <= key.length ? [name, key] : [key, name];
+      const rest = long.replace(short, "");
+      if (/^(\d+|i{1,3}|iv|v|vi{0,3}|ix|x)$/.test(rest)) continue;
+      if (short.length / long.length < 0.5) continue;
+      best = Math.max(best, 2);
+    }
   }
   return best;
 }

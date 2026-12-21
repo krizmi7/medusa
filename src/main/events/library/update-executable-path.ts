@@ -30,6 +30,9 @@ const updateExecutablePath = async (
       executablePath === null ? false : game.automaticCloudSync,
   });
 
+  // Jogo adicionado pelo .exe com executável novo: procura de novo qual é o jogo na Steam.
+  if (shop === "custom") void import("@main/services/libre-runtime").then((m) => m.enrichCustomGames());
+
   // Calculate size in background and update later
   if (parsedPath) {
     findGameRootFromExe(parsedPath)

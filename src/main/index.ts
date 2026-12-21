@@ -19,6 +19,7 @@ import { GameShop, UserPreferences } from "@types";
 import { launchGame } from "./helpers";
 import { loadState } from "./main";
 import { initLiteModeAtStartup } from "./services/lite-mode";
+import { currentGameRef } from "./services/library-duplicates";
 import { cancelSaveChoices } from "./services/save-choice";
 import { waitForSaveWork } from "./services/save-work";
 import {
@@ -63,8 +64,8 @@ i18n.init({
   },
 });
 
-// "medusa" e o protocolo proprio; "hydralivre" mantem funcionando os atalhos criados antes da
-// troca de nome. A Medusa NAO registra mais "hydralauncher://" (protocolo do Hydra original): os
+// "medusa" e o protocolo proprio; o segundo mantem funcionando atalhos criados por versoes de
+// teste. A Medusa NAO registra mais "hydralauncher://" (protocolo do Hydra original): os
 // links "Instalar" dos sites de fontes apontam para enderecos protegidos que a Medusa nao baixa, e
 // assumir o protocolo so disputava os links com o Hydra. Fontes entram pelo arquivo .json.
 const PROTOCOLS = ["medusa", "hydralivre"];
@@ -233,7 +234,7 @@ const handleDeepLinkPath = (uri?: string) => {
       const objectId = url.searchParams.get("objectId");
 
       if (shop && objectId) {
-        handleRunGame(shop, objectId);
+        void currentGameRef(shop, objectId).then((game) => handleRunGame(game.shop, game.objectId));
       }
 
       return;

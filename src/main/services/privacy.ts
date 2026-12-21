@@ -57,9 +57,9 @@ export async function safeOpenExternal(raw: string): Promise<boolean> {
 }
 
 /**
- * Devolve o "hydralauncher://" (protocolo do Hydra original), que versões antigas da Medusa / Hydra
- * Livre registravam. Só apaga o registro do Windows quando ele aponta para um executável da Medusa
- * ou do Hydra Livre (qualquer pasta, inclusive cópias portáteis); se o Hydra oficial for o dono,
+ * Devolve o "hydralauncher://" (protocolo do Hydra original), que versões de teste da Medusa
+ * registravam. Só apaga o registro do Windows quando ele aponta para um executável da Medusa
+ * (qualquer pasta, inclusive cópias portáteis); se o Hydra oficial for o dono,
  * nada é tocado. Depois disso, o link volta a abrir o Hydra (se instalado) ou nenhum programa.
  */
 export function releaseHydraProtocol() {

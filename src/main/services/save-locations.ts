@@ -118,6 +118,16 @@ async function ludusaviEntry(objectId: string): Promise<string[] | null> {
 
 const toFiles = (files: LocatorFile[]) => files.map((file) => ({ path: path.normalize(file.path), bytes: file.bytes }));
 
+/** Entradas repetidas juntadas: a pasta de saves que o usuário escolheu na que saiu vale para a que ficou. */
+export async function adoptUserFolder(from: GameRef, to: GameRef) {
+  const store = readStore();
+  const chosen = store[from.objectId];
+  if (!chosen?.userFolder || store[to.objectId]?.userFolder) return;
+  await Ludusavi.setCustomGameFiles(to.objectId, chosen.globs.length ? chosen.globs : [chosen.userFolder]);
+  store[to.objectId] = { ...chosen, at: Date.now() };
+  writeStore(store);
+}
+
 /** Grava (ou atualiza) o jogo personalizado do Ludusavi e o registro da decisão. */
 async function persist(game: GameRef, location: SaveLocation) {
   const store = readStore();

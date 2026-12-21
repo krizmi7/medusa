@@ -1,4 +1,4 @@
-// Hydra Livre — identificação de jogos a partir dos títulos das fontes (formato Hydra Library).
+// Medusa — identificação de jogos a partir dos títulos das fontes (formato Hydra Library).
 //
 // Baseado na abordagem do Hydra Launcher (MIT, Copyright (c) 2024 Los Broxas — https://github.com/hydralauncher/hydra):
 //   • src/shared/index.ts → formatName / removeSpecialEditionFromName (normalização de nomes);

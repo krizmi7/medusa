@@ -25,7 +25,7 @@ function decodeSource(json,url,previous) {
 }
 
 // Aceita o que o usuário colar: URL(s) http(s), caminho/URL de arquivo .json, ou o link
-// "Instalar" da Hydra Library (hydralauncher://install-source?urls=... ou hydralivre://...).
+// "Instalar" da Hydra Library (hydralauncher://install-source?urls=...).
 function parseSourceInput(text) {
   const out=[];
   // Separa por espaço/linha; vírgulas só separam URLs simples (dentro do link "Instalar" pode haver uma lista JSON).

@@ -16,7 +16,7 @@ import { needsVersionSwap, prepareVersionSaves } from "@main/services/game-versi
 import { ensureEmulatorAchievements } from "@main/services/achievements/emulator-setup";
 // Import estático de propósito: se este módulo só fosse carregado por import(), o empacotador criaria
 // um pedaço compartilhado com o banco/logger que roda ANTES de bootstrap-paths e a Medusa abriria
-// a pasta de dados errada (%APPDATA%\Medusa em vez de "Hydra Livre Local").
+// a pasta de dados errada (ver bootstrap-paths.ts).
 import { COMPAT_DIR, compatLaunch, launchElevated, scheduleCompatDiagnosis } from "@main/services/compatibility";
 import { parseExecutablePath } from "../events/helpers/parse-executable-path";
 import { isGamemodeAvailable } from "./is-gamemode-available";

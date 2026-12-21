@@ -22,7 +22,7 @@ function runCli(binary, args) {
   });
 }
 
-/** "pessoal:HydraLivre/a/b" → { fs: "pessoal:", remote: "HydraLivre/a/b" }; caminho local → pasta + resto. */
+/** "pessoal:Pasta/a/b" → { fs: "pessoal:", remote: "Pasta/a/b" }; caminho local → pasta + resto. */
 function splitRemote(target) {
   const match = /^([A-Za-z0-9_\-.]{2,}):(.*)$/.exec(target);
   if (match) return { fs: match[1] + ":", remote: match[2].replace(/^\/+/, "") };
@@ -142,7 +142,7 @@ function createRclone({ rclone, config, flags = [], log = () => {} }) {
     }
   }
 
-  /** Traduz os comandos de linha usados pelo Hydra Livre para chamadas ao processo em segundo plano. */
+  /** Traduz os comandos de linha usados pela Medusa para chamadas ao processo em segundo plano. */
   async function viaRc(args) {
     const [command, ...rest] = args;
     const options = [];

@@ -64,6 +64,8 @@ const updateCustomGame = async (
   };
 
   await gamesSublevel.put(gameKey, updatedGame);
+  // Nome novo: a Medusa procura de novo qual é o jogo na Steam.
+  void import("@main/services/libre-runtime").then((m) => m.enrichCustomGames());
 
   const existingAssets = await gamesShopAssetsSublevel.get(gameKey);
   if (existingAssets) {

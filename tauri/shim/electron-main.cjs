@@ -318,7 +318,7 @@ const paths = {
   home,
   appData: appDataDefault,
   // Pasta de dados já decidida pelo Medusa.exe (mesma regra de bootstrap-paths.ts: portátil,
-  // "Hydra Livre Local" ou "Medusa"). Assim ela vale desde o primeiro módulo carregado.
+  // pasta anterior ou "Medusa"). Assim ela vale desde o primeiro módulo carregado.
   userData: bootPaths.userData || path.join(appDataDefault, productName),
   temp: bootPaths.temp || os.tmpdir(),
   downloads: bootPaths.downloads || path.join(home, "Downloads"),

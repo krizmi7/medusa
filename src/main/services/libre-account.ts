@@ -8,7 +8,8 @@
  * Ao conectar a conta (e ao abrir o app / voltar a internet), o que está no Drive é JUNTADO ao que
  * está no PC — nada local é apagado: jogos e fontes que faltam entram, tempo de jogo fica com o
  * maior valor, conquistas são unidas (vale a data mais antiga) e jogos removidos neste PC continuam
- * removidos. Depois, se o resultado mudou, ele é enviado de volta. As transferências só acontecem
+ * removidos. Tempo de jogo: conta por PC (playtime-ledger.ts), sem perder nem duplicar horas. Jogo adicionado pelo .exe tem um número diferente em cada cópia da Medusa: o mesmo jogo é
+ * reconhecido (same-game.ts) e atualizado, em vez de entrar em dobro. Depois, se o resultado mudou, ele é enviado de volta. As transferências só acontecem
  * quando o conteúdo mudou (MD5), como no perfil.
  */
 import { app } from "electron";
@@ -27,6 +28,11 @@ import { releaseMemorySoon } from "./memory";
 import { activeSources, driveRun, enrichCustomGames, notifyCatalogueUpdated, preferences, store, withArt } from "./libre-runtime";
 import { WindowManager } from "./window-manager";
 import { DRIVE_ROOT } from "./drive-folder";
+import { unitedGame } from "./library-duplicates";
+import { isSameFromDrive } from "./same-game";
+import os from "node:os";
+import { installSaveFiles, playtimeFromSaves } from "./save-playtime";
+import { fromRemote, mergeLedgers, sameLedger, settle, totalOf, withFloor, type Ledger } from "./playtime-ledger";
 
 const gzip = promisify(zlib.gzip);
 const gunzip = promisify(zlib.gunzip);
@@ -63,6 +69,8 @@ interface LibraryEntry {
   libraryHeroImageUrl?: string | null;
   logoImageUrl?: string | null;
   libreSteamAppId?: string;
+  /** Tempo de jogo por PC (playtime-ledger.ts). Versões antigas não têm: vale playTimeInMilliseconds. */
+  tempo?: Ledger;
   conquistas: UnlockedAchievement[];
 }
 interface LibraryFile {
@@ -92,6 +100,88 @@ const toIso = (value: Date | string | null | undefined) => {
 const exists = (file: string | null | undefined) => (file ? fs.access(file).then(() => true, () => false) : Promise.resolve(false));
 
 // ---------------------------------------------------------------------------------------------
+// Tempo de jogo
+// ---------------------------------------------------------------------------------------------
+/** Este PC nesta pasta de dados (uma cópia portátil em outra pasta conta como outro PC: nada se perde). */
+let device: string | null = null;
+export function deviceId() {
+  device ??= createHash("sha1").update(os.hostname() + "|" + app.getPath("userData").toLowerCase()).digest("hex").slice(0, 12);
+  return device;
+}
+async function runningGames(): Promise<{ has: (key: string) => boolean }> {
+  const { gamesPlaytime } = await import("./process-watcher");
+  return gamesPlaytime;
+}
+/** Passa para a conta deste PC o tempo que o launcher contou desde a última vez (jogos fechados). */
+async function settleLibrary() {
+  const running = await runningGames();
+  for (const [key, game] of (await gamesSublevel.iterator().all()) as [string, Game][]) {
+    if (game.isDeleted || running.has(key)) continue;
+    const ledger = settle(game, deviceId());
+    if (sameLedger(game.libreTempo, ledger) && totalOf(ledger) === game.playTimeInMilliseconds) continue;
+    await gamesSublevel.put(key, { ...game, libreTempo: ledger, playTimeInMilliseconds: totalOf(ledger) });
+  }
+}
+
+/**
+ * Horas que o próprio jogo gravou no save (save-playtime.ts) viram piso do tempo de jogo: depois de
+ * restaurar um save de outro PC, o tempo acompanha o progresso. Nunca soma, então não duplica.
+ */
+export async function recordSavePlaytime(game: Pick<Game, "shop" | "objectId" | "executablePath">, extraFiles: string[] = []) {
+  const floor = playtimeFromSaves([...new Set([...installSaveFiles(game.executablePath), ...extraFiles])]);
+  if (!floor) return 0;
+  const key = levelKeys.game(game.shop, game.objectId);
+  if ((await runningGames()).has(key)) return floor;
+  const current = (await gamesSublevel.get(key).catch(() => null)) as Game | null;
+  if (!current || current.isDeleted) return floor;
+  const ledger = withFloor(settle(current, deviceId()), floor);
+  if (totalOf(ledger) !== current.playTimeInMilliseconds || !sameLedger(current.libreTempo, ledger)) {
+    await gamesSublevel.put(key, { ...current, libreTempo: ledger, playTimeInMilliseconds: totalOf(ledger) });
+    if (totalOf(ledger) > (current.playTimeInMilliseconds ?? 0)) {
+      logger.info("Tempo de jogo: horas do save", current.title, Math.round(floor / 60000), "min");
+      WindowManager.sendToAppWindows("on-library-batch-complete");
+    }
+  }
+  return floor;
+}
+
+const BACKUP_TIME = "medusa-tempo.json";
+/** Backup de saves (Configurações → Backup e Opções → Saves): as horas vão junto, num arquivo ao lado. */
+export async function writeBackupPlaytime(shop: GameShop, objectId: string, dir: string) {
+  const game = (await gamesSublevel.get(levelKeys.game(shop, objectId)).catch(() => null)) as Game | null;
+  if (!game) return;
+  const ledger = settle(game, deviceId());
+  await fs.writeFile(path.join(dir, BACKUP_TIME), JSON.stringify({
+    formato: "medusa-tempo", versao: 1, titulo: game.title, playTimeInMilliseconds: totalOf(ledger), tempo: ledger,
+    lastTimePlayed: toIso(game.lastTimePlayed), salvo_em: new Date().toISOString(),
+  }, null, 1));
+}
+/** Ao restaurar um backup de saves: junta as horas dele às deste PC (pelo maior de cada parte: não duplica). */
+export async function restoreBackupPlaytime(shop: GameShop, objectId: string, dir: string) {
+  const file = JSON.parse(await fs.readFile(path.join(dir, BACKUP_TIME), "utf8").catch(() => "null")) as
+    { formato?: string; playTimeInMilliseconds?: number; tempo?: Ledger; lastTimePlayed?: string | null } | null;
+  const key = levelKeys.game(shop, objectId);
+  const game = (await gamesSublevel.get(key).catch(() => null)) as Game | null;
+  if (!game || game.isDeleted) return;
+  if (file?.formato === "medusa-tempo" && !(await runningGames()).has(key)) {
+    const ledger = mergeLedgers(settle(game, deviceId()), fromRemote(file.tempo, file.playTimeInMilliseconds));
+    const last = Math.max(game.lastTimePlayed ? new Date(game.lastTimePlayed).getTime() : 0, file.lastTimePlayed ? new Date(file.lastTimePlayed).getTime() || 0 : 0);
+    await gamesSublevel.put(key, { ...game, libreTempo: ledger, playTimeInMilliseconds: totalOf(ledger), lastTimePlayed: last ? new Date(last) : null });
+    logger.info("Tempo de jogo: backup restaurado", game.title, Math.round(totalOf(ledger) / 60000), "min");
+  }
+  await recordSavePlaytime(game);
+  WindowManager.sendToAppWindows("on-library-batch-complete");
+}
+
+/** Ao abrir a Medusa: horas gravadas nos saves de todos os jogos (só leitura de arquivos locais). */
+export async function recordAllSavePlaytime() {
+  for (const game of (await gamesSublevel.values().all()) as Game[]) {
+    if (game.isDeleted || !game.executablePath) continue;
+    await recordSavePlaytime(game).catch((error) => logger.warn("Tempo de jogo: horas do save", game.title, error));
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
 // Exportar
 // ---------------------------------------------------------------------------------------------
 async function exportLibrary(): Promise<LibraryFile> {
@@ -114,6 +204,7 @@ async function exportLibrary(): Promise<LibraryFile> {
       libraryHeroImageUrl: portableUrl(game.libraryHeroImageUrl),
       logoImageUrl: portableUrl(game.logoImageUrl),
       libreSteamAppId: game.libreSteamAppId,
+      ...(game.libreTempo ? { tempo: game.libreTempo } : {}),
       conquistas: (achievements?.unlockedAchievements ?? [])
         .map((item) => ({ name: item.name, unlockTime: item.unlockTime, ...(item.origin ? { origin: item.origin } : {}) }))
         .sort((a, b) => a.name.localeCompare(b.name)),
@@ -149,6 +240,7 @@ async function exportSources(): Promise<SourcesFile> {
 // ---------------------------------------------------------------------------------------------
 async function mergeLibrary(remote: LibraryFile) {
   let added = 0, updated = 0, achievements = 0;
+  const running = await runningGames();
   const addedGames: { shop: GameShop; objectId: string }[] = [];
   // Coleções: união por id.
   const localCollections = (await db.get<string, LibraryFile["colecoes"]>(COLLECTIONS_KEY, { valueEncoding: "json" }).catch(() => null)) ?? [];
@@ -158,11 +250,22 @@ async function mergeLibrary(remote: LibraryFile) {
 
   for (const item of remote.jogos ?? []) {
     if (!item?.shop || !item.objectId || !item.title) continue;
-    const key = levelKeys.game(item.shop, item.objectId);
-    const local = (await gamesSublevel.get(key).catch(() => null)) as Game | null;
-    // Removido neste PC: continua removido.
-    if (local?.isDeleted) continue;
+    let key = levelKeys.game(item.shop, item.objectId);
+    let local = (await gamesSublevel.get(key).catch(() => null)) as Game | null;
     const executable = (await exists(item.executablePath)) ? item.executablePath : null;
+    if (local?.isDeleted) {
+      // Removido neste PC: continua removido. Juntado a outra entrada: os dados vão para a que ficou.
+      local = await unitedGame(local);
+      if (!local) continue;
+      key = levelKeys.game(local.shop, local.objectId);
+    } else if (!local) {
+      const same = ((await gamesSublevel.values().all()) as Game[])
+        .find((game) => !game.isDeleted && isSameFromDrive(game, item, !!executable));
+      if (same) {
+        local = same;
+        key = levelKeys.game(same.shop, same.objectId);
+      }
+    }
     if (!local) {
       await gamesSublevel.put(key, {
         title: item.title,
@@ -173,7 +276,8 @@ async function mergeLibrary(remote: LibraryFile) {
         shop: item.shop,
         remoteId: null,
         isDeleted: false,
-        playTimeInMilliseconds: item.playTimeInMilliseconds ?? 0,
+        playTimeInMilliseconds: totalOf(fromRemote(item.tempo, item.playTimeInMilliseconds)),
+        libreTempo: fromRemote(item.tempo, item.playTimeInMilliseconds),
         lastTimePlayed: item.lastTimePlayed ? new Date(item.lastTimePlayed) : null,
         addedToLibraryAt: item.addedToLibraryAt ? new Date(item.addedToLibraryAt) : new Date(),
         favorite: item.favorite ?? false,
@@ -189,7 +293,14 @@ async function mergeLibrary(remote: LibraryFile) {
       const localLast = local.lastTimePlayed ? new Date(local.lastTimePlayed).getTime() : 0;
       const collectionIds = [...new Set([...(local.collectionIds ?? []), ...(item.collectionIds ?? [])])];
       const patch: Partial<Game> = {};
-      if ((item.playTimeInMilliseconds ?? 0) > (local.playTimeInMilliseconds ?? 0)) patch.playTimeInMilliseconds = item.playTimeInMilliseconds;
+      // Jogo aberto agora: o tempo fica para a próxima sincronização (o launcher ainda está contando).
+      if (!running.has(key)) {
+        const ledger = mergeLedgers(settle(local, deviceId()), fromRemote(item.tempo, item.playTimeInMilliseconds));
+        if (!sameLedger(local.libreTempo, ledger) || totalOf(ledger) !== local.playTimeInMilliseconds) {
+          patch.libreTempo = ledger;
+          patch.playTimeInMilliseconds = totalOf(ledger);
+        }
+      }
       if (remoteLast > localLast) patch.lastTimePlayed = new Date(remoteLast);
       if (item.favorite && !local.favorite) patch.favorite = true;
       if (collectionIds.length !== (local.collectionIds ?? []).length) patch.collectionIds = collectionIds;
@@ -323,6 +434,7 @@ export function syncAccount({ force = false } = {}): Promise<AccountSyncResult> 
     if (remoteLibrary && (force || remoteLibrary !== state.libraryFile)) {
       const file = JSON.parse((await download(LIBRARY_NAME)).toString("utf8")) as LibraryFile;
       if (file.formato === "medusa-biblioteca") {
+        await settleLibrary();
         const merged = await mergeLibrary(file);
         result.addedGames = merged.added;
         result.updatedGames = merged.updated;
@@ -339,6 +451,7 @@ export function syncAccount({ force = false } = {}): Promise<AccountSyncResult> 
     }
 
     // Envia o que mudou (o resultado da junção ou mudanças feitas neste PC).
+    await settleLibrary();
     const library = await exportLibrary();
     const libraryBody = md5(JSON.stringify(library));
     const current = await readState();

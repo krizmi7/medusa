@@ -10,6 +10,7 @@
  * Fechar a janela = "Decidir depois" (nada é alterado).
  */
 import crypto from "node:crypto";
+import { playtimeInSave } from "./save-playtime";
 import fs from "node:fs";
 import path from "node:path";
 import type { Game } from "@types";
@@ -114,7 +115,7 @@ export async function askSaveChoice(
 
 /**
  * Progresso de uma versão do save: `files` são as cópias (path) e o caminho original no PC de origem.
- * Conhece saves do RPG Maker VX Ace (tempo de jogo gravado no save) e os jogos com regras de progresso
+ * Conhece o tempo de jogo gravado nos saves do RPG Maker (XP, VX, VX Ace, MV e MZ: save-playtime.ts) e os jogos com regras de progresso
  * do Medusa (Cuphead, BLACK SOULS configurado). Para os outros jogos devolve null: a tela compara só
  * data e tamanho, sem inventar progresso.
  */
@@ -122,17 +123,14 @@ export async function saveProgressOf(
   game: Pick<Game, "shop" | "objectId" | "executablePath" | "winePrefixPath">,
   files: { path: string; original: string }[]
 ): Promise<SaveProgress | null> {
-  const { readSaveState } = await import("./achievements/black-souls");
   const { findSaveProvider } = await import("./achievements/save-progress");
   const { inspectInstall } = await import("./achievements/game-identity");
 
-  // RPG Maker VX Ace: maior tempo de jogo entre os slots (o próprio jogo grava em frames, 60/s).
-  let frames = 0;
+  // Tempo de jogo gravado pelo próprio jogo (RPG Maker XP/VX/VX Ace/MV/MZ): o maior entre os slots.
+  let playedMs = 0;
   for (const file of files) {
-    if (!/Save\d+\.rvdata2$/i.test(file.original)) continue;
     try {
-      const state = readSaveState(fs.readFileSync(file.path));
-      frames = Math.max(frames, state.frames ?? 0);
+      playedMs = Math.max(playedMs, playtimeInSave(file.original, fs.readFileSync(file.path)) ?? 0);
     } catch {
       /* slot ilegível */
     }
@@ -157,10 +155,10 @@ export async function saveProgressOf(
     }
   }
 
-  if (!frames && proven === null) return null;
+  if (!playedMs && proven === null) return null;
   const parts: string[] = [];
-  if (frames) parts.push(`${(frames / 60 / 3600).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} h de jogo`);
+  if (playedMs) parts.push(`${(playedMs / 3600000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} h de jogo`);
   if (proven !== null) parts.push(`${proven} conquista${proven === 1 ? "" : "s"} no save`);
   // Tempo de jogo pesa mais; conquistas desempatam.
-  return { score: frames * 1000 + (proven ?? 0), label: parts.join(" · ") };
+  return { score: Math.round(playedMs / 1000 * 60) * 1000 + (proven ?? 0), label: parts.join(" · ") };
 }

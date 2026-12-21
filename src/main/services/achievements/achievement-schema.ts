@@ -118,7 +118,7 @@ interface SteamApiAchievement {
   player_percent_unlocked?: string;
 }
 
-async function fetchSteamSchema(appId: string, language: string): Promise<SteamAchievement[] | null> {
+export async function fetchSteamSchema(appId: string, language: string): Promise<SteamAchievement[] | null> {
   const load = async (lang: string) => {
     const response = await timeoutFetch(
       `https://api.steampowered.com/IPlayerService/GetGameAchievements/v1/?appid=${appId}&language=${lang}`
@@ -246,12 +246,13 @@ export async function getAchievementSchema(objectId: string, shop: GameShop, for
 async function loadSchema(key: string, objectId: string, shop: GameShop, force: boolean): Promise<SteamAchievement[]> {
   const stored = (await gameAchievementsSublevel.get(key).catch(() => null)) as StoredSchema | null;
   const language = await steamLanguage();
-  const valid = stored?.schemaVersion === SCHEMA_VERSION && stored.language === language && stored.achievements?.length;
-  if (valid && !force && Date.now() - (stored.updatedAt ?? 0) < SCHEMA_TTL) return stored.achievements;
-  if (!force && Date.now() - (failedAt.get(key) ?? 0) < FAILURE_RETRY) return stored?.achievements ?? [];
-
   const game = (await gamesSublevel.get(key).catch(() => null)) as Game | null;
   const appId = game ? resolveSteamAppId(game) : shop === "steam" ? objectId : null;
+  // Esquema de outro AppID (jogo identificado de novo, ou identificado depois): não vale.
+  const sameApp = !appId || !stored?.schemaAppId || stored.schemaAppId === appId;
+  const valid = stored?.schemaVersion === SCHEMA_VERSION && stored.language === language && stored.achievements?.length && sameApp;
+  if (valid && !force && Date.now() - (stored.updatedAt ?? 0) < SCHEMA_TTL) return stored.achievements;
+  if (!force && Date.now() - (failedAt.get(key) ?? 0) < FAILURE_RETRY) return sameApp ? stored?.achievements ?? [] : [];
   let schema: SteamAchievement[] | null = null;
   let source: SchemaSource = "none";
   if (appId) {

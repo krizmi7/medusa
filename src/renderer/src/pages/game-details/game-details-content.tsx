@@ -80,11 +80,17 @@ export function GameDetailsContent() {
     }
 
     if (game?.shop === "custom") {
+      // Medusa: jogo que não foi achado na Steam — diz o porquê, em vez de deixar a página vazia.
+      const identify = (game as { libreIdentify?: { status: string; reason: string } }).libreIdentify;
+      if (identify && identify.status !== "ok" && identify.reason) {
+        const text = identify.reason.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] ?? c);
+        return `<p class="game-details__identify-note">${text}</p>`;
+      }
       return "";
     }
 
     return t("no_shop_details");
-  }, [shopDetails, t, game?.shop]);
+  }, [shopDetails, t, game]);
 
   const [backdropOpacity, setBackdropOpacity] = useState(1);
 

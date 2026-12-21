@@ -6,6 +6,8 @@ import { backupsPath } from "@main/constants";
 import { normalizePath, parseRegFile } from "@main/helpers";
 import { WindowManager } from "./window-manager";
 import { Ludusavi } from "./ludusavi";
+import { logger } from "./logger";
+import { writeBackupPlaytime } from "./libre-account";
 import { formatDate } from "@shared";
 import i18next, { t } from "i18next";
 import { SystemPath } from "./system-path";
@@ -82,6 +84,8 @@ export class CloudSync {
     const stage=await fs.promises.mkdtemp(path.join(backupsPath,".backup-"));
     const result=await Ludusavi.backupGame(shop,objectId,stage,effectiveWinePrefixPath);
     if(!Object.keys(result.games).length) { await fs.promises.rm(stage,{recursive:true}); return; }
+    // Medusa: as horas jogadas vão junto do save (voltam ao restaurar este backup).
+    await writeBackupPlaytime(shop,objectId,stage).catch((e)=>logger.warn("Backup: tempo de jogo",e));
     const previous=backupPath+".previous-"+path.basename(stage);
     const hadPrevious=fs.existsSync(backupPath);
     if(hadPrevious) await fs.promises.rename(backupPath,previous);

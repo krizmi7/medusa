@@ -8,15 +8,15 @@
 > [!WARNING]
 > **Projeto em fase de testes.** Podem aparecer erros. Se encontrar um, [abra uma issue](https://github.com/krizmi7/medusa/issues).
 
-**[Baixar a versão mais recente](https://github.com/krizmi7/medusa/releases)** · [Diferenças para o Hydra](#principais-diferenças-para-o-hydra) · [Como funciona](#como-funciona) · [Privacidade](https://krizmi7.github.io/medusa/privacidade.html)
+**[Baixar a versão mais recente](https://github.com/krizmi7/medusa/releases/latest)** · [Diferenças para o Hydra](#principais-diferenças-para-o-hydra) · [Como funciona](#como-funciona) · [Guia de uso](docs/GUIA.md) · [Privacidade](https://krizmi7.github.io/medusa/privacidade.html)
 
 ## O que ela faz
 
-- **Biblioteca:** reúne os jogos com capas, coleções, favoritos e tempo de jogo. Aceita qualquer jogo pelo `.exe`.
+- **Biblioteca:** reúne os jogos com capas, coleções, favoritos e tempo de jogo. Aceita qualquer jogo pelo `.exe` e descobre sozinha qual jogo é (pelo nome, pelo `.exe` e pelos arquivos da pasta).
 - **Catálogo:** mostra os jogos das fontes `.json` que você adicionar, com dados públicos da Steam.
 - **Downloads:** baixa por torrent, por link direto e por serviços debrid (Real-Debrid, AllDebrid, Premiumize e TorBox).
-- **Saves:** guarda os saves e sincroniza com o **seu** Google Drive, com histórico de versões.
-- **Conquistas:** acompanha as conquistas e mostra de onde veio cada uma.
+- **Saves:** acha onde cada jogo salva, guarda os saves e sincroniza com o **seu** Google Drive, com histórico de versões.
+- **Conquistas:** acompanha as conquistas, inclusive em jogos sem Steam (provadas pelo save), e mostra de onde veio cada uma.
 - **Perfil:** tem XP e nível calculados no PC, pela raridade das conquistas.
 - **Versões:** mantém várias versões do mesmo jogo em uma entrada só, cada uma com os seus saves.
 - **Compatibilidade:** reconhece alguns erros conhecidos e aplica correções só aos jogos que ela abre.
@@ -45,7 +45,7 @@ A Medusa não usa código do Hydra 5 ("Hydra Neo"), porque a licença dele não 
 
 ## Baixar e usar
 
-1. Baixe o `Medusa-<versão>-portatil.zip` em [Releases](https://github.com/krizmi7/medusa/releases).
+1. Baixe o `Medusa-<versão>-portatil.zip` em [Releases](https://github.com/krizmi7/medusa/releases/latest).
 2. Extraia em uma pasta comum. Evite `Arquivos de Programas`.
 3. Abra o `Medusa.exe`. Não precisa instalar.
 
@@ -54,7 +54,7 @@ Tudo fica na pasta `dados`, dentro da pasta da Medusa. Para atualizar, feche a M
 **O Windows ou o antivírus avisou?** A Medusa ainda não tem assinatura digital, então o SmartScreen mostra "aplicativo não reconhecido". Baixe só desta página e compare o SHA-256 do arquivo com o que está na versão lançada:
 
 ```powershell
-Get-FileHash .\Medusa-1.1-portatil.zip
+Get-FileHash .\Medusa-1.2-portatil.zip
 ```
 
 ## Como funciona
@@ -86,20 +86,26 @@ O torrent roda em um processo separado, com a biblioteca libtorrent. Links diret
 
 ### Saves e Google Drive
 
-1. O [Ludusavi](https://github.com/mtkennerly/ludusavi) sabe onde cada jogo guarda os saves. Se ele não conhecer o jogo, você escolhe a pasta.
-2. Antes de abrir o jogo, a Medusa confere se existe um save mais novo no Drive. Ao fechar, ela envia o que mudou.
+1. A Medusa acha onde cada jogo salva, nesta ordem: a pasta que você escolheu, o manifesto do [Ludusavi](https://github.com/mtkennerly/ludusavi) (cerca de 19 mil jogos, atualizado sozinho toda semana), a regra do motor do jogo, o que ela viu o jogo gravar na última partida, a pasta do emulador e uma busca pelo nome do jogo.
+2. Antes de abrir o jogo, ela confere se existe um save mais novo no Drive. Ao fechar, envia o que mudou.
 3. Se o PC e o Drive tiverem saves diferentes, uma janela mostra as versões com data e tamanho, e você escolhe.
 4. Antes de trocar um save do PC, ela guarda uma cópia para recuperação.
+
+As horas jogadas também vão para o Drive, separadas por PC, e voltam junto quando você restaura um save em outro PC. Nada é contado duas vezes.
 
 A conexão usa o [Rclone](https://github.com/rclone/rclone) e uma chave do Google **criada por você**. O **Assistente do Google Drive**, que vem junto, mostra cada passo. A permissão é a `drive.file`: a Medusa só enxerga os arquivos que ela mesma criou no Drive. Sem internet, os saves ficam no PC e são enviados depois.
 
 ### Conquistas, XP e nível
 
-Nenhuma conquista é marcada por suposição. Cada uma mostra de onde veio:
+A lista oficial de conquistas da Steam do jogo é o gabarito, e nenhuma conquista é marcada por suposição. Cada uma mostra de onde veio a prova:
 
 - **Steam:** lida da cópia que a Steam guarda no seu PC.
 - **Goldberg/Emulador:** lida dos arquivos do emulador que já está no jogo.
-- **Local da Medusa:** comprovada pelo save, em jogos compatíveis.
+- **Local da Medusa:** comprovada pelo save, com regras gerais, que valem para qualquer jogo do tipo:
+  - **RPG Maker** (XP, VX, VX Ace, MV e MZ): "derrotar X" vira a vitória na batalha contra X e "obter X" vira ter o item X no inventário;
+  - **jogos que guardam o próprio registro de conquistas**: Ren'Py, Unity (registro do Windows) e saves em JSON, INI ou XML.
+
+Quando o save não consegue provar uma conquista, como finais e missões, a página do jogo mostra o motivo. Detalhes no [guia de uso](docs/GUIA.md#conquistas).
 
 Se o jogo já usa o Goldberg ou o GSE, a Medusa pode completar a lista de conquistas na configuração dele. Ela guarda uma cópia antes e não instala nem troca nenhuma DLL.
 
@@ -128,7 +134,7 @@ Leia a [Política de Privacidade](https://krizmi7.github.io/medusa/privacidade.h
 
 - Teste e conte o que quebrou em uma [issue](https://github.com/krizmi7/medusa/issues).
 - A Medusa ainda procura uma identidade visual definitiva. Se você é designer ou ilustrador, mande a sua ideia em uma issue.
-- Quer mexer no código? Veja [COMPILAR.md](COMPILAR.md).
+- Quer mexer no código? Veja [COMPILAR.md](COMPILAR.md) e o [guia de estilo da interface](docs/STYLE_GUIDE.md).
 
 ## Uso de inteligência artificial
 

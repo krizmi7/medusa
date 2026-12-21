@@ -136,6 +136,22 @@ try {
     assert.equal(locator.detectSaveLocation({ title: "Mystery", executablePath: path.join(game, "Mystery.exe") }, roots), null);
   });
 
+  test("busca pelo nome: continuação (\"SilentHill2\") não é o jogo \"Silent Hill Downpour\" e relatório de erro não é save", () => {
+    put(path.join(roots.local, "SilentHill2", "Saved", "Config", "CrashReportClient", "UECC-Windows-1", "CrashReportClient.ini"), "x");
+    const downpour = path.join(tmp, "Jogos", "Silent Hill Downpour");
+    put(path.join(downpour, "downpour.exe"));
+    assert.equal(locator.detectSaveLocation({ title: "downpour", executablePath: path.join(downpour, "downpour.exe") }, roots), null);
+    const classic = path.join(tmp, "Jogos", "Silent Hill 2 - Enhanced Edition (PT-BR) + Dublagem - [PC]-By Fulano");
+    put(path.join(classic, "sh2pc.exe"));
+    assert.equal(locator.detectSaveLocation({ title: "sh2pc", executablePath: path.join(classic, "sh2pc.exe") }, roots), null);
+    // O próprio Silent Hill 2 (remake) continua achando a pasta dele quando há save de verdade.
+    put(path.join(roots.local, "SilentHill2", "Saved", "SaveGames", "Slot0.sav"), "x");
+    const remake = path.join(tmp, "Jogos", "SILENT HILL 2", "SHProto", "Binaries", "Win64");
+    put(path.join(remake, "SHProto-Win64-Shipping.exe"));
+    const found = locator.detectSaveLocation({ title: "SILENT HILL 2", executablePath: path.join(remake, "SHProto-Win64-Shipping.exe") }, roots);
+    assert.ok(found && found.files.some((file) => file.path.endsWith("Slot0.sav")) && !found.files.some((file) => /CrashReport/.test(file.path)));
+  });
+
   test("aprendizado pela sessão: acha a pasta gravada durante a partida e ignora a Medusa e logs", () => {
     const game = path.join(tmp, "Jogos", "Odd Name");
     put(path.join(game, "OddName.exe"));

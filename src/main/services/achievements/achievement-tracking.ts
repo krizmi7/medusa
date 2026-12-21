@@ -5,11 +5,11 @@
 import fs from "node:fs";
 import type { AchievementOrigin, Game, UserPreferences } from "@types";
 import { Cracker } from "@shared";
-import { db, levelKeys } from "@main/level";
+import { db, gamesSublevel, levelKeys } from "@main/level";
 import { achievementsLogger } from "../logger";
 import { inspectInstall, type InstallInfo } from "./game-identity";
 import { detectableKeys, findSaveProvider, readSaveFiles, saveSignature } from "./save-progress";
-import { getLocalConfigAny, localSetupCandidate } from "./local-achievements";
+import { ensureAutoConfig, ensureRecordConfig, getLocalConfig, markRecordChecked, recordCheckedAt, getLocalConfigAny, localSetupCandidate } from "./local-achievements";
 import { mergeAchievements } from "./merge-achievements";
 import { getAchievementSchema } from "./achievement-schema";
 import type { EmulatorSetupResult } from "./emulator-setup";
@@ -32,6 +32,43 @@ export function forgetSaveProgress(game: Pick<Game, "shop" | "objectId">) {
  * Barato quando nada mudou (só compara data/tamanho dos saves). Retorna quantas são novas.
  * `publish`: notifica na tela — usado durante a sessão; a primeira leitura fica silenciosa.
  */
+/**
+ * Medusa: qualquer RPG Maker passa a ter conquistas pelo save sozinho (sem botão), quando os dados do
+ * jogo permitem prova. Roda ao abrir a Medusa, ao identificar o jogo e ao fechá-lo; quase de graça
+ * quando nada mudou. Na primeira ativação lê os saves sem notificar (é progresso antigo).
+ */
+export type LocateSaves = (game: Game) => Promise<{ files: string[]; folders: string[] }>;
+export async function enableAutoSaveAchievements(game: Game, locate?: LocateSaves, opts: { quick?: boolean } = {}): Promise<boolean> {
+  if (game.isDeleted || !game.executablePath) return false;
+  const before = getLocalConfig(game);
+  let config = await ensureAutoConfig(game).catch((error) => {
+    achievementsLogger.warn("Conquistas pelo save (RPG Maker)", game.title, error);
+    return null;
+  });
+  // Qualquer outro jogo: o registro de conquistas que o próprio jogo grava (se gravar).
+  // Ao abrir a Medusa (quick) só procura de novo quem foi jogado desde a última busca ou a cada 7 dias.
+  const played = game.lastTimePlayed ? new Date(game.lastTimePlayed).getTime() : 0;
+  const checked = recordCheckedAt(game);
+  const due = !opts.quick || played > checked || Date.now() - checked > 7 * 24 * 3600 * 1000 || getLocalConfig(game)?.provider === "game-record";
+  if (!config && locate && due) {
+    markRecordChecked(game);
+    const schema = await getAchievementSchema(game.objectId, game.shop).catch(() => []);
+    if (schema.length) {
+      const located = await locate(game).catch(() => ({ files: [], folders: [] }));
+      config = await ensureRecordConfig(game, located, schema.map((item) => item.name)).catch((error) => {
+        achievementsLogger.warn("Conquistas gravadas pelo próprio jogo", game.title, error);
+        return null;
+      });
+    }
+  }
+  if (!config || JSON.stringify(config) === JSON.stringify(before)) return false;
+  await syncSaveProgress(game, false).catch((error) => achievementsLogger.warn("Conquistas pelo save (RPG Maker): ler saves", game.title, error));
+  return true;
+}
+export async function enableAllAutoSaveAchievements(locate?: LocateSaves) {
+  for (const game of (await gamesSublevel.values().all()) as Game[]) await enableAutoSaveAchievements(game, locate, { quick: true });
+}
+
 export async function syncSaveProgress(game: Game, publish: boolean): Promise<number> {
   if (game.isDeleted) return 0;
   const provider = findSaveProvider(game, inspectInstall(game));
@@ -177,7 +214,7 @@ export async function diagnoseTracking(game: Game, setup?: EmulatorSetupResult):
   if (candidate || stored) {
     report.localSetup = {
       available: !!candidate,
-      label: candidate?.label ?? stored?.provider ?? "",
+      label: stored?.provider === "rpgmaker" ? "RPG Maker (ligado pela lista da Steam)" : candidate?.label ?? stored?.provider ?? "",
       stale: !!stored?.stale,
       configured: !!stored && !stored.stale,
     };

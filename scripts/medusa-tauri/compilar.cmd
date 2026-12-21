@@ -1,7 +1,7 @@
 @echo off
 rem Etapas da compilacao Tauri. Chamado por Compilar-Tauri.cmd (HL_T e HL_LOGS definidos).
 setlocal
-call "%~dp0..\hydralivre\env.cmd"
+call "%~dp0..\ambiente\env.cmd"
 for %%I in ("%~dp0..\..") do set "R=%%~fI"
 cd /d "%R%"
 set "L=%HL_LOGS%"

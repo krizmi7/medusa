@@ -13,8 +13,12 @@ import { trackSaveWork } from "./save-work";
 import { NativeAddon } from "./native-addon";
 import { currentlyOnline, isOnline, onConnectivityChange, reportNetworkFailure } from "./connectivity";
 import { isLiteMode } from "./lite-mode";
-import { steamLanguage } from "./achievements/achievement-schema";
-import { syncAccount, syncAccountQuietly } from "./libre-account";
+import { getAchievementSchema, steamLanguage } from "./achievements/achievement-schema";
+import { identify, identifySignature, needsIdentify } from "./game-identification";
+import { inspectInstall } from "./achievements/game-identity";
+import { AchievementWatcherManager } from "./achievements/achievement-watcher-manager";
+import { enableAutoSaveAchievements } from "./achievements/achievement-tracking";
+import { recordSavePlaytime, syncAccount, syncAccountQuietly } from "./libre-account";
 import { DRIVE_FOLDER_NAME, DRIVE_ROOT, DRIVE_SAVES, LEGACY_DRIVE_FOLDER_NAME } from "./drive-folder";
 
 const resources = app.isPackaged ? process.resourcesPath : path.resolve(__dirname, "../..");
@@ -343,7 +347,7 @@ app.on("will-quit", () => rcloneRc.stop());
 // O cache de imagens grava agrupado (15–60 s); ao sair, grava o que faltava.
 app.on("will-quit", () => { artStore.flushSync?.(); coverResolver.flushSync?.(); });
 /**
- * A pasta do Medusa no Drive era "HydraLivre" e passou a ser "Medusa Launcher". Na primeira operação
+ * A pasta do Medusa no Drive é "Medusa Launcher" (versões de teste usavam outro nome). Na primeira operação
  * com o Drive de cada sessão: se só a antiga existe, ela é renomeada (no próprio Drive, instantâneo);
  * se as duas existem (ex.: outro PC ainda com o Medusa antigo), o conteúdo da antiga é juntado à
  * nova sem sobrescrever nada. Se falhar, a operação com o Drive falha também (e tenta de novo na
@@ -639,6 +643,11 @@ async function syncGameSave(game: Pick<Game, "shop" | "objectId" | "title" | "ex
     throw error;
   }
   logger.info("Cloud Save", game.title, title, phase, status);
+  // Save trazido do Drive: as horas gravadas nele acompanham o progresso (piso; nunca soma).
+  if (status.startsWith("restaurado") || status === "mesclado") {
+    void recordSavePlaytime(game, location.files.map((file) => file.path))
+      .catch((error) => logger.warn("Tempo de jogo: horas do save restaurado", game.title, error));
+  }
   if (status !== "adiado" && status !== "conflito") await clearPendingSave(game);
   const messages: Record<string, string> = {
     enviado: "Save de “" + game.title + "” enviado para o Google Drive.",
@@ -714,6 +723,13 @@ export async function saveInfo(game: SaveGame) {
     files, totalBytes: files.reduce((sum, file) => sum + file.bytes, 0),
     storage, lastSyncId, recoveries, error,
   };
+}
+
+/** Onde estão os saves deste jogo (para achar o registro de conquistas que o próprio jogo grava). */
+export async function locateSaves(game: SaveGame) {
+  const info = await saveInfo(game);
+  const files = info.files.map((file) => file.path);
+  return { files, folders: [...new Set([...info.folders, ...files.map((file) => path.dirname(file))])] };
 }
 
 /** Painel "Saves": "Procurar de novo" (esquece o que foi deduzido) e "Usar detecção automática". */
@@ -800,113 +816,134 @@ export async function testDrive() {
     return { ok: false, message: lines.join(" · ") };
   }
 }
-/** Jogos personalizados (adicionados pelo .exe) recebem banner/capa da loja Steam, como os do catalogo. */
 /** Capa vertical (600x900) da Steam; null quando o jogo só tem a imagem larga (o "library" cai nela). */
 const portraitOf = (art: { library?: string | null; cover?: string | null }) =>
   art.library && art.library !== art.cover ? art.library : null;
-/** AppID da Steam de um jogo adicionado pelo .exe: arquivos do jogo (steam_appid.txt etc.) e depois o nome. */
-async function customSteamAppId(game: Game): Promise<string | null> {
+
+/** Identifica um jogo adicionado pelo .exe (arquivos da pasta e depois nomes na loja). Ver game-identification.ts. */
+async function identifyCustom(game: Game) {
+  let files: { id: string; source: string }[] = [];
   try {
-    const { inspectInstall } = await import("./achievements/game-identity");
-    const fromFiles = inspectInstall(game).appIds.find((id) => /^\d+$/.test(id));
-    if (fromFiles) return fromFiles;
+    const info = inspectInstall({ ...game, libreSteamAppId: undefined } as Game);
+    files = info.appIds.map((id) => ({ id, source: info.appIdSources[id] ?? "arquivos do jogo" }));
   } catch { /* sem executável */ }
-  try {
-    const appid = (await artStore.resolveTitles([game.title]))[game.title];
-    return appid && /^\d+$/.test(String(appid)) ? String(appid) : null;
-  } catch { return null; }
+  return identify(game, files, (term, strict) => artStore.searchTitleAll(term, { strict }), steamReleaseDate);
 }
-export async function enrichCustomGames() {
-  if (isLiteMode()) return;
-  try {
-    const { gamesSublevel, gamesShopAssetsSublevel } = await import("@main/level");
-    let changed = false;
-    for (const [key, game] of await gamesSublevel.iterator().all()) {
-      const g = game as Game & { libreArtChecked?: boolean; libreSteamAppId?: string; libreAppIdTriedAt?: number };
-      if (g.shop !== "custom" || g.isDeleted) continue;
-      // Já ligado a um jogo da Steam (versões antigas não guardavam o logo): completa só o logo,
-      // para a página mostrar o logo do jogo como a do catálogo. Metadados vêm do cache local.
-      // Jogo que já tem arte larga (escolhida, ou de uma versão antiga): falta só completar capa/logo.
-      const ownHero = !!g.libraryHeroImageUrl && !g.libraryHeroImageUrl.startsWith("data:");
-      if (g.libreArtChecked || g.customHeroImageUrl || ownHero) {
-        if (!g.libreSteamAppId) {
-          // Jogo com arte própria mas sem AppID (ex.: Cuphead adicionado pelo .exe): sem isso nunca
-          // recebia a capa vertical. Tenta o AppID dos arquivos do jogo e depois pelo nome (1x/semana).
-          if (g.libreAppIdTriedAt && Date.now() - g.libreAppIdTriedAt < 7 * 24 * 3600 * 1000) continue;
-          const appid = await customSteamAppId(g);
-          await gamesSublevel.put(key, { ...g, ...(appid ? { libreSteamAppId: appid } : {}), libreAppIdTriedAt: Date.now() } as Game);
-          if (!appid) continue;
-          g.libreSteamAppId = appid;
-          logger.info("Capas: AppID da Steam achado para jogo personalizado", g.title, "->", appid);
-        }
-        const assets = await gamesShopAssetsSublevel.get(key).catch(() => null);
-        // Sem registro de capas (jogos adicionados antes, como o Cuphead): a biblioteca caía no ícone
-        // 32x32 da comunidade, esticado e borrado. Cria o registro com as capas do jogo da Steam.
-        if (!assets || !assets.coverImageUrl) {
-          const art = (await artStore.resolve([g.libreSteamAppId]).catch(() => ({})))[g.libreSteamAppId];
-          if (!art) continue;
-          const portrait = portraitOf(art);
-          // Sem capa vertical na Steam: guarda só a larga (o card mostra inteira, sem esticar).
-          if (!portrait && assets?.libraryImageUrl) continue;
-          await gamesShopAssetsSublevel.put(key, {
-            objectId: g.objectId, shop: g.shop, title: g.title, logoPosition: null, downloadSources: [],
-            ...(assets ?? {}),
-            coverImageUrl: portrait, libraryImageUrl: assets?.libraryImageUrl || art.cover,
-            libraryHeroImageUrl: assets?.libraryHeroImageUrl || art.hero, logoImageUrl: assets?.logoImageUrl || art.logo || "",
-            iconUrl: assets?.iconUrl || art.icon || null, updatedAt: Date.now(),
-          } as ShopAssets & { updatedAt: number });
-          logger.info("Capas: registro criado para jogo personalizado", g.title, "->", g.libreSteamAppId);
-          changed = true;
-          continue;
-        }
-        if (assets.logoImageUrl) continue;
-        const art = (await artStore.resolve([g.libreSteamAppId]).catch(() => ({})))[g.libreSteamAppId];
-        if (!art?.logo) continue;
-        await gamesShopAssetsSublevel.put(key, { ...assets, logoImageUrl: art.logo, updatedAt: Date.now() });
-        changed = true;
-        continue;
-      }
-      const hero = g.libraryHeroImageUrl ?? "";
-      if (hero && !hero.startsWith("data:")) continue;
-      const appid = (await artStore.resolveTitles([g.title]))[g.title];
-      if (!appid) continue;
-      const art = (await artStore.resolve([appid]))[appid];
-      if (!art) continue;
-      await gamesSublevel.put(key, { ...g, libraryHeroImageUrl: art.hero, iconUrl: g.iconUrl || art.icon, libreArtChecked: true, libreSteamAppId: appid } as Game);
-      const assets = await gamesShopAssetsSublevel.get(key).catch(() => null);
-      await gamesShopAssetsSublevel.put(key, {
-        objectId: g.objectId, shop: g.shop, title: g.title, logoPosition: null, downloadSources: [], iconUrl: art.icon ?? null,
-        ...(assets ?? {}),
-        libraryHeroImageUrl: art.hero, libraryImageUrl: art.cover, coverImageUrl: portraitOf(art),
-        logoImageUrl: assets?.logoImageUrl || art.logo || "", updatedAt: Date.now(),
-      } as ShopAssets & { updatedAt: number });
-      logger.info("Capas: jogo personalizado", g.title, "->", appid);
-      changed = true;
-    }
-    if (changed) {
-      const { WindowManager } = await import("./window-manager");
-      WindowManager.sendToAppWindows("on-library-batch-complete");
-    }
-  } catch (e) { logger.error("Capas de jogos personalizados", e); }
+
+/** Data de lançamento na Steam (ms), para conferir com a data do .exe. Guardada por 30 dias. */
+const releaseCache = new Map<string, number | null>();
+async function steamReleaseDate(appid: string): Promise<number | null> {
+  if (releaseCache.has(appid)) return releaseCache.get(appid)!;
+  const response = await net.fetch(`https://store.steampowered.com/api/appdetails?appids=${appid}&filters=release_date&cc=us&l=english`,
+    { signal: AbortSignal.timeout(15000) });
+  if (!response.ok) return null;
+  const body = (await response.json()) as Record<string, { data?: { release_date?: { coming_soon?: boolean; date?: string } } }>;
+  const info = body?.[appid]?.data?.release_date;
+  const time = info && !info.coming_soon && info.date ? Date.parse(info.date) : NaN;
+  const value = Number.isFinite(time) ? time : null;
+  releaseCache.set(appid, value);
+  return value;
 }
+
+let enriching: Promise<void> | null = null;
+let enrichAgain = false;
 /**
- * Jogo personalizado (adicionado pelo executável): o app da Steam com o mesmo nome, para a página do
- * jogo mostrar descrição, capturas, idiomas e requisitos (e não só a capa). Fica guardado no jogo
- * (libreSteamAppId, o mesmo campo que a busca de capas usa); sem correspondência, devolve null.
+ * Jogos adicionados pelo .exe: descobre qual é o jogo na Steam (qualquer jogo, por pistas da instalação)
+ * e completa capa, fundo, logo e conquistas. Sem achar, guarda o motivo para a página do jogo.
+ */
+export function enrichCustomGames(): Promise<void> {
+  if (enriching) {
+    enrichAgain = true;
+    return enriching;
+  }
+  enriching = runEnrich()
+    .catch((e) => logger.error("Capas de jogos personalizados", e))
+    .finally(() => {
+      enriching = null;
+      if (enrichAgain) {
+        enrichAgain = false;
+        void enrichCustomGames();
+      }
+    });
+  return enriching;
+}
+
+async function runEnrich() {
+  if (isLiteMode()) return;
+  const { gamesSublevel, gamesShopAssetsSublevel } = await import("@main/level");
+  let changed = false;
+  const identified: Game[] = [];
+  for (const [key, stored] of await gamesSublevel.iterator().all()) {
+    let g = stored as Game & { libreArtChecked?: boolean };
+    if (g.shop !== "custom" || g.isDeleted) continue;
+    let newId = false;
+    if (needsIdentify(g)) {
+      const result = await identifyCustom(g);
+      const current = (await gamesSublevel.get(key).catch(() => null)) as typeof g | null;
+      if (!current || current.isDeleted) continue;
+      g = current;
+      const state = { status: result.status, source: result.source, term: result.term, reason: result.reason, at: Date.now(), sig: identifySignature(g) };
+      newId = !!result.appid && result.appid !== g.libreSteamAppId;
+      // Sem resposta da loja não apaga um AppID que já existia.
+      g = { ...g, libreIdentify: state, ...(newId ? { libreSteamAppId: result.appid! } : {}) };
+      await gamesSublevel.put(key, g);
+      changed = true;
+      if (newId) {
+        identified.push(g);
+        logger.info("Identificação: jogo da Steam achado", g.title, "->", result.appid, "por", result.source, result.term ?? "");
+      } else if (result.status === "none") {
+        logger.info("Identificação: não achado", g.title, JSON.stringify(result.tried));
+      }
+    }
+    const appid = g.libreSteamAppId;
+    if (!appid) continue;
+    const assets = await gamesShopAssetsSublevel.get(key).catch(() => null);
+    if (!newId && assets?.coverImageUrl && assets.libraryHeroImageUrl && assets.logoImageUrl) continue;
+    const art = (await artStore.resolve([appid]).catch(() => ({})))[appid];
+    if (!art) continue;
+    // Jogo novo identificado: as imagens passam a ser as dele; senão, só completa o que falta.
+    const pick = (own: string | null | undefined, steam: string | null | undefined) => (newId ? steam || own : own || steam);
+    await gamesShopAssetsSublevel.put(key, {
+      objectId: g.objectId, shop: g.shop, title: g.title, logoPosition: null, downloadSources: [],
+      ...(assets ?? {}),
+      coverImageUrl: pick(assets?.coverImageUrl, portraitOf(art)) ?? null,
+      libraryImageUrl: pick(assets?.libraryImageUrl, art.cover) ?? "",
+      libraryHeroImageUrl: pick(assets?.libraryHeroImageUrl, art.hero) ?? "",
+      logoImageUrl: pick(assets?.logoImageUrl, art.logo) ?? "",
+      iconUrl: assets?.iconUrl || art.icon || null,
+      updatedAt: Date.now(),
+    } as ShopAssets & { updatedAt: number });
+    // Fundo da página: o do jogo, a menos que a pessoa tenha escolhido um.
+    const ownHero = !!g.libraryHeroImageUrl && !g.libraryHeroImageUrl.startsWith("data:") && !g.libreArtChecked;
+    if (!ownHero && art.hero && g.libraryHeroImageUrl !== art.hero) {
+      await gamesSublevel.put(key, { ...g, libraryHeroImageUrl: art.hero, iconUrl: g.iconUrl || art.icon, libreArtChecked: true } as Game);
+    }
+    changed = true;
+  }
+  // Conquistas: o esquema da Steam do jogo recém-identificado (força, mesmo com falha recente).
+  for (const game of identified) {
+    await getAchievementSchema(game.objectId, game.shop, true).catch((error) => logger.warn("Conquistas do jogo identificado", game.title, error));
+    void AchievementWatcherManager.firstSyncWithRemoteIfNeeded(game.shop, game.objectId);
+    const fresh = (await gamesSublevel.get(levelKeys.game(game.shop, game.objectId)).catch(() => null)) as Game | null;
+    if (fresh) await enableAutoSaveAchievements(fresh, locateSaves);
+  }
+  if (changed) {
+    const { WindowManager } = await import("./window-manager");
+    WindowManager.sendToAppWindows("on-library-batch-complete");
+  }
+}
+
+/**
+ * Jogo personalizado (adicionado pelo executável): o app da Steam dele, para a página do jogo mostrar
+ * descrição, capturas, vídeos, idiomas e requisitos. Sem AppID ainda, identifica agora (e guarda).
  */
 export async function customGameSteamAppId(game: Game): Promise<string | null> {
-  const g = game as Game & { libreSteamAppId?: string };
-  if (g.libreSteamAppId) return g.libreSteamAppId;
-  if (isLiteMode() || !g.title) return null;
-  const found: Record<string, string> = await artStore.resolveTitles([g.title]).catch(() => ({}));
-  const appid = found[g.title] ?? null;
-  if (appid) {
-    const { gamesSublevel } = await import("@main/level");
-    const key = levelKeys.game(g.shop, g.objectId);
-    const current = await gamesSublevel.get(key).catch(() => null);
-    if (current && !current.isDeleted) await gamesSublevel.put(key, { ...current, libreSteamAppId: appid } as Game);
-  }
-  return appid;
+  if (game.libreSteamAppId) return game.libreSteamAppId;
+  if (isLiteMode() || !game.title) return null;
+  await enrichCustomGames();
+  const { gamesSublevel } = await import("@main/level");
+  const current = await gamesSublevel.get(levelKeys.game(game.shop, game.objectId)).catch(() => null);
+  return current?.libreSteamAppId ?? null;
 }
 export function notifySaveError(e:unknown) {
   logger.error("Cloud Save",e);

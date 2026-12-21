@@ -41,7 +41,7 @@ try {
 
   # MinGW-w64 (msvcrt, igual ao alvo x86_64-pc-windows-gnu do Rust): fornece dlltool/as/gcc
   if(!(Test-Path "$T\mingw64\bin\dlltool.exe")){
-    $rels = Invoke-RestMethod 'https://api.github.com/repos/brechtsanders/winlibs_mingw/releases?per_page=40' -Headers @{ 'User-Agent' = 'HydraLivre' }
+    $rels = Invoke-RestMethod 'https://api.github.com/repos/brechtsanders/winlibs_mingw/releases?per_page=40' -Headers @{ 'User-Agent' = 'Medusa' }
     $asset = $rels | Where-Object { -not $_.prerelease } | ForEach-Object { $_.assets } | Where-Object { $_.name -match '^winlibs-x86_64-posix-seh-gcc-[\d.]+-mingw-w64msvcrt-[\d.]+-r\d+\.zip$' } | Select-Object -First 1
     if(!$asset){ throw 'Pacote WinLibs (msvcrt) nao encontrado nos releases recentes' }
     Fetch $asset.browser_download_url "$T\mingw.zip"

@@ -1,4 +1,5 @@
 import path from "node:path";
+import fs from "node:fs";
 import { app, BrowserWindow, dialog } from "electron";
 import * as tar from "tar";
 import i18next from "i18next";
@@ -7,7 +8,8 @@ import { registerEvent } from "../register-event";
 import { WindowManager, logger } from "@main/services";
 import { SystemPath } from "@main/services/system-path";
 import { backupsPath, levelDatabasePath } from "@main/constants";
-import type { BackupSelection } from "@types";
+import { restoreBackupPlaytime } from "@main/services/libre-account";
+import type { BackupSelection, GameShop } from "@types";
 
 export interface RestoreBackupResult {
   canceled: boolean;
@@ -82,6 +84,16 @@ const restoreBackup = async (
   });
 
   logger.info("Restored backup archive", { archivePath, allowedPrefixes });
+
+  // Medusa: backups de saves trazem as horas jogadas (medusa-tempo.json): junta sem duplicar.
+  if (!selection.database) {
+    const folder = path.join(userData, backupsBase);
+    for (const name of fs.existsSync(folder) ? fs.readdirSync(folder) : []) {
+      const match = /^(steam|custom)-(.+)$/.exec(name);
+      if (!match || !allowedPrefixes.some((prefix) => prefix.startsWith(`${backupsBase}/${name}/`) || prefix === `${backupsBase}/`)) continue;
+      await restoreBackupPlaytime(match[1] as GameShop, match[2], path.join(folder, name)).catch(() => undefined);
+    }
+  }
 
   // Restoring the database changes the live data — relaunch to load it cleanly.
   if (selection.database) {

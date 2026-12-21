@@ -94,7 +94,7 @@ export default defineConfig(({ mode }) => {
     renderer: {
       build: {
         sourcemap: true,
-        // Hydra Livre: "lite" é a janela do Modo leve (sem React, poucos KB de JS).
+        // Medusa: "lite" é a janela do Modo leve (sem React, poucos KB de JS).
         rollupOptions: {
           input: {
             index: resolve("src/renderer/index.html"),

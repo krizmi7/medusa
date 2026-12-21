@@ -39,7 +39,8 @@ class Reader {
   private pos = 0;
   private symbols: string[] = [];
   private objects: unknown[] = [];
-  constructor(private readonly buf: Uint8Array) {}
+  /** raw = textos voltam como bytes (os scripts do RPG Maker são textos binários, compactados com zlib). */
+  constructor(private readonly buf: Uint8Array, private readonly raw = false) {}
 
   get offset() {
     return this.pos;
@@ -142,7 +143,7 @@ class Reader {
         return inner;
       }
       case 0x22: // " string
-        return this.keep(this.text(this.bytes(this.long())));
+        return this.keep(this.raw ? Uint8Array.from(this.bytes(this.long())) : this.text(this.bytes(this.long())));
       case 0x66: // f float
         return this.keep(Number.parseFloat(this.text(this.bytes(this.long()))) || 0);
       case 0x6c: {
@@ -246,6 +247,11 @@ export function readMarshalSequence(data: Uint8Array, max = 8): unknown[] {
 
 export function readMarshal(data: Uint8Array): unknown {
   return new Reader(data).start();
+}
+
+/** Como readMarshal, mas os textos voltam como bytes (Scripts.rvdata2: código compactado com zlib). */
+export function readMarshalRaw(data: Uint8Array): unknown {
+  return new Reader(data, true).start();
 }
 
 /** Atalho: valor de um Hash do Ruby cuja chave é um símbolo. */

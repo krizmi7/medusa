@@ -1,6 +1,6 @@
-# Hydra Style Guide
+# Medusa — guia de estilo da interface
 
-UI + code conventions for the Hydra renderer. Read before adding components or styles.
+UI + code conventions for the Medusa renderer (inherited from Hydra). Read before adding components or styles.
 
 ## Design tokens (SCSS)
 

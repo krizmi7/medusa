@@ -1,4 +1,4 @@
-// Recomendações da página inicial do Hydra Livre.
+// Recomendações da página inicial da Medusa.
 //
 // O Hydra original recebe as listas prontas do servidor central (mais baixados entre os usuários
 // dele). Aqui não há servidor: tudo é calculado no PC cruzando
@@ -16,7 +16,7 @@
 //   achievements  "Pra platinar": jogos com conquistas Steam cuja platina é alcançável — conquista
 //                 mais rara e mediana de desbloqueio altas, quantidade de conquistas razoável,
 //                 jogo bem avaliado, com imagens/descrição e esquema público de conquistas
-//                 (o mesmo que o sistema de conquistas local do Hydra Livre usa).
+//                 (o mesmo que o sistema de conquistas local da Medusa usa).
 //   featured      destaque do topo: os primeiros de "Para você" com imagem grande e descrição.
 
 const DAY = 24 * 3600 * 1000;

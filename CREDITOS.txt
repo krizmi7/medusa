@@ -1,4 +1,4 @@
-﻿Medusa 1.1 — código-fonte completo
+﻿Medusa — código-fonte completo
 
 A Medusa é derivada do Hydra Launcher (https://github.com/hydralauncher/hydra),
 Copyright (c) 2024 Los Broxas, licença MIT (texto completo em LICENSE).

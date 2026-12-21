@@ -150,6 +150,44 @@ export class Ludusavi {
   }
 
   /**
+   * Medusa: o manifesto (onde cada jogo salva, ~19 mil jogos, vindo da PCGamingWiki) é atualizado
+   * sozinho, no máximo uma vez por semana. Baixa só se mudou (ETag), confere antes de trocar e troca
+   * de uma vez (o arquivo antigo fica até o novo estar completo). Sem internet ou com erro: fica o atual.
+   */
+  static async updateManifest(): Promise<"atualizado" | "igual" | "cedo" | "falhou"> {
+    const target = path.join(this.configPath, "manifest.yaml");
+    const stamp = path.join(this.configPath, "manifest-medusa.json");
+    let state: { checkedAt?: number; etag?: string } = {};
+    try {
+      state = JSON.parse(fs.readFileSync(stamp, "utf8"));
+    } catch { /* primeira vez */ }
+    if (state.checkedAt && Date.now() - state.checkedAt < 7 * 24 * 3600 * 1000) return "cedo";
+    try {
+      const response = await fetch("https://raw.githubusercontent.com/mtkennerly/ludusavi-manifest/master/data/manifest.yaml", {
+        headers: state.etag && fs.existsSync(target) ? { "If-None-Match": state.etag } : {},
+        signal: AbortSignal.timeout(180_000),
+      });
+      if (response.status === 304) {
+        fs.writeFileSync(stamp, JSON.stringify({ ...state, checkedAt: Date.now() }));
+        return "igual";
+      }
+      if (!response.ok) return "falhou";
+      const text = await response.text();
+      // Um manifesto de verdade tem milhares de jogos; uma página de erro ou um corte não passa daqui.
+      const games = (text.match(/^\S[^\n]*:\s*$/gm) ?? []).length;
+      if (text.length < 5_000_000 || games < 10_000) return "falhou";
+      YAML.parse(text.slice(0, 200_000).split(/\n(?=\S)/).slice(0, -1).join("\n"));
+      const tmp = target + ".novo";
+      fs.writeFileSync(tmp, text);
+      fs.renameSync(tmp, target);
+      fs.writeFileSync(stamp, JSON.stringify({ checkedAt: Date.now(), etag: response.headers.get("etag") ?? undefined }));
+      return "atualizado";
+    } catch {
+      return "falhou";
+    }
+  }
+
+  /**
    * Medusa: jogo personalizado com vários caminhos/padrões (ex.: "E:/Jogo/Save*.rvdata2").
    * null remove a entrada.
    */

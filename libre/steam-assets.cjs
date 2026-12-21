@@ -9,27 +9,40 @@ const API = "https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input
 const SEARCH = "https://store.steampowered.com/api/storesearch/?cc=US&l=english&term=";
 const MISS_TTL = 7 * 24 * 3600 * 1000;
 const norm = (x) => String(x).normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-// Escolhe o resultado da busca da loja cujo nome bate com o titulo do repack.
-function pickApp(title, items) {
-  const q = norm(title);
+// Numeros romanos e arabicos valem o mesmo: "Black Souls 2" == "BLACK SOULS II" (ate 20).
+const ROMAN = ["", "i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x", "xi", "xii", "xiii", "xiv", "xv", "xvi", "xvii", "xviii", "xix", "xx"];
+const numeral = (w) => (/^\d+$/.test(w) ? String(Number(w)) : ROMAN.indexOf(w) > 0 ? String(ROMAN.indexOf(w)) : null);
+// "i" sozinho so conta como numero no fim do nome ("Rocky I"), nunca no meio de uma frase.
+const canon = (words) => words.map((w, i) => (w === "i" && i < words.length - 1 ? w : numeral(w) ?? w));
+const words = (x) => canon(norm(x).split(" ").filter(Boolean));
+// Escolhe os resultados da busca da loja cujo nome bate com o titulo, do mais certo ao menos certo:
+// nome igual (o ano entre parenteses na loja, "Resident Evil 4 (2005)", e opcional), igual sem espacos e,
+// fora do modo strict, parecido (2+ palavras iguais alem dos numeros, e os numeros iguais).
+function pickApps(title, items, { strict = false } = {}) {
+  const q = words(title).join(" ");
   const list = (items || []).filter((it) => it && it.id && it.name);
-  const exact = list.find((it) => norm(it.name) === q);
-  if (exact) return String(exact.id);
+  const out = [];
+  const add = (it) => { if (it && !out.includes(String(it.id))) out.push(String(it.id)); };
+  const noYear = (name) => words(String(name).replace(/\(\s*(?:19|20)\d\d\s*\)\s*$/, ""));
+  list.filter((it) => words(it.name).join(" ") === q).forEach(add);
+  list.filter((it) => noYear(it.name).join(" ") === q).forEach(add);
   // "AnotherCrabsTreasure" == "Another Crab's Treasure": compara sem espacos e pontuacao.
-  const compact = (x) => norm(x).replace(/ /g, "");
-  const tight = list.find((it) => compact(it.name) === compact(title));
-  if (tight) return String(tight.id);
+  list.filter((it) => words(it.name).join("") === q.replace(/ /g, "") || noYear(it.name).join("") === q.replace(/ /g, "")).forEach(add);
+  if (strict) return out;
   // Numeros (inclusive romanos) precisam bater: "Portal" != "Portal 2", "Hades" != "Hades II".
-  const nums = (words) => words.filter((w) => /^\d+$/.test(w) || /^(i|ii|iii|iv|v|vi|vii|viii|ix|x)$/.test(w)).sort().join(",");
-  const qw = q.split(" ").filter(Boolean), qs = new Set(qw);
+  const isNum = (w) => /^\d+$/.test(w);
+  const nums = (ws) => ws.filter(isNum).sort().join(",");
+  const qw = q.split(" ").filter(Boolean), qs = new Set(qw.filter((w) => !isNum(w)));
   for (const it of list) {
-    const nw = norm(it.name).split(" ").filter(Boolean);
+    const nw = words(it.name);
     if (!nw.length || nums(nw) !== nums(qw)) continue;
-    const shared = nw.filter((w) => qs.has(w)).length;
-    if (shared >= 2 && shared / Math.min(qs.size, nw.length) >= 0.9) return String(it.id);
+    const named = nw.filter((w) => !isNum(w));
+    const shared = named.filter((w) => qs.has(w)).length;
+    if (shared >= 2 && shared / Math.min(qs.size, named.length) >= 0.9) add(it);
   }
-  return null;
+  return out;
 }
+const pickApp = (title, items, options) => pickApps(title, items, options)[0] ?? null;
 const CHUNK = 50;
 
 const ICON_CDN = "https://shared.fastly.steamstatic.com/community_assets/images/apps/";
@@ -92,7 +105,7 @@ function assetStore(file, httpFetch = fetch, getContext = async () => ({ languag
     if (!map) return { version: 0, map: new Map() };
     if (!aliasCache) {
       aliasCache = new Map();
-      for (const [k, v] of map) if ((k.startsWith("n2:") || k.startsWith("n3:")) && v && v.appid) aliasCache.set(k.slice(3), String(v.appid));
+      for (const [k, v] of map) if ((k.startsWith("n2:") || k.startsWith("n3:") || k.startsWith("n5:")) && v && v.appid) aliasCache.set(k.slice(3), String(v.appid));
     }
     return { version: aliasVersion, map: aliasCache };
   }
@@ -153,10 +166,17 @@ function assetStore(file, httpFetch = fetch, getContext = async () => ({ languag
     save();
   }
   // Titulo (sem ID da Steam) -> appid, via busca publica da loja. Cache "n:<titulo normalizado>".
-  async function searchTitle(title) {
-    const key = "n3:" + norm(title);
+  async function searchTitle(title, { strict = false } = {}) {
+    const ids = await searchTitleAll(title, { strict });
+    return ids === undefined ? undefined : ids[0] ?? null;
+  }
+  // Todos os jogos da loja com esse nome (remakes e relançamentos têm o mesmo nome), do mais certo ao
+  // menos certo. [] = a loja respondeu e não achou; undefined = sem resposta (não grava "não achou").
+  async function searchTitleAll(title, { strict = false } = {}) {
+    await load();
+    const key = (strict ? "n5s:" : "n5:") + norm(title);
     const e = map.get(key);
-    if (e && (!e.miss || Date.now() - e.t < MISS_TTL)) return e.miss ? null : e.appid;
+    if (e && (!e.miss || Date.now() - e.t < MISS_TTL)) return e.miss ? [] : e.ids ?? [e.appid];
     if (pending.has(key)) return pending.get(key);
     const job = (async () => {
       try {
@@ -168,18 +188,19 @@ function assetStore(file, httpFetch = fetch, getContext = async () => ({ languag
           base.split(/\s+\+\s+/)[0],
           base.replace(/^(\s*[([][^)\]]*[)\]]\s*:?\s*)+/, "").split(/\s+\+\s+/)[0].split(/\s*[:\u2013\u2014-]\s+/)[0],
         ].map((v) => v.trim()).filter((v) => v.length >= 2))];
-        let appid = null;
+        let ids = [];
         for (const term of variants) {
           const res = await httpFetch(SEARCH + encodeURIComponent(term), { signal: AbortSignal.timeout(15000) });
-          if (!res.ok) continue;
-          appid = pickApp(term, (await res.json())?.items);
-          if (appid) break;
+          // Erro da loja (limite, fora do ar): nao grava "nao achou"; tenta de novo depois.
+          if (!res.ok) throw Error("Steam " + res.status);
+          ids = pickApps(term, (await res.json())?.items, { strict });
+          if (ids.length) break;
         }
-        map.set(key, appid ? { appid, t: Date.now() } : { miss: true, t: Date.now() });
-        if (appid) { aliasVersion++; aliasCache = null; }
+        map.set(key, ids.length ? { appid: ids[0], ids, t: Date.now() } : { miss: true, t: Date.now() });
+        if (ids.length) { aliasVersion++; aliasCache = null; }
         save();
-        return appid;
-      } catch { return null; }
+        return ids;
+      } catch { return undefined; }
       finally { pending.delete(key); }
     })();
     pending.set(key, job);
@@ -194,7 +215,7 @@ function assetStore(file, httpFetch = fetch, getContext = async () => ({ languag
     let found = 0, searched = 0;
     for (const title of titles) {
       if (!shouldContinue()) break;
-      const key = "n3:" + norm(title);
+      const key = "n5:" + norm(title);
       const cachedEntry = map.get(key);
       if (cachedEntry && (!cachedEntry.miss || Date.now() - cachedEntry.t < MISS_TTL)) continue;
       const appid = await searchTitle(title);
@@ -248,7 +269,7 @@ function assetStore(file, httpFetch = fetch, getContext = async () => ({ languag
   function isMiss(id) { return !!map?.get(String(id))?.miss; }
   /** Espera os lotes pendentes terminarem (para recalcular recomendações depois). */
   const idle = () => gate;
-  return { resolve, resolveTitles, searchSlowly, aliases, ready: load, peek, isMiss, idle, release, flushSync, version: () => metaVersion };
+  return { resolve, resolveTitles, searchTitle, searchTitleAll, searchSlowly, aliases, ready: load, peek, isMiss, idle, release, flushSync, version: () => metaVersion };
 }
 
 // Substitui as URLs de imagem dos itens do catalogo pelas resolvidas.
@@ -277,4 +298,4 @@ async function withArt(store, items, { searchTitles = true } = {}) {
   });
 }
 
-module.exports = { assetStore, withArt, toArt, pickApp };
+module.exports = { assetStore, withArt, toArt, pickApp, pickApps };

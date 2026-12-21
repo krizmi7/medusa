@@ -1,6 +1,6 @@
 {
   "name": "medusa",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Medusa — launcher de jogos local e open source, derivado do Hydra Launcher (MIT)",
   "main": "./out/main/index.js",
   "author": "Projeto Medusa (krizmi7), derivado do Hydra Launcher e do Orthrus",

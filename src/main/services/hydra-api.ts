@@ -1,10 +1,12 @@
 import { app, shell } from "electron";
 import path from "node:path";
-import { syncAccountQuietly } from "./libre-account";
+import { recordAllSavePlaytime, syncAccountQuietly } from "./libre-account";
+import { Ludusavi } from "./ludusavi";
+import { uniteLibraryDuplicates } from "./library-duplicates";
 import { compatibilityReport, setCompatFix } from "./compatibility";
 import * as GameVersions from "./game-versions";
 import { achievementOverview, getProgressionSummary, syncAllProgression } from "./progression";
-import { applyAssistantRequest, publishDriveStatus, warmSteamCache, activeSources, matchUnknownTitles, notifyCatalogueUpdated, processPendingSaves, refreshSources, driveKeyInfo, checkDriveKey, gameSave, saveInfo, saveVersions, relocateSaves, enrichCustomGames, prefetchArt, preferences, setPreference, store, testDrive, withArt } from "./libre-runtime";
+import { applyAssistantRequest, publishDriveStatus, warmSteamCache, activeSources, matchUnknownTitles, notifyCatalogueUpdated, processPendingSaves, refreshSources, driveKeyInfo, checkDriveKey, gameSave, saveInfo, saveVersions, relocateSaves, enrichCustomGames, locateSaves, prefetchArt, preferences, setPreference, store, testDrive, withArt } from "./libre-runtime";
 import { getUserData } from "./user/get-user-data";
 import { achievementTotals, getDriveAccount, getProfile, listUnlockedAchievements, pullProfile, saveProfile, syncProfileOnStart } from "./libre-profile";
 import { downloadSourcesSublevel, gamesSublevel, levelKeys } from "@main/level";
@@ -15,7 +17,7 @@ import { maintainLibraryArt } from "./art/library-art";
 import { getRecommendations, type RecommendationKind } from "./recommendations";
 import { isOnline, startConnectivityMonitor } from "./connectivity";
 import { isLiteMode } from "./lite-mode";
-import { diagnoseTracking, forgetSaveProgress, syncSaveProgress } from "./achievements/achievement-tracking";
+import { diagnoseTracking, enableAllAutoSaveAchievements, forgetSaveProgress, syncSaveProgress } from "./achievements/achievement-tracking";
 import { getAchievementSchema } from "./achievements/achievement-schema";
 import { setupLocalAchievements } from "./achievements/local-achievements";
 import { ensureEmulatorAchievements } from "./achievements/emulator-setup";
@@ -28,11 +30,21 @@ export class HydraApi {
     // Nível/XP: considera conquistas já desbloqueadas (offline, silencioso, idempotente).
     setTimeout(() => void syncAllProgression().catch((error) => logger.warn("Progressão", error)), 5000);
     void publishDriveStatus();
+    // Entradas repetidas do mesmo jogo: junta antes de sincronizar (não depende de internet nem do Drive).
+    const united = uniteLibraryDuplicates()
+      .catch((error) => logger.warn("Repetidos", error))
+      // Horas gravadas nos saves dos jogos (piso do tempo de jogo), antes de enviar a biblioteca.
+      .then(() => recordAllSavePlaytime())
+      .catch((error) => logger.warn("Tempo de jogo: horas dos saves", error));
     void (async () => {
       // Tarefas de rede só com internet; sem conexão ficam para a reconexão (ver libre-runtime).
       // No Modo Lite só o essencial: perfil e saves pendentes (as outras funções saem na hora).
       if (!(await isOnline())) return;
-      void prefetchArt(); void enrichCustomGames(); void applyAssistantRequest().then(() => syncProfileOnStart()).then(() => syncAccountQuietly()); void processPendingSaves();
+      void prefetchArt(); void enrichCustomGames(); void applyAssistantRequest().then(() => syncProfileOnStart()).then(() => united).then(() => syncAccountQuietly()); void processPendingSaves();
+      // Onde cada jogo salva: manifesto do Ludusavi atualizado sozinho (no máximo 1x por semana).
+      setTimeout(() => void Ludusavi.updateManifest().then((result) => logger.info("Manifesto de saves (Ludusavi):", result)), 60_000);
+      // Conquistas pelo save: RPG Maker (ligado pela lista da Steam) e o registro que o próprio jogo grava.
+      setTimeout(() => void enableAllAutoSaveAchievements(locateSaves).catch((error) => logger.warn("Conquistas pelo save", error)), 20_000);
       // Depois que o app assentar: casa aos poucos os títulos das fontes sem appid.
       setTimeout(() => void matchUnknownTitles(), 90_000);
     })();

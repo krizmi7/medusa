@@ -212,7 +212,7 @@ export class CommonRedistManager {
   }
 
   /**
-   * Roda o install.bat elevado e espera terminar. O caminho tem espaços ("Hydra Livre Local"), por
+   * Roda o install.bat elevado e espera terminar. O caminho pode ter espaços, por
    * isso não pode ir sem aspas para o cmd — era o motivo de o botão não fazer nada.
    */
   private static async runInstaller(onLog: (line: string) => void): Promise<{ ok: boolean; message: string }> {

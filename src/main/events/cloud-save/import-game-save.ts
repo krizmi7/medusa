@@ -7,6 +7,7 @@ import { registerEvent } from "../register-event";
 import { Ludusavi, WindowManager } from "@main/services";
 import { Wine } from "@main/services/wine";
 import { backupsPath } from "@main/constants";
+import { restoreBackupPlaytime } from "@main/services/libre-account";
 import { gamesSublevel, levelKeys } from "@main/level";
 import type { GameShop } from "@types";
 
@@ -44,6 +45,8 @@ const importGameSave = async (
   );
 
   await Ludusavi.restoreGame(objectId, backupPath, winePrefix);
+  // Medusa: as horas gravadas no backup voltam junto (sem duplicar as deste PC).
+  await restoreBackupPlaytime(shop, objectId, backupPath).catch(() => undefined);
 
   return { canceled: false, restored: true };
 };
