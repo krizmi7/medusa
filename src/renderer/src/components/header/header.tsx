@@ -521,6 +521,7 @@ export function Header() {
               ref={inputRef}
               type="text"
               name="search"
+              autoComplete="off"
               placeholder={isOnLibraryPage ? t("search_library") : "Buscar jogos"}
               value={localSearchValue}
               className="header__search-input"

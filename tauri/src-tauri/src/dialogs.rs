@@ -166,6 +166,7 @@ pub fn message(host: &Host, args: &Value) -> Result<Value, String> {
         .data_directory(host.boot.webview_dir())
         .additional_browser_args(&host.browser_args)
         .disable_drag_drop_handler()
+        .general_autofill_enabled(false)
         .background_color(tauri::window::Color(13, 18, 17, 255))
         .initialization_script(format!("window.__MEDUSA_DIALOG__ = {data};").as_str())
         .build();

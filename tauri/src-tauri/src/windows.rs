@@ -141,6 +141,8 @@ pub fn create(host: &'static Host, args: &Value) -> Result<Value, String> {
         .data_directory(host.boot.webview_dir())
         .additional_browser_args(&host.browser_args)
         .disable_drag_drop_handler()
+        // Sem a lista cinza do navegador com o que já foi digitado: ela cobria as sugestões da Medusa.
+        .general_autofill_enabled(false)
         .user_agent(USER_AGENT)
         .devtools(devtools)
         .initialization_script(script.as_str())
