@@ -126,7 +126,9 @@
     }
   }
 
-  &--banner-escuro &__identity::before {
+  // Sem imagem para clarear, a sombra só mancharia o fundo do tema.
+  &--banner-escuro &__identity::before,
+  &__head:has(&__banner-empty) &__identity::before {
     display: none;
   }
 
