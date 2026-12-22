@@ -1,3 +1,4 @@
+import { l } from "@shared/l";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import "./theme-editor.scss";
 import Editor from "@monaco-editor/react";
@@ -60,7 +61,7 @@ export default function ThemeEditor() {
   }, [t, i18n.language, notificationVariation, notificationAlignment]);
 
   useEffect(() => {
-    window.document.title = "Medusa - Editor de temas";
+    window.document.title = l("Medusa - Editor de temas");
   }, []);
 
   useEffect(() => {

@@ -7,6 +7,7 @@ import "./achievement-list.scss";
 import { EyeClosedIcon, SearchIcon } from "@renderer/components/icons";
 import { MedalIcon } from "@phosphor-icons/react";
 import { AchievementIcon } from "@renderer/components/achievements/achievement-icon";
+import { decimal, l, msg } from "@shared/l";
 
 interface AchievementListProps {
   achievements: UserAchievement[];
@@ -19,17 +20,17 @@ const RARE_PERCENT = 10;
 
 const rarityLabel = (percent?: number) => {
   if (percent === undefined) return null;
-  if (percent < 5) return { text: "Ultra rara", className: "achievement-rarity--ultra" };
-  if (percent < RARE_PERCENT) return { text: "Rara", className: "achievement-rarity--rare" };
+  if (percent < 5) return { text: l("Ultra rara"), className: "achievement-rarity--ultra" };
+  if (percent < RARE_PERCENT) return { text: l("Rara"), className: "achievement-rarity--rare" };
   return null;
 };
 
 /** De onde veio a prova. Sem etiqueta: registrada antes de a Medusa guardar a origem. */
 const ORIGIN: Record<AchievementOrigin, { text: string; hint: string }> = {
-  "medusa-local": { text: "Local do Medusa", hint: "Comprovada pelo save do jogo." },
-  goldberg: { text: "Goldberg", hint: "Registrada pelo emulador Goldberg. Não vai para a sua conta Steam." },
-  emulador: { text: "Emulador", hint: "Lida do arquivo de um emulador. Não vai para a sua conta Steam." },
-  "steam-importado": { text: "Steam", hint: "Cópia do que a Steam guarda no PC." },
+  "medusa-local": { text: msg("Local do Medusa"), hint: msg("Comprovada pelo save do jogo.") },
+  goldberg: { text: "Goldberg", hint: msg("Registrada pelo emulador Goldberg. Não vai para a sua conta Steam.") },
+  emulador: { text: msg("Emulador"), hint: msg("Lida do arquivo de um emulador. Não vai para a sua conta Steam.") },
+  "steam-importado": { text: "Steam", hint: msg("Cópia do que a Steam guarda no PC.") },
 };
 
 export function AchievementList({ achievements }: Readonly<AchievementListProps>) {
@@ -54,9 +55,9 @@ export function AchievementList({ achievements }: Readonly<AchievementListProps>
   }, [achievements, filter, sort, query]);
 
   const filters: { id: Filter; label: string }[] = [
-    { id: "all", label: `Todas (${achievements.length})` },
-    { id: "unlocked", label: `Desbloqueadas (${unlockedCount})` },
-    { id: "locked", label: `Bloqueadas (${achievements.length - unlockedCount})` },
+    { id: "all", label: l("Todas ({{count}})", { count: achievements.length }) },
+    { id: "unlocked", label: l("Desbloqueadas ({{count}})", { count: unlockedCount }) },
+    { id: "locked", label: l("Bloqueadas ({{count}})", { count: achievements.length - unlockedCount }) },
   ];
 
   return (
@@ -81,7 +82,7 @@ export function AchievementList({ achievements }: Readonly<AchievementListProps>
             <SearchIcon size={14} />
             <input
               type="search"
-              placeholder="Procurar conquista"
+              placeholder={l("Procurar conquista")}
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
@@ -90,16 +91,16 @@ export function AchievementList({ achievements }: Readonly<AchievementListProps>
             className="achievement-toolbar__sort"
             value={sort}
             onChange={(event) => setSort(event.target.value as Sort)}
-            aria-label="Ordenar"
+            aria-label={l("Ordenar")}
           >
-            <option value="default">Recentes primeiro</option>
-            <option value="rarity">Mais raras primeiro</option>
-            <option value="name">Nome (A–Z)</option>
+            <option value="default">{l("Recentes primeiro")}</option>
+            <option value="rarity">{l("Mais raras primeiro")}</option>
+            <option value="name">{l("Nome (A–Z)")}</option>
           </select>
         </div>
       </div>
 
-      {visible.length === 0 && <p className="achievement-toolbar__empty">Nenhuma conquista encontrada.</p>}
+      {visible.length === 0 && <p className="achievement-toolbar__empty">{l("Nenhuma conquista encontrada.")}</p>}
 
       <ul className="achievements__list">
         {visible.map((achievement) => {
@@ -130,15 +131,15 @@ export function AchievementList({ achievements }: Readonly<AchievementListProps>
                 </h4>
                 <p>
                   {hiddenLocked
-                    ? "Conquista oculta — continue jogando para revelar."
+                    ? l("Conquista oculta — continue jogando para revelar.")
                     : achievement.description}
                 </p>
                 {achievement.percent !== undefined && (
-                  <div className="achievement-percent" title={`${achievement.percent.toFixed(1)}% dos jogadores`}>
+                  <div className="achievement-percent" title={l("{{percent}}% dos jogadores", { percent: decimal(achievement.percent) })}>
                     <div className="achievement-percent__track">
                       <div className="achievement-percent__bar" style={{ width: `${Math.min(100, achievement.percent)}%` }} />
                     </div>
-                    <small>{achievement.percent.toFixed(1)}% dos jogadores</small>
+                    <small>{l("{{percent}}% dos jogadores", { percent: decimal(achievement.percent) })}</small>
                   </div>
                 )}
               </div>
@@ -156,9 +157,9 @@ export function AchievementList({ achievements }: Readonly<AchievementListProps>
                 {achievement.unlocked && achievement.origin && (
                   <small
                     className={`achievement-origin achievement-origin--${achievement.origin}`}
-                    title={ORIGIN[achievement.origin].hint}
+                    title={l(ORIGIN[achievement.origin].hint)}
                   >
-                    {ORIGIN[achievement.origin].text}
+                    {l(ORIGIN[achievement.origin].text)}
                   </small>
                 )}
                 {achievement.unlockTime != null ? (
@@ -169,7 +170,7 @@ export function AchievementList({ achievements }: Readonly<AchievementListProps>
                     <small>{formatDateTime(achievement.unlockTime)}</small>
                   </div>
                 ) : (
-                  <small className="achievement-locked-label">Bloqueada</small>
+                  <small className="achievement-locked-label">{l("Bloqueada")}</small>
                 )}
               </div>
             </li>

@@ -64,6 +64,8 @@ if errorlevel 1 (set "FALHA=1" & echo [FALHOU] test-identificacao>> "%LOG%") els
 echo === testes: capas da biblioteca ===>> "%LOG%"
 "%NODE%" scripts\medusa\test-capas.mjs >> "%LOG%" 2>&1
 if errorlevel 1 (set "FALHA=1" & echo [FALHOU] test-capas>> "%LOG%") else (echo [OK] test-capas>> "%LOG%")
+"%NODE%" scripts\medusa\test-idiomas.cjs >> "%LOG%" 2>&1
+if errorlevel 1 (set "FALHA=1" & echo [FALHOU] test-idiomas>> "%LOG%") else (echo [OK] test-idiomas>> "%LOG%")
 
 echo === testes: tempo de jogo e horas nos saves ===>> "%LOG%"
 "%NODE%" scripts\medusa\test-tempo.mjs >> "%LOG%" 2>&1

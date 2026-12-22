@@ -7,19 +7,20 @@ import { generateRandomGradient } from "@renderer/helpers";
 import type { Game, LibraryGame, ShopDetailsWithAssets } from "@types";
 
 import "./game-assets-settings.scss";
+import { l, msg } from "@shared/l";
 
 type AssetType = "icon" | "logo" | "hero" | "cover";
 
 /** Textos da capa (ainda não existem nas traduções herdadas do Hydra). */
 const COVER_TEXTS: Record<string, string> = {
-  edit_game_modal_cover: "Capa",
-  edit_game_modal_select_cover: "Escolha a imagem da capa",
-  edit_game_modal_cover_resolution: "Imagem vertical, de preferência 600 × 900. Usada na biblioteca e na janela de abertura do jogo.",
-  edit_game_modal_cover_preview: "Prévia da capa",
-  edit_game_modal_cover_drop_zone: "Solte uma imagem para trocar a capa",
-  edit_game_modal_cover_drop_zone_empty: "Solte uma imagem para usar como capa",
-  edit_game_modal_drop_to_replace_cover: "Solte para trocar a capa",
-  edit_game_modal_drop_cover_image_here: "Solte a imagem da capa aqui ou clique para escolher",
+  edit_game_modal_cover: msg("Capa"),
+  edit_game_modal_select_cover: msg("Escolha a imagem da capa"),
+  edit_game_modal_cover_resolution: msg("Imagem vertical, de preferência 600 × 900. Usada na biblioteca e na janela de abertura do jogo."),
+  edit_game_modal_cover_preview: msg("Prévia da capa"),
+  edit_game_modal_cover_drop_zone: msg("Solte uma imagem para trocar a capa"),
+  edit_game_modal_cover_drop_zone_empty: msg("Solte uma imagem para usar como capa"),
+  edit_game_modal_drop_to_replace_cover: msg("Solte para trocar a capa"),
+  edit_game_modal_drop_cover_image_here: msg("Solte a imagem da capa aqui ou clique para escolher"),
 };
 
 interface ElectronFile extends File {
@@ -103,7 +104,7 @@ export function GameAssetsSettings({
 }: Readonly<GameAssetsSettingsProps>) {
   const { t: translate } = useTranslation("sidebar");
   const t = useCallback(
-    (key: string) => translate(key, { defaultValue: COVER_TEXTS[key] ?? key }),
+    (key: string) => translate(key, { defaultValue: COVER_TEXTS[key] ? l(COVER_TEXTS[key]) : key }),
     [translate]
   );
   const { showSuccessToast, showErrorToast } = useToast();

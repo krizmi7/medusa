@@ -1,3 +1,4 @@
+import { l } from "@shared/l";
 import { type CSSProperties, useState } from "react";
 import type { FallbackArt } from "@types";
 import "./game-cover-placeholder.scss";
@@ -63,7 +64,7 @@ export function GameCoverPlaceholder({ title, className, fallbackArt, genres, sh
         className={`game-cover-placeholder game-cover-placeholder--art game-cover-placeholder--${shape}${className ? " " + className : ""}`}
         style={{ "--placeholder-tint": colors.from, "--placeholder-accent": colors.accent } as CSSProperties}
         aria-label={title}
-        title={fallbackArt?.similarTitle ? `${title} — arte provisória (inspirada em ${fallbackArt.similarTitle})` : title}
+        title={fallbackArt?.similarTitle ? l("{{title}} — arte provisória (inspirada em {{similar}})", { title, similar: fallbackArt.similarTitle }) : title}
       >
         <img className="game-cover-placeholder__art" src={image} alt="" loading="lazy" decoding="async" draggable={false} onError={() => setFailed(true)} />
         <span className="game-cover-placeholder__shade" aria-hidden="true" />

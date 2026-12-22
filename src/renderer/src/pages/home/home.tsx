@@ -33,6 +33,7 @@ import {
 
 import { buildGameDetailsPath } from "@renderer/helpers";
 import "./home.scss";
+import { decimal, l, ln, msg } from "@shared/l";
 
 /**
  * Página inicial do Medusa: recomendações montadas no próprio PC a partir das fontes
@@ -53,21 +54,21 @@ const CATEGORY_ICONS: Record<Category, ReactNode> = {
 const CATEGORIES: { id: Category; title: string; subtitle: string; empty: string }[] = [
   {
     id: "foryou",
-    title: "Descobertas para você",
-    subtitle: "Parecidos com os jogos que você mais joga — e bem avaliados.",
-    empty: "Jogue ou adicione alguns jogos à biblioteca para personalizar esta lista.",
+    title: msg("Descobertas para você"),
+    subtitle: msg("Parecidos com os jogos que você mais joga — e bem avaliados."),
+    empty: msg("Jogue ou adicione alguns jogos à biblioteca para personalizar esta lista."),
   },
   {
     id: "popular",
-    title: "Populares nas suas fontes",
-    subtitle: "Os jogos mais jogados e aprovados na Steam que você pode baixar.",
-    empty: "As avaliações dos jogos das suas fontes ainda estão sendo carregadas.",
+    title: msg("Populares nas suas fontes"),
+    subtitle: msg("Os jogos mais jogados e aprovados na Steam que você pode baixar."),
+    empty: msg("As avaliações dos jogos das suas fontes ainda estão sendo carregadas."),
   },
   {
     id: "achievements",
-    title: "Perfeitos para platinar",
-    subtitle: "Platina possível: até a conquista mais rara é desbloqueada por boa parte dos jogadores.",
-    empty: "Analisando as conquistas dos jogos das suas fontes. Volte em alguns minutos.",
+    title: msg("Perfeitos para platinar"),
+    subtitle: msg("Platina possível: até a conquista mais rara é desbloqueada por boa parte dos jogadores."),
+    empty: msg("Analisando as conquistas dos jogos das suas fontes. Volte em alguns minutos."),
   },
 ];
 const PAGE = 18;
@@ -196,12 +197,11 @@ export default function Home() {
 
         {sourceCount === 0 ? (
           <div className="home__empty">
-            <p className="home__empty-title">Nenhuma fonte instalada</p>
+            <p className="home__empty-title">{l("Nenhuma fonte instalada")}</p>
             <p className="home__empty-text">
-              As recomendações mostram só jogos que você consegue baixar. Adicione uma fonte (por
-              exemplo, um arquivo .json compatível com a Hydra) para começar.
+              {l("As recomendações mostram só jogos que você consegue baixar. Adicione uma fonte (por exemplo, um arquivo .json compatível com a Hydra) para começar.")}
             </p>
-            <Button onClick={() => navigate("/settings?tab=downloads")}>Adicionar fonte</Button>
+            <Button onClick={() => navigate("/settings?tab=downloads")}>{l("Adicionar fonte")}</Button>
           </div>
         ) : expandedCategory ? (
           <section className="home__expanded">
@@ -211,15 +211,15 @@ export default function Home() {
                   type="button"
                   className="home-row__back"
                   onClick={() => backToRows(expandedCategory.id)}
-                  aria-label="Voltar às fileiras"
-                  title="Voltar"
+                  aria-label={l("Voltar às fileiras")}
+                  title={l("Voltar")}
                 >
                   <ArrowLeftIcon size={16} />
                 </button>
                 <span className="home-row__icon">{CATEGORY_ICONS[expandedCategory.id]}</span>
                 <div>
-                  <h2 className="home-row__title">{expandedCategory.title}</h2>
-                  <p className="home-row__subtitle">{expandedCategory.subtitle}</p>
+                  <h2 className="home-row__title">{l(expandedCategory.title)}</h2>
+                  <p className="home-row__subtitle">{l(expandedCategory.subtitle)}</p>
                 </div>
               </div>
             </header>
@@ -237,7 +237,7 @@ export default function Home() {
                   onClick={() => void loadMore(expandedCategory.id)}
                   disabled={isLoadingMore}
                 >
-                  {isLoadingMore ? "Carregando…" : "Mostrar mais"}
+                  {isLoadingMore ? l("Carregando…") : l("Mostrar mais")}
                 </Button>
               </div>
             )}
@@ -250,9 +250,9 @@ export default function Home() {
                 rowRefs.current[item.id] = node;
               }}
               icon={CATEGORY_ICONS[item.id]}
-              title={item.title}
-              subtitle={item.subtitle}
-              empty={item.empty}
+              title={l(item.title)}
+              subtitle={l(item.subtitle)}
+              empty={l(item.empty)}
               games={items[item.id]}
               loading={loading[item.id]}
               onOpen={openGame}
@@ -326,7 +326,7 @@ const HomeRow = forwardRef<
         <div className="home-row__controls">
           {games.length > 0 && (
             <button type="button" className="home-row__more" onClick={onMore}>
-              Ver mais
+              {l("Ver mais")}
               <ArrowRightIcon size={14} />
             </button>
           )}
@@ -337,7 +337,7 @@ const HomeRow = forwardRef<
                 className="home-row__arrow"
                 onClick={() => go(-1)}
                 disabled={page === 0}
-                aria-label="Anteriores"
+                aria-label={l("Anteriores")}
               >
                 <ChevronLeftIcon size={16} />
               </button>
@@ -346,7 +346,7 @@ const HomeRow = forwardRef<
                 className="home-row__arrow"
                 onClick={() => go(1)}
                 disabled={page >= pages - 1}
-                aria-label="Próximos"
+                aria-label={l("Próximos")}
               >
                 <ChevronRightIcon size={16} />
               </button>
@@ -392,10 +392,9 @@ function OfflineHome({
   return (
     <section className="home__content home__content--offline">
       <div className="home__offline-header">
-        <h2>Continue jogando</h2>
+        <h2>{l("Continue jogando")}</h2>
         <p>
-          Você está sem internet. Tudo o que é local continua aqui: biblioteca, jogos instalados,
-          perfil e conquistas. As recomendações e o catálogo voltam sozinhos com a conexão.
+          {l("Você está sem internet. Tudo o que é local continua aqui: biblioteca, jogos instalados, perfil e conquistas. As recomendações e o catálogo voltam sozinhos com a conexão.")}
         </p>
       </div>
 
@@ -406,7 +405,7 @@ function OfflineHome({
           ))}
         </section>
       ) : (
-        <p className="home__empty-text home__offline-empty">Sua biblioteca está vazia.</p>
+        <p className="home__empty-text home__offline-empty">{l("Sua biblioteca está vazia.")}</p>
       )}
     </section>
   );
@@ -433,17 +432,17 @@ function OfflineCover({
 function formatHours(ms: number) {
   const hours = ms / 3_600_000;
   if (hours < 1) return `${Math.round(ms / 60_000)} min`;
-  return `${hours < 10 ? hours.toFixed(1).replace(".", ",") : Math.round(hours)} h`;
+  return `${hours < 10 ? decimal(hours) : Math.round(hours)} h`;
 }
 
 function formatLastPlayed(value: Date | string | null) {
-  if (!value) return "Ainda não jogado";
+  if (!value) return l("Ainda não jogado");
   const days = Math.floor((Date.now() - new Date(value).getTime()) / 86_400_000);
-  if (days <= 0) return "Jogado hoje";
-  if (days === 1) return "Jogado ontem";
-  if (days < 30) return `Jogado há ${days} dias`;
+  if (days <= 0) return l("Jogado hoje");
+  if (days === 1) return l("Jogado ontem");
+  if (days < 30) return l("Jogado há {{count}} dias", { count: days });
   const months = Math.floor(days / 30);
-  return months < 12 ? `Jogado há ${months} ${months === 1 ? "mês" : "meses"}` : "Jogado há mais de um ano";
+  return months < 12 ? ln(months, "Jogado há {{count}} mês", "Jogado há {{count}} meses") : l("Jogado há mais de um ano");
 }
 
 /** Último jogo aberto, com atalhos para os seguintes. */
@@ -458,9 +457,9 @@ function ContinueCard({
   if (!main) {
     return (
       <section className="home-card home-card--continue home-card--empty">
-        <span className="home-card__eyebrow">Continue jogando</span>
+        <span className="home-card__eyebrow">{l("Continue jogando")}</span>
         <p className="home-card__muted">
-          Os jogos que você abrir pelo Medusa aparecem aqui, com o tempo de jogo de cada um.
+          {l("Os jogos que você abrir pelo Medusa aparecem aqui, com o tempo de jogo de cada um.")}
         </p>
       </section>
     );
@@ -474,7 +473,7 @@ function ContinueCard({
         <img className="home-card__art" src={art} alt="" onError={() => setFailed(true)} />
       )}
       <div className="home-card__body">
-        <span className="home-card__eyebrow">Continue jogando</span>
+        <span className="home-card__eyebrow">{l("Continue jogando")}</span>
         <h3 className="home-card__title" title={main.title}>
           {main.title}
         </h3>
@@ -485,7 +484,7 @@ function ContinueCard({
         <div className="home-card__row">
           <button type="button" className="home-card__play" onClick={() => onOpen(main)}>
             <PlayIcon size={14} />
-            Continuar
+            {l("Continuar")}
           </button>
           <div className="home-card__recent">
             {rest.slice(0, 3).map((game) => (
@@ -525,29 +524,29 @@ function LibraryStats({
   }, [library]);
 
   return (
-    <button type="button" className="home-card home-card--stats" onClick={onOpen} title="Abrir biblioteca">
-      <span className="home-card__eyebrow">Sua biblioteca</span>
+    <button type="button" className="home-card home-card--stats" onClick={onOpen} title={l("Abrir biblioteca")}>
+      <span className="home-card__eyebrow">{l("Sua biblioteca")}</span>
       <div className="home-card__stats">
         <div>
           <span className="home-card__stat-icon">
             <StackIcon size={14} />
           </span>
           <strong>{stats.total}</strong>
-          <small>jogos</small>
+          <small>{l("jogos")}</small>
         </div>
         <div>
           <span className="home-card__stat-icon">
             <DownloadIcon size={14} />
           </span>
           <strong>{stats.installed}</strong>
-          <small>prontos</small>
+          <small>{l("prontos")}</small>
         </div>
         <div>
           <span className="home-card__stat-icon">
             <ClockIcon size={14} />
           </span>
           <strong>{formatHours(stats.playtime)}</strong>
-          <small>jogadas</small>
+          <small>{l("jogadas")}</small>
         </div>
       </div>
     </button>

@@ -19,6 +19,7 @@ import { AchievementIcon } from "@renderer/components/achievements/achievement-i
 import { buildGameAchievementPath } from "@renderer/helpers";
 import { GallerySlider } from "../gallery-slider/gallery-slider";
 import "./game-overview.scss";
+import { l, lmsg, ln, msg } from "@shared/l";
 
 /**
  * Medusa — página do jogo, organizada como uma biblioteca/loja de PC:
@@ -40,13 +41,13 @@ function formatRelative(value: string | Date | null | undefined) {
   if (!value) return null;
   const diff = Date.now() - new Date(value).getTime();
   const minutes = Math.round(diff / 60_000);
-  if (minutes < 60) return minutes <= 1 ? "agora há pouco" : `há ${minutes} min`;
+  if (minutes < 60) return minutes <= 1 ? l("agora há pouco") : l("há {{count}} min", { count: minutes });
   const hours = Math.round(minutes / 60);
-  if (hours < 24) return `há ${hours} h`;
+  if (hours < 24) return l("há {{count}} h", { count: hours });
   const days = Math.round(hours / 24);
-  if (days < 30) return days === 1 ? "ontem" : `há ${days} dias`;
+  if (days < 30) return days === 1 ? l("ontem") : l("há {{count}} dias", { count: days });
   const months = Math.round(days / 30);
-  return months < 12 ? `há ${months} ${months === 1 ? "mês" : "meses"}` : "há mais de um ano";
+  return months < 12 ? ln(months, "há {{count}} mês", "há {{count}} meses") : l("há mais de um ano");
 }
 
 const genreName = (genre: unknown) =>
@@ -63,15 +64,15 @@ export function GamePlayStats() {
       <div className="game-playstats__item">
         <ClockIcon size={16} />
         <span>
-          <small>Tempo de jogo</small>
-          <strong>{playtime > 0 ? formatPlaytime(playtime) : "Nunca jogado"}</strong>
+          <small>{l("Tempo de jogo")}</small>
+          <strong>{playtime > 0 ? formatPlaytime(playtime) : l("Nunca jogado")}</strong>
         </span>
       </div>
       {last && (
         <div className="game-playstats__item">
           <HistoryIcon size={16} />
           <span>
-            <small>Última sessão</small>
+            <small>{l("Última sessão")}</small>
             <strong>{last}</strong>
           </span>
         </div>
@@ -96,12 +97,12 @@ export function GameShowcase() {
     if (!shopDetails) return [];
     const list: { icon: ReactNode; label: string; value: string }[] = [];
     if (shopDetails.release_date?.date)
-      list.push({ icon: <CalendarIcon size={14} />, label: "Lançamento", value: shopDetails.release_date.date });
+      list.push({ icon: <CalendarIcon size={14} />, label: l("Lançamento"), value: shopDetails.release_date.date });
     const developer = shopDetails.developers?.[0];
     const publisher = shopDetails.publishers?.[0];
-    if (developer) list.push({ icon: <ToolsIcon size={14} />, label: "Desenvolvedor", value: developer });
+    if (developer) list.push({ icon: <ToolsIcon size={14} />, label: l("Desenvolvedor"), value: developer });
     if (publisher && publisher !== developer)
-      list.push({ icon: <OrganizationIcon size={14} />, label: "Publicador", value: publisher });
+      list.push({ icon: <OrganizationIcon size={14} />, label: l("Publicador"), value: publisher });
     return list;
   }, [shopDetails]);
 
@@ -193,12 +194,12 @@ export function GameDescription({ html }: Readonly<{ html: string }>) {
 
   return (
     <article className={`game-description${long && !expanded ? " game-description--collapsed" : ""}`}>
-      <h2 className="game-description__title">Sobre este jogo</h2>
+      <h2 className="game-description__title">{l("Sobre este jogo")}</h2>
       <div ref={ref} className="game-description__body game-details__description" dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(html) }} />
       {long && (
         <button type="button" className="game-description__toggle" onClick={() => setExpanded((value) => !value)}>
           {expanded ? <ChevronUpIcon size={16} /> : <ChevronDownIcon size={16} />}
-          {expanded ? "Mostrar menos" : "Ler descrição completa"}
+          {expanded ? l("Mostrar menos") : l("Ler descrição completa")}
         </button>
       )}
     </article>
@@ -226,20 +227,20 @@ interface TrackingReport {
 /** De onde vêm as conquistas — os três tipos nunca se confundem. */
 export const ORIGIN_TEXT: Record<string, { label: string; hint: string }> = {
   "medusa-local": {
-    label: "Local do Medusa",
-    hint: "Liberadas pelo Medusa a partir do save. Contam no seu perfil; não vão para a Steam.",
+    label: msg("Local do Medusa"),
+    hint: msg("Liberadas pelo Medusa a partir do save. Contam no seu perfil; não vão para a Steam."),
   },
   goldberg: {
     label: "Goldberg",
-    hint: "Registradas pelo emulador Goldberg. Não vão para a sua conta Steam.",
+    hint: msg("Registradas pelo emulador Goldberg. Não vão para a sua conta Steam."),
   },
   emulador: {
-    label: "Emulador",
-    hint: "Lidas do arquivo de um emulador. Não vão para a sua conta Steam.",
+    label: msg("Emulador"),
+    hint: msg("Lidas do arquivo de um emulador. Não vão para a sua conta Steam."),
   },
   "steam-importado": {
     label: "Steam",
-    hint: "Cópia do que a Steam guarda no PC.",
+    hint: msg("Cópia do que a Steam guarda no PC."),
   },
 };
 
@@ -268,18 +269,18 @@ function AchievementTracking({ shop, objectId, refreshKey }: Readonly<{ shop: st
     <div className={`game-panel__tracking game-panel__tracking--${report.status}`}>
       <button type="button" className="game-panel__tracking-head" onClick={() => setOpen((value) => !value)} aria-expanded={open}>
         <span className="game-panel__tracking-dot" aria-hidden="true" />
-        <span className="game-panel__tracking-title">{report.title}</span>
+        <span className="game-panel__tracking-title">{lmsg(report.title)}</span>
         {origin && (
-          <span className="game-panel__tracking-origin" title={origin.hint}>
-            {origin.label}
+          <span className="game-panel__tracking-origin" title={l(origin.hint)}>
+            {l(origin.label)}
           </span>
         )}
         {open ? <ChevronUpIcon size={14} /> : <ChevronDownIcon size={14} />}
       </button>
       {open && (
         <div className="game-panel__tracking-body">
-          <p>{report.detail}</p>
-          {origin && <p className="game-panel__tracking-meta">{origin.hint}</p>}
+          <p>{lmsg(report.detail)}</p>
+          {origin && <p className="game-panel__tracking-meta">{l(origin.hint)}</p>}
 
           {report.emulatorSetup &&
             (report.emulatorSetup.changes.length > 0 ||
@@ -287,17 +288,17 @@ function AchievementTracking({ shop, objectId, refreshKey }: Readonly<{ shop: st
               report.emulatorSetup.notes.length > 0) && (
               <div className="game-panel__tracking-setup">
                 {report.emulatorSetup.changes.map((text) => (
-                  <p key={text} className="game-panel__tracking-ok">Ajustado: {text}</p>
+                  <p key={text} className="game-panel__tracking-ok">{l("Ajustado: {{texto}}", { texto: lmsg(text) })}</p>
                 ))}
                 {[...report.emulatorSetup.problems, ...report.emulatorSetup.notes].map((text) => (
-                  <p key={text} className="game-panel__tracking-warn">{text}</p>
+                  <p key={text} className="game-panel__tracking-warn">{lmsg(text)}</p>
                 ))}
               </div>
             )}
 
           {(shown.length > 0 || report.appIds.length > 0) && (
             <details className="game-panel__tracking-more">
-              <summary>Arquivos lidos</summary>
+              <summary>{l("Arquivos lidos")}</summary>
               {report.appIds.length > 0 && (
                 <p className="game-panel__tracking-meta">
                   AppID: {report.appIds.map((item) => item.id).join(" · ")}
@@ -306,9 +307,9 @@ function AchievementTracking({ shop, objectId, refreshKey }: Readonly<{ shop: st
               <ul className="game-panel__tracking-sources">
                 {shown.slice(0, 6).map((source) => (
                   <li key={source.path} title={source.path}>
-                    <strong>{source.label}</strong>
+                    <strong>{lmsg(source.label)}</strong>
                     <span>{source.path}</span>
-                    {!source.found && <em>ainda não existe</em>}
+                    {!source.found && <em>{l("ainda não existe")}</em>}
                   </li>
                 ))}
               </ul>
@@ -345,7 +346,7 @@ export function GameAchievementsCard() {
           <TrophyIcon size={16} />
         </span>
         <div className="game-panel__heading">
-          <span className="game-panel__label">Conquistas</span>
+          <span className="game-panel__label">{l("Conquistas")}</span>
           <strong className="game-panel__value">
             {unlocked.length} <span>/ {total}</span>
           </strong>
@@ -369,7 +370,7 @@ export function GameAchievementsCard() {
       </div>
       {game && <AchievementTracking shop={shop} objectId={objectId} refreshKey={unlocked.length} />}
       <Link to={path} className="game-panel__link">
-        Ver todas as conquistas
+        {l("Ver todas as conquistas")}
       </Link>
     </section>
   );
@@ -392,15 +393,15 @@ export function GameCloudCard({ onOpen }: Readonly<{ onOpen: () => void }>) {
           <ArchiveIcon size={16} />
         </span>
         <div className="game-panel__heading">
-          <span className="game-panel__label">Salvar na nuvem</span>
+          <span className="game-panel__label">{l("Salvar na nuvem")}</span>
           <strong className="game-panel__value game-panel__value--small">
-            {driveEnabled ? "Google Drive ligado" : driveEnabled === false ? "Só neste PC" : "Saves do jogo"}
+            {driveEnabled ? l("Google Drive ligado") : driveEnabled === false ? l("Só neste PC") : l("Saves do jogo")}
           </strong>
           <small className="game-panel__hint">
-            {driveEnabled ? "Sincroniza ao abrir e ao fechar o jogo" : "Gerenciar saves e cópias de segurança"}
+            {driveEnabled ? l("Sincroniza ao abrir e ao fechar o jogo") : l("Gerenciar saves e cópias de segurança")}
           </small>
         </div>
-        {driveEnabled && <span className="game-panel__badge">Ativo</span>}
+        {driveEnabled && <span className="game-panel__badge">{l("Ativo")}</span>}
       </header>
     </button>
   );
@@ -456,13 +457,11 @@ export function GameCompatibilityCard() {
       .finally(() => setSaving(null));
   };
   const status = report.issues.length
-    ? report.issues.length === 1
-      ? "1 problema reconhecido"
-      : `${report.issues.length} problemas reconhecidos`
-    : "Nenhum problema encontrado";
+    ? ln(report.issues.length, "{{count}} problema reconhecido", "{{count}} problemas reconhecidos")
+    : l("Nenhum problema encontrado");
   const hint = [
-    tools.length ? "Substitutos: " + tools.map((tool) => tool.label).join(", ") : null,
-    enabled.length ? "Ajustes: " + enabled.map((fix) => fix.label).join(", ") : null,
+    tools.length ? l("Substitutos: {{lista}}", { lista: tools.map((tool) => tool.label).join(", ") }) : null,
+    enabled.length ? l("Ajustes: {{lista}}", { lista: enabled.map((fix) => lmsg(fix.label)).join(", ") }) : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -474,7 +473,7 @@ export function GameCompatibilityCard() {
           <ToolsIcon size={16} />
         </span>
         <div className="game-panel__heading">
-          <span className="game-panel__label">Compatibilidade</span>
+          <span className="game-panel__label">{l("Compatibilidade")}</span>
           <strong className="game-panel__value game-panel__value--small">{status}</strong>
           {hint && <small className="game-panel__hint">{hint}</small>}
         </div>
@@ -485,16 +484,16 @@ export function GameCompatibilityCard() {
         <div className="game-panel__compat-body">
           {report.issues.map((issue) => (
             <div key={issue.id} className="game-panel__compat-issue">
-              <strong>{issue.title}</strong>
-              <p>{issue.detail}</p>
+              <strong>{lmsg(issue.title)}</strong>
+              <p>{lmsg(issue.detail)}</p>
             </div>
           ))}
 
           {report.fixes.length > 0 && (
             <div className="game-panel__compat-fixes">
-              <span className="game-panel__compat-subtitle">Ajustes ao abrir este jogo</span>
+              <span className="game-panel__compat-subtitle">{l("Ajustes ao abrir este jogo")}</span>
               {report.fixes.map((fix) => (
-                <label key={fix.id} className="game-panel__compat-fix" title={fix.description}>
+                <label key={fix.id} className="game-panel__compat-fix" title={lmsg(fix.description)}>
                   <input
                     type="checkbox"
                     checked={fix.enabled}
@@ -502,9 +501,9 @@ export function GameCompatibilityCard() {
                     onChange={(event) => toggle(fix.id, event.target.checked)}
                   />
                   <span>
-                    {fix.label}
-                    {fix.auto && fix.enabled && <em> (ligado pela Medusa)</em>}
-                    <small>{fix.description}</small>
+                    {lmsg(fix.label)}
+                    {fix.auto && fix.enabled && <em> {l("(ligado pela Medusa)")}</em>}
+                    <small>{lmsg(fix.description)}</small>
                   </span>
                 </label>
               ))}
@@ -513,10 +512,10 @@ export function GameCompatibilityCard() {
 
           {tools.length > 0 && (
             <div className="game-panel__compat-tools">
-              <span className="game-panel__compat-subtitle">Substitutos do Windows (só para os jogos abertos pela Medusa)</span>
+              <span className="game-panel__compat-subtitle">{l("Substitutos do Windows (só para os jogos abertos pela Medusa)")}</span>
               {tools.map((tool) => (
                 <p key={tool.id}>
-                  <strong>{tool.label}</strong> — {tool.description}
+                  <strong>{tool.label}</strong> — {lmsg(tool.description)}
                 </p>
               ))}
             </div>
@@ -524,7 +523,7 @@ export function GameCompatibilityCard() {
 
           {report.engine === "unity" && report.logPath && (
             <p className="game-panel__compat-meta" title={report.logPath}>
-              Registro lido: {report.logPath}
+              {l("Registro lido: {{caminho}}", { caminho: report.logPath })}
             </p>
           )}
         </div>

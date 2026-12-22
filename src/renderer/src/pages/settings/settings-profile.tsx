@@ -11,6 +11,7 @@ import {
   TrophyIcon,
 } from "@renderer/components/icons";
 import "./settings-profile.scss";
+import { decimal, l, locale, msg } from "@shared/l";
 
 export interface FeaturedAchievement {
   id: string;
@@ -25,8 +26,8 @@ export interface FeaturedAchievement {
 export type BannerStyle = "original" | "escuro";
 
 const BANNER_STYLES: { id: BannerStyle; label: string; hint: string }[] = [
-  { id: "original", label: "Imagem original", hint: "Mostra as cores e o brilho da imagem." },
-  { id: "escuro", label: "Imagem escurecida", hint: "Deixa a imagem discreta, atrás do texto." },
+  { id: "original", label: msg("Imagem original"), hint: msg("Mostra as cores e o brilho da imagem.") },
+  { id: "escuro", label: msg("Imagem escurecida"), hint: msg("Deixa a imagem discreta, atrás do texto.") },
 ];
 
 export interface LibreProfile {
@@ -49,10 +50,10 @@ export interface SaveResult {
 }
 
 export const MAX_FEATURED = 6;
-const IMAGE_FILTERS = [{ name: "Imagem", extensions: ["png", "jpg", "jpeg", "gif", "webp"] }];
+const imageFilters = () => [{ name: l("Imagem"), extensions: ["png", "jpg", "jpeg", "gif", "webp"] }];
 
 export const formatDate = (value: number | null) =>
-  value ? new Date(value).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "";
+  value ? new Date(value).toLocaleString(locale(), { dateStyle: "short", timeStyle: "short" }) : "";
 
 /** URL para mostrar um arquivo escolhido antes de salvar (protocolo local: do app). */
 const previewOf = (picked: string | null | undefined, current: string | null) => {
@@ -148,7 +149,7 @@ export function EditProfileModal({
   }, [unlocked, profile.featured, query]);
 
   const pickImage = async (setter: (value: string) => void) => {
-    const { filePaths, canceled } = await window.electron.showOpenDialog({ properties: ["openFile"], filters: IMAGE_FILTERS });
+    const { filePaths, canceled } = await window.electron.showOpenDialog({ properties: ["openFile"], filters: imageFilters() });
     if (!canceled && filePaths[0]) setter(filePaths[0]);
   };
 
@@ -189,30 +190,30 @@ export function EditProfileModal({
   const backgroundPreview = previewOf(backgroundPath, profile.background ?? null);
 
   return (
-    <Modal visible={visible} title="Editar perfil" onClose={onClose} large>
+    <Modal visible={visible} title={l("Editar perfil")} onClose={onClose} large>
       <div className="libre-profile-edit">
         <div className="libre-profile-edit__images">
           <div className="libre-profile-edit__banner">
-            {bannerPreview ? <img src={bannerPreview} alt="" /> : <span><ImageIcon /> Sem banner</span>}
+            {bannerPreview ? <img src={bannerPreview} alt="" /> : <span><ImageIcon /> {l("Sem banner")}</span>}
             <div className="libre-profile-edit__avatar">
               {avatarPreview ? <img src={avatarPreview} alt="" /> : <PersonIcon size={32} />}
             </div>
           </div>
           <div className="libre-profile-edit__image-buttons">
             <Button theme="outline" onClick={() => void pickImage(setAvatarPath)}>
-              <PersonIcon /> Trocar avatar
+              <PersonIcon /> {l("Trocar avatar")}
             </Button>
             {avatarPreview && (
               <Button theme="outline" onClick={() => setAvatarPath(null)}>
-                <TrashIcon /> Remover avatar
+                <TrashIcon /> {l("Remover avatar")}
               </Button>
             )}
             <Button theme="outline" onClick={() => void pickImage(setBannerPath)}>
-              <ImageIcon /> Trocar banner
+              <ImageIcon /> {l("Trocar banner")}
             </Button>
             {bannerPreview && (
               <Button theme="outline" onClick={() => setBannerPath(null)}>
-                <TrashIcon /> Remover banner
+                <TrashIcon /> {l("Remover banner")}
               </Button>
             )}
           </div>
@@ -220,7 +221,7 @@ export function EditProfileModal({
 
         {bannerPreview && (
           <fieldset className="libre-profile-edit__banner-styles">
-            <legend>Aparência do banner</legend>
+            <legend>{l("Aparência do banner")}</legend>
             {BANNER_STYLES.map(({ id, label, hint }) => (
               <label key={id} className={`libre-profile-edit__banner-style libre-profile-edit__banner-style--${id}`}>
                 <input
@@ -235,8 +236,8 @@ export function EditProfileModal({
                   <strong>{nickname}</strong>
                 </span>
                 <span className="libre-profile-edit__banner-label">
-                  <strong>{label}</strong>
-                  <small>{hint}</small>
+                  <strong>{l(label)}</strong>
+                  <small>{l(hint)}</small>
                 </span>
               </label>
             ))}
@@ -248,16 +249,16 @@ export function EditProfileModal({
             {backgroundPreview ? <img src={backgroundPreview} alt="" /> : <ImageIcon />}
           </div>
           <div className="libre-profile-edit__background-text">
-            <strong>Fundo do perfil</strong>
-            <small>Imagem ou GIF animado (até 20 MB) que cobre a página toda, atrás do perfil.</small>
+            <strong>{l("Fundo do perfil")}</strong>
+            <small>{l("Imagem ou GIF animado (até 20 MB) que cobre a página toda, atrás do perfil.")}</small>
           </div>
           <div className="libre-profile-edit__background-buttons">
             <Button theme="outline" onClick={() => void pickImage(setBackgroundPath)}>
-              <ImageIcon /> {backgroundPreview ? "Trocar fundo" : "Escolher fundo"}
+              <ImageIcon /> {backgroundPreview ? l("Trocar fundo") : l("Escolher fundo")}
             </Button>
             {backgroundPreview && (
               <Button theme="outline" onClick={() => setBackgroundPath(null)}>
-                <TrashIcon /> Remover
+                <TrashIcon /> {l("Remover")}
               </Button>
             )}
           </div>
@@ -267,21 +268,21 @@ export function EditProfileModal({
 
         <label className="libre-profile-edit__field">
           <span>
-            Sobre mim <small>{bio.length}/200</small>
+            {l("Sobre mim")} <small>{bio.length}/200</small>
           </span>
           <textarea
             value={bio}
             maxLength={200}
             rows={2}
-            placeholder="Uma frase sobre você (aparece embaixo do nickname)"
+            placeholder={l("Uma frase sobre você (aparece embaixo do nickname)")}
             onChange={(e) => setBio(e.target.value)}
           />
         </label>
 
         <label className="libre-profile-edit__field">
-          <span>Jogo em destaque</span>
+          <span>{l("Jogo em destaque")}</span>
           <select value={favorite} onChange={(e) => setFavorite(e.target.value)}>
-            <option value="">Automático — o mais jogado</option>
+            <option value="">{l("Automático — o mais jogado")}</option>
             {profile.favoriteGame && !library.some((game) => `${game.shop}:${game.objectId}` === profile.favoriteGame!.key) && (
               <option value={profile.favoriteGame.key}>{profile.favoriteGame.title}</option>
             )}
@@ -299,23 +300,23 @@ export function EditProfileModal({
         <div className="libre-profile-edit__showcase">
           <div className="libre-profile-edit__showcase-header">
             <h4>
-              <TrophyIcon /> Vitrine de conquistas
+              <TrophyIcon /> {l("Vitrine de conquistas")}
             </h4>
             <span>
               {selected.length}/{MAX_FEATURED}
             </span>
           </div>
           <TextField
-            placeholder="Procurar conquista ou jogo"
+            placeholder={l("Procurar conquista ou jogo")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             rightContent={<SearchIcon />}
           />
           {unlocked === null ? (
-            <p className="libre-profile__muted">Carregando conquistas…</p>
+            <p className="libre-profile__muted">{l("Carregando conquistas…")}</p>
           ) : options.length === 0 ? (
             <p className="libre-profile__muted">
-              {query ? "Nada encontrado." : "Nenhuma conquista desbloqueada ainda. Jogue e volte aqui!"}
+              {query ? l("Nada encontrado.") : l("Nenhuma conquista desbloqueada ainda. Jogue e volte aqui!")}
             </p>
           ) : (
             <div className="libre-profile-edit__options">
@@ -329,10 +330,10 @@ export function EditProfileModal({
         {error && <p className="libre-profile__error">{error}</p>}
         <div className="libre-profile-edit__footer">
           <Button theme="outline" onClick={onClose} disabled={saving}>
-            Cancelar
+            {l("Cancelar")}
           </Button>
           <Button onClick={() => void save()} disabled={saving || !nickname.trim()}>
-            {saving ? "Salvando…" : "Salvar perfil"}
+            {saving ? l("Salvando…") : l("Salvar perfil")}
           </Button>
         </div>
       </div>
@@ -356,15 +357,15 @@ export interface ProgressionSummary {
 }
 
 export const TIER_LABELS: [string, string][] = [
-  ["comum", "Comum"],
-  ["incomum", "Incomum"],
-  ["rara", "Rara"],
-  ["epica", "Épica"],
-  ["lendaria", "Lendária"],
-  ["mitica", "Mítica"],
+  ["comum", msg("Comum")],
+  ["incomum", msg("Incomum")],
+  ["rara", msg("Rara")],
+  ["epica", msg("Épica")],
+  ["lendaria", msg("Lendária")],
+  ["mitica", msg("Mítica")],
 ];
 
-export const formatXp = (value: number) => value.toLocaleString("pt-BR");
+export const formatXp = (value: number) => value.toLocaleString(locale());
 
 /**
  * Progresso do nível sempre em XP TOTAL (o mesmo número do "XP total" do perfil):
@@ -386,5 +387,5 @@ export function levelProgress(progress: Pick<ProgressionSummary, "level" | "xpIn
 export function formatPlaytime(ms: number) {
   const hours = ms / 3_600_000;
   if (hours < 1) return `${Math.round(ms / 60_000)} min`;
-  return `${hours < 10 ? hours.toFixed(1).replace(".", ",") : Math.round(hours)} h`;
+  return `${hours < 10 ? decimal(hours) : Math.round(hours)} h`;
 }

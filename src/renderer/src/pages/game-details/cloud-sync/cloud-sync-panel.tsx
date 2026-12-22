@@ -17,6 +17,7 @@ import {
   XCircleFillIcon,
 } from "@renderer/components/icons";
 import { useTranslation } from "react-i18next";
+import { l, lmsg, ln, locale, msg } from "@shared/l";
 
 interface CloudSyncPanelProps {
   automaticCloudSync: boolean;
@@ -60,7 +61,7 @@ const formatBytes = (bytes: number) => {
 };
 
 const formatDate = (iso: string) =>
-  new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+  new Date(iso).toLocaleString(locale(), { dateStyle: "short", timeStyle: "short" });
 
 /** Rótulo curto e distinto para uma pasta: as duas últimas partes do caminho (ex.: Roaming\Cuphead). */
 const folderLabel = (folder: string) => folder.split(/[\\/]/).filter(Boolean).slice(-2).join("\\");
@@ -72,30 +73,30 @@ const splitPath = (full: string) => {
 
 /** De onde a Medusa tirou o local dos saves (como na Steam: raiz + pasta + padrão de arquivo). */
 const sourceLabel: Record<SaveSource, string> = {
-  user: "Pasta escolhida por você",
-  manifest: "Reconhecido pelo manifesto do Ludusavi",
-  engine: "Encontrado pela Medusa",
-  session: "Aprendido na última partida",
-  emulator: "Pasta do Goldberg/GSE",
-  search: "Pasta com o nome do jogo",
-  none: "Saves ainda não encontrados",
+  user: msg("Pasta escolhida por você"),
+  manifest: msg("Reconhecido pelo manifesto do Ludusavi"),
+  engine: msg("Encontrado pela Medusa"),
+  session: msg("Aprendido na última partida"),
+  emulator: msg("Pasta do Goldberg/GSE"),
+  search: msg("Pasta com o nome do jogo"),
+  none: msg("Saves ainda não encontrados"),
 };
 
 const driveMessages: Record<string, string> = {
-  "sem-backup": "O Google Drive ainda não tem backup deste jogo.",
-  "sem-save": "Nenhum save encontrado neste PC nem no Google Drive.",
-  "sem-manifesto": "A Medusa ainda não achou os saves deste jogo. Jogue e salve uma vez: ao fechar, ela procura os arquivos.",
-  desligado: "O Google Drive está desligado (Configurações › Geral).",
-  enviado: "Save enviado e conferido no Google Drive.",
-  restaurado: "Save do Google Drive aplicado neste PC.",
-  "restaurado-arquivos": "Arquivos do Google Drive aplicados (dados do Registro ficam no backup do Ludusavi).",
-  "em-dia": "Tudo certo: este PC e o Google Drive têm o mesmo save.",
-  local: "Ainda não há cópia no Drive: ela será enviada quando o jogo fechar.",
-  "local-novo": "O save deste PC é o mais novo: será enviado quando o jogo fechar.",
-  mesclado: "Save do Drive combinado com as mudanças deste PC (arquivos diferentes, sem conflito).",
-  "remoto-novo": "O Drive tem uma versão mais nova: ela será combinada ao abrir o jogo.",
-  conflito: "Há versões diferentes: escolha qual vale ao abrir o jogo.",
-  adiado: "Escolha adiada. Nenhum save foi alterado.",
+  "sem-backup": msg("O Google Drive ainda não tem backup deste jogo."),
+  "sem-save": msg("Nenhum save encontrado neste PC nem no Google Drive."),
+  "sem-manifesto": msg("A Medusa ainda não achou os saves deste jogo. Jogue e salve uma vez: ao fechar, ela procura os arquivos."),
+  desligado: msg("O Google Drive está desligado (Configurações › Geral)."),
+  enviado: msg("Save enviado e conferido no Google Drive."),
+  restaurado: msg("Save do Google Drive aplicado neste PC."),
+  "restaurado-arquivos": msg("Arquivos do Google Drive aplicados (dados do Registro ficam no backup do Ludusavi)."),
+  "em-dia": msg("Tudo certo: este PC e o Google Drive têm o mesmo save."),
+  local: msg("Ainda não há cópia no Drive: ela será enviada quando o jogo fechar."),
+  "local-novo": msg("O save deste PC é o mais novo: será enviado quando o jogo fechar."),
+  mesclado: msg("Save do Drive combinado com as mudanças deste PC (arquivos diferentes, sem conflito)."),
+  "remoto-novo": msg("O Drive tem uma versão mais nova: ela será combinada ao abrir o jogo."),
+  conflito: msg("Há versões diferentes: escolha qual vale ao abrir o jogo."),
+  adiado: msg("Escolha adiada. Nenhum save foi alterado."),
 };
 
 export function CloudSyncPanel({
@@ -167,13 +168,13 @@ export function CloudSyncPanel({
   const handleDriveSync = async (restore = false, revision?: string) => {
     setSyncing(true);
     setConfirmVersion(null);
-    setSyncResult(restore ? "Importando do Google Drive…" : "Sincronizando com o Google Drive…");
+    setSyncResult(restore ? l("Importando do Google Drive…") : l("Sincronizando com o Google Drive…"));
     try {
       const status = await window.electron.hydraApi.post<string>(
         restore ? "/local/drive/restore" : "/local/drive/sync",
         { data: { shop, objectId, revision } }
       );
-      setSyncResult(driveMessages[status] ?? "Sincronização interrompida.");
+      setSyncResult(l(driveMessages[status] ?? "Sincronização interrompida."));
     } catch (error) {
       setSyncResult(error instanceof Error ? error.message : String(error));
     } finally {
@@ -229,7 +230,7 @@ export function CloudSyncPanel({
   const openFolder = (folder: string | null) => {
     if (!folder || !shop || !objectId) return;
     void window.electron.openGameSaveFolder(shop, objectId, folder).then((opened) => {
-      if (!opened) showErrorToast("A pasta não existe mais.");
+      if (!opened) showErrorToast(l("A pasta não existe mais."));
     });
   };
 
@@ -248,15 +249,15 @@ export function CloudSyncPanel({
 
   let localBody: ReactNode;
   if ((loadingInfo || relocating) && !info) {
-    localBody = <p className="cloud-sync-panel__muted">Procurando os saves…</p>;
+    localBody = <p className="cloud-sync-panel__muted">{l("Procurando os saves…")}</p>;
   } else if (!info || info.source === "none") {
     localBody = (
       <>
-        {info?.reason && info.reason !== "Ainda não encontrado" && <p className="cloud-sync-panel__muted">{info.reason}</p>}
+        {info?.reason && info.reason !== "Ainda não encontrado" && <p className="cloud-sync-panel__muted">{lmsg(info.reason)}</p>}
         <p className="cloud-sync-panel__warning">
           {info && !info.hasExecutable
-            ? "Escolha o executável do jogo (aba Geral): é por ele que a Medusa descobre onde o jogo salva."
-            : "A Medusa ainda não achou os saves deste jogo. Jogue e salve uma vez pela Medusa: quando o jogo fechar, ela procura os arquivos que ele gravou. Se preferir, escolha a pasta."}
+            ? l("Escolha o executável do jogo (aba Geral): é por ele que a Medusa descobre onde o jogo salva.")
+            : l("A Medusa ainda não achou os saves deste jogo. Jogue e salve uma vez pela Medusa: quando o jogo fechar, ela procura os arquivos que ele gravou. Se preferir, escolha a pasta.")}
         </p>
       </>
     );
@@ -264,12 +265,12 @@ export function CloudSyncPanel({
     localBody = (
       <>
         <p className="cloud-sync-panel__muted">
-          <strong>{info.engine && info.source !== "user" ? `${sourceLabel[info.source]} · ${info.engine}` : sourceLabel[info.source]}</strong>
-          {hasLocalSave && ` · ${files.length} arquivo(s) · ${formatBytes(info.totalBytes)}`}
+          <strong>{info.engine && info.source !== "user" ? `${l(sourceLabel[info.source])} · ${lmsg(info.engine)}` : l(sourceLabel[info.source])}</strong>
+          {hasLocalSave && ` · ${ln(files.length, "{{count}} arquivo", "{{count}} arquivos")} · ${formatBytes(info.totalBytes)}`}
         </p>
-        {info.note && <p className="cloud-sync-panel__warning">{info.note}</p>}
+        {info.note && <p className="cloud-sync-panel__warning">{lmsg(info.note)}</p>}
         {info.patterns.length > 0 && (
-          <ul className="cloud-sync-panel__patterns" title="Onde a Medusa procura os saves deste jogo">
+          <ul className="cloud-sync-panel__patterns" title={l("Onde a Medusa procura os saves deste jogo")}>
             {info.patterns.map((pattern) => (
               <li key={pattern}>
                 <SearchIcon />
@@ -278,7 +279,7 @@ export function CloudSyncPanel({
             ))}
           </ul>
         )}
-        {info.error && <p className="cloud-sync-panel__warning">Erro ao procurar: {info.error}</p>}
+        {info.error && <p className="cloud-sync-panel__warning">{l("Erro ao procurar: {{erro}}", { erro: lmsg(info.error) })}</p>}
         {hasLocalSave && (
           <ul className="cloud-sync-panel__files">
             {files.slice(0, 50).map((file) => {
@@ -294,7 +295,7 @@ export function CloudSyncPanel({
                   <button
                     type="button"
                     className="cloud-sync-panel__icon-button"
-                    title="Mostrar no Explorer"
+                    title={l("Mostrar no Explorer")}
                     onClick={() => window.electron.showItemInFolder(file.path)}
                   >
                     <LinkExternalIcon />
@@ -303,12 +304,12 @@ export function CloudSyncPanel({
               );
             })}
             {files.length > 50 && (
-              <li className="cloud-sync-panel__muted">…e mais {files.length - 50} arquivo(s).</li>
+              <li className="cloud-sync-panel__muted">{ln(files.length - 50, "…e mais {{count}} arquivo.", "…e mais {{count}} arquivos.")}</li>
             )}
           </ul>
         )}
         {!hasLocalSave && !info.error && (
-          <p className="cloud-sync-panel__muted">O jogo ainda não gravou nenhum save neste lugar.</p>
+          <p className="cloud-sync-panel__muted">{l("O jogo ainda não gravou nenhum save neste lugar.")}</p>
         )}
       </>
     );
@@ -318,25 +319,24 @@ export function CloudSyncPanel({
   if (info && !info.driveEnabled) {
     driveBody = (
       <p className="cloud-sync-panel__warning">
-        Desligado. Ative “Salvar no meu Google Drive” em Configurações › Geral para guardar e restaurar os saves
-        automaticamente.
+        {l("Desligado. Ative “Salvar no meu Google Drive” em Configurações › Geral para guardar e restaurar os saves automaticamente.")}
       </p>
     );
   } else if (loadingVersions && !versions) {
     driveBody = (
       <p className="cloud-sync-panel__backup-state-label cloud-sync-panel__muted">
         <SyncIcon className="cloud-sync-panel__sync-icon" />
-        Consultando o Google Drive (pode levar alguns segundos)…
+        {l("Consultando o Google Drive (pode levar alguns segundos)…")}
       </p>
     );
   } else if (versionsError) {
-    driveBody = <p className="cloud-sync-panel__warning">{versionsError}</p>;
+    driveBody = <p className="cloud-sync-panel__warning">{lmsg(versionsError)}</p>;
   } else if (versions && versions.total === 0) {
-    driveBody = <p className="cloud-sync-panel__muted">Ainda não há nenhuma cópia deste jogo no Drive.</p>;
+    driveBody = <p className="cloud-sync-panel__muted">{l("Ainda não há nenhuma cópia deste jogo no Drive.")}</p>;
   } else if (versions && latest) {
-    let summary = "O Drive tem uma versão que este PC ainda não usou: ela será aplicada ao abrir o jogo.";
-    if (thisPcIsLatest) summary = "Este PC está em dia com o Google Drive.";
-    else if (versions.conflicts > 1) summary = "Há versões vindas de PCs diferentes: escolha qual vale ao abrir o jogo.";
+    let summary = l("O Drive tem uma versão que este PC ainda não usou: ela será aplicada ao abrir o jogo.");
+    if (thisPcIsLatest) summary = l("Este PC está em dia com o Google Drive.");
+    else if (versions.conflicts > 1) summary = l("Há versões vindas de PCs diferentes: escolha qual vale ao abrir o jogo.");
     driveBody = (
       <>
         <p className={thisPcIsLatest ? "cloud-sync-panel__ok" : "cloud-sync-panel__muted"}>
@@ -348,9 +348,9 @@ export function CloudSyncPanel({
             <li key={version.id} className="cloud-sync-panel__version">
               <HistoryIcon />
               <span>{formatDate(version.date)}</span>
-              {version.latest && <span className="cloud-sync-panel__badge">mais recente</span>}
+              {version.latest && <span className="cloud-sync-panel__badge">{l("mais recente")}</span>}
               {version.thisPc && (
-                <span className="cloud-sync-panel__badge cloud-sync-panel__badge--pc">usada neste PC</span>
+                <span className="cloud-sync-panel__badge cloud-sync-panel__badge--pc">{l("usada neste PC")}</span>
               )}
               {!version.thisPc && (
                 <button
@@ -361,15 +361,15 @@ export function CloudSyncPanel({
                     confirmVersion === version.id ? void handleDriveSync(true, version.id) : setConfirmVersion(version.id)
                   }
                 >
-                  {confirmVersion === version.id ? "Confirmar: trocar o save deste PC" : "Usar esta versão"}
+                  {confirmVersion === version.id ? l("Confirmar: trocar o save deste PC") : l("Usar esta versão")}
                 </button>
               )}
             </li>
           ))}
         </ul>
         <p className="cloud-sync-panel__muted">
-          {versions.total} versão(ões) guardada(s). Versões antigas nunca são apagadas. Ao usar uma versão do Drive,
-          o save atual deste PC vira uma cópia de recuperação.
+          {ln(versions.total, "{{count}} versão guardada.", "{{count}} versões guardadas.")}{" "}
+          {l("Versões antigas nunca são apagadas. Ao usar uma versão do Drive, o save atual deste PC vira uma cópia de recuperação.")}
         </p>
       </>
     );
@@ -379,17 +379,16 @@ export function CloudSyncPanel({
     <div className="cloud-sync-panel">
       <div className="cloud-sync-panel__section-header">
         <h2>Saves</h2>
-        <p>Onde ficam os saves deste jogo e a cópia deles no Google Drive.</p>
+        <p>{l("Onde ficam os saves deste jogo e a cópia deles no Google Drive.")}</p>
       </div>
 
       {info?.steamOriginal && (
         <section className="cloud-sync-panel__steam-original" role="note">
           <XCircleFillIcon size={20} />
           <div>
-            <strong>Jogo original da Steam (não desbloqueado)</strong>
+            <strong>{l("Jogo original da Steam (não desbloqueado)")}</strong>
             <p>
-              Este jogo usa a steam_api legítima, por isso o Goldberg não funciona nele: conquistas e Steam Cloud ficam com a
-              sua conta Steam. O backup dos saves no Google Drive pela Medusa continua funcionando.
+              {l("Este jogo usa a steam_api legítima, por isso o Goldberg não funciona nele: conquistas e Steam Cloud ficam com a sua conta Steam. O backup dos saves no Google Drive pela Medusa continua funcionando.")}
             </p>
           </div>
         </section>
@@ -398,11 +397,11 @@ export function CloudSyncPanel({
       <section className="cloud-sync-panel__card">
         <div className="cloud-sync-panel__card-header">
           <h3>
-            <FileDirectoryIcon /> Arquivos de save neste PC
+            <FileDirectoryIcon /> {l("Arquivos de save neste PC")}
           </h3>
           <Button type="button" theme="outline" onClick={() => void loadInfo()} disabled={loadingInfo}>
             <SyncIcon className={loadingInfo ? "cloud-sync-panel__sync-icon" : undefined} />
-            Atualizar
+            {l("Atualizar")}
           </Button>
         </div>
         {localBody}
@@ -410,21 +409,21 @@ export function CloudSyncPanel({
           {(folders.length ? folders : info?.folders ?? []).slice(0, 3).map((folder) => (
             <Button key={folder} type="button" theme="outline" onClick={() => openFolder(folder)} title={folder}>
               <FileDirectoryIcon />
-              Abrir {folderLabel(folder) || folder}
+              {l("Abrir {{nome}}", { nome: folderLabel(folder) || folder })}
             </Button>
           ))}
           <Button type="button" theme="outline" onClick={() => void relocate("search")} disabled={relocating || loadingInfo}>
             <SearchIcon className={relocating ? "cloud-sync-panel__sync-icon" : undefined} />
-            Procurar de novo
+            {l("Procurar de novo")}
           </Button>
           <Button type="button" theme="outline" onClick={() => setShowCloudSyncFilesModal(true)} disabled={uploadingBackup}>
             <FileDirectoryIcon />
-            Escolher pasta dos saves
+            {l("Escolher pasta dos saves")}
           </Button>
           {info?.customFolder && (
             <Button type="button" theme="outline" onClick={() => void relocate("auto")} disabled={relocating}>
               <SyncIcon />
-              Usar detecção automática
+              {l("Usar detecção automática")}
             </Button>
           )}
         </div>
@@ -438,20 +437,20 @@ export function CloudSyncPanel({
           {info?.driveEnabled && (
             <Button type="button" theme="outline" onClick={() => void loadVersions()} disabled={loadingVersions}>
               <SyncIcon className={loadingVersions ? "cloud-sync-panel__sync-icon" : undefined} />
-              Atualizar
+              {l("Atualizar")}
             </Button>
           )}
         </div>
         {info?.driveEnabled !== false && (
           <p className="cloud-sync-panel__muted">
-            Automático: confere e baixa o save do Drive antes do jogo abrir, e envia quando o jogo fecha.
+            {l("Automático: confere e baixa o save do Drive antes do jogo abrir, e envia quando o jogo fecha.")}
           </p>
         )}
         {driveBody}
         <div className="cloud-sync-panel__actions">
           <Button type="button" disabled={syncing || !game || !info?.driveEnabled} onClick={() => handleDriveSync()}>
             <SyncIcon className={syncing ? "cloud-sync-panel__sync-icon" : undefined} />
-            Sincronizar agora
+            {l("Sincronizar agora")}
           </Button>
           <Button
             type="button"
@@ -460,12 +459,12 @@ export function CloudSyncPanel({
             onClick={() => handleDriveSync(true)}
           >
             <DownloadIcon />
-            Importar do Google Drive
+            {l("Importar do Google Drive")}
           </Button>
           {!!info?.recoveries && (
             <Button type="button" theme="outline" onClick={() => openFolder(info.storage)}>
               <HistoryIcon />
-              Cópias de recuperação ({info.recoveries})
+              {l("Cópias de recuperação ({{count}})", { count: info.recoveries })}
             </Button>
           )}
         </div>
@@ -475,14 +474,14 @@ export function CloudSyncPanel({
       <section className="cloud-sync-panel__card">
         <div className="cloud-sync-panel__card-header">
           <h3>
-            <HistoryIcon /> Cópias manuais
+            <HistoryIcon /> {l("Cópias manuais")}
           </h3>
         </div>
         <p className="cloud-sync-panel__muted">
-          Cópias guardadas só neste PC, ou num arquivo para levar para outro lugar.
+          {l("Cópias guardadas só neste PC, ou num arquivo para levar para outro lugar.")}
         </p>
         <CheckboxField
-          label="Fazer uma cópia local automática depois de jogar"
+          label={l("Fazer uma cópia local automática depois de jogar")}
           checked={automaticCloudSync}
           disabled={!game?.executablePath}
           onChange={onToggleAutomaticCloudSync}
@@ -495,15 +494,15 @@ export function CloudSyncPanel({
             disabled={uploadingBackup || !hasBackup}
           >
             {uploadingBackup ? <SyncIcon className="cloud-sync-panel__sync-icon" /> : <UploadIcon />}
-            Criar cópia local agora
+            {l("Criar cópia local agora")}
           </Button>
           <Button type="button" theme="outline" onClick={handleExportSave} disabled={uploadingBackup || !hasBackup}>
             <UploadIcon />
-            Exportar save (arquivo)
+            {l("Exportar save (arquivo)")}
           </Button>
           <Button type="button" theme="outline" onClick={handleImportSave}>
             <DownloadIcon />
-            Importar save
+            {l("Importar save")}
           </Button>
         </div>
       </section>

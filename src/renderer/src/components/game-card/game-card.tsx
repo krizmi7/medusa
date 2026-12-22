@@ -5,6 +5,7 @@ import { Badge } from "../badge/badge";
 import { GameCoverPlaceholder } from "../game-cover/game-cover-placeholder";
 
 import "./game-card.scss";
+import { l, ln, locale } from "@shared/l";
 
 export interface GameCardProps
   extends React.DetailedHTMLProps<
@@ -21,7 +22,7 @@ const toneOf = (score?: number | null): Tone =>
   !score || score >= 6 ? "positive" : score === 5 ? "mixed" : "negative";
 
 const formatPercent = (value: number) =>
-  `${value.toLocaleString("pt-BR", { maximumFractionDigits: value < 10 ? 1 : 0 })}%`;
+  `${value.toLocaleString(locale(), { maximumFractionDigits: value < 10 ? 1 : 0 })}%`;
 
 /**
  * Card de jogo da página inicial (identidade do Medusa).
@@ -88,7 +89,7 @@ export function GameCard({ game, layout = "stack", ...props }: GameCardProps) {
         {layout === "stack" && typeof game.reviewPercent === "number" && (
           <span
             className={`game-card__score game-card__score--${toneOf(game.reviewScore)}`}
-            title={game.reviewLabel ?? "Avaliações na Steam"}
+            title={game.reviewLabel ?? l("Avaliações na Steam")}
           >
             {game.reviewPercent}%
           </span>
@@ -103,11 +104,11 @@ export function GameCard({ game, layout = "stack", ...props }: GameCardProps) {
         {typeof game.platinumAchievementCount === "number" ? (
           <p
             className="game-card__achievements"
-            title="Conquistas da Steam · % de jogadores que têm a conquista mais rara"
+            title={l("Conquistas da Steam · % de jogadores que têm a conquista mais rara")}
           >
-            <strong>🏆 {game.platinumAchievementCount} conquistas</strong>
+            <strong>🏆 {ln(game.platinumAchievementCount, "{{count}} conquista", "{{count}} conquistas")}</strong>
             {typeof game.platinumRarestPercent === "number" && (
-              <span>· a mais rara: {formatPercent(game.platinumRarestPercent)}</span>
+              <span>· {l("a mais rara: {{percent}}", { percent: formatPercent(game.platinumRarestPercent) })}</span>
             )}
           </p>
         ) : (
@@ -126,12 +127,12 @@ export function GameCard({ game, layout = "stack", ...props }: GameCardProps) {
             )}
           </ul>
         ) : (
-          <p className="game-card__no-sources">Sem download nas suas fontes</p>
+          <p className="game-card__no-sources">{l("Sem download nas suas fontes")}</p>
         )}
         {layout === "row" && typeof game.reviewPercent === "number" && (
           <p
             className={`game-card__rating game-card__rating--${toneOf(game.reviewScore)}`}
-            title={game.reviewLabel ?? "Avaliações na Steam"}
+            title={game.reviewLabel ?? l("Avaliações na Steam")}
           >
             <ThumbsupIcon size={12} />
             {game.reviewPercent}%

@@ -1,0 +1,54 @@
+/** Textos próprios da Medusa: nada preso em português e todos os idiomas completos. */
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const ts = require("typescript");
+const { root, markedTexts, serviceMessages, looseTexts, FIXED } = require("./idiomas-textos.cjs");
+
+const dir = path.join(root, "src/locales/medusa");
+const languages = Object.fromEntries(
+  fs.readdirSync(dir).filter((file) => file.endsWith(".json")).map((file) => [file.slice(0, -5), JSON.parse(fs.readFileSync(path.join(dir, file), "utf8"))])
+);
+assert.ok(languages.en && languages.es, "inglês (reserva dos outros idiomas) e espanhol");
+
+const loose = looseTexts();
+assert.deepEqual(loose, [], "texto em português fora de l():\n" + loose.join("\n"));
+
+const wanted = new Set([...markedTexts().keys(), ...serviceMessages().keys(), ...FIXED]);
+const variables = (text) => [...new Set(text.match(/\{\{\w+\}\}/g) ?? [])].sort().join(" ");
+for (const [language, texts] of Object.entries(languages)) {
+  const missing = [...wanted].filter((text) => !texts[text]);
+  assert.deepEqual(missing, [], `${language}: sem tradução`);
+  const extra = Object.keys(texts).filter((text) => !wanted.has(text));
+  assert.deepEqual(extra, [], `${language}: tradução de texto que não existe mais`);
+  for (const [text, translated] of Object.entries(texts)) assert.equal(variables(translated), variables(text), `${language}: variáveis de "${text}"`);
+  // Os três tipos de conquista nunca se confundem, em nenhum idioma.
+  const origins = [texts["Local do Medusa"], "Goldberg", texts["Emulador"], "Steam"];
+  assert.equal(new Set(origins).size, origins.length, `${language}: origens das conquistas`);
+}
+
+// Busca e preenchimento.
+const core = { exports: {} };
+new Function("exports", "module", ts.transpileModule(fs.readFileSync(path.join(root, "src/shared/l-core.ts"), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText)(core.exports, core);
+const { fill, isPortuguese, lookup, lookupMessage } = core.exports;
+const { en, es } = languages;
+assert.ok(isPortuguese("pt-BR") && isPortuguese("pt-PT") && isPortuguese(null) && !isPortuguese("en") && !isPortuguese("fr"));
+assert.equal(fill(lookup("Nível {{level}}", [en]), { level: 5 }), "Level 5");
+assert.equal(lookup("Voltar", []), "Voltar");
+assert.equal(lookup("Voltar", [{}, en]), "Back", "sem o texto no idioma: inglês");
+assert.equal(lookupMessage("Feche o jogo antes de sincronizar o save.", [es, en]), es["Feche o jogo antes de sincronizar o save."]);
+assert.equal(lookupMessage("steam_appid.txt criado (620) em D:\\Jogos\\P2", [en]), "steam_appid.txt created (620) in D:\\Jogos\\P2");
+assert.equal(lookupMessage("Não foi possível escrever em C:\\a: EPERM: x", [en]), "Could not write to C:\\a: EPERM: x");
+assert.equal(lookupMessage("ETIMEDOUT 1.2.3.4", [en]), "ETIMEDOUT 1.2.3.4", "mensagem desconhecida fica como veio");
+assert.equal(lookupMessage("Hollow Knight", [en]), "Hollow Knight");
+console.log(`OK: ${wanted.size} textos em ${Object.keys(languages).length} idiomas (mais o português)`);
+
+// Arquivos herdados do Hydra: português e espanhol sem nada caindo no inglês.
+const inherited = (language) => JSON.parse(fs.readFileSync(path.join(root, "src/locales", language, "translation.json"), "utf8"));
+const base = inherited("en");
+for (const language of ["pt-BR", "es"]) {
+  const own = inherited(language);
+  const missing = Object.keys(base).filter((section) => typeof base[section] === "object").flatMap((section) => Object.keys(base[section]).filter((key) => !own[section]?.[key]).map((key) => `${section}.${key}`));
+  assert.deepEqual(missing, [], `${language}: textos que apareceriam em inglês`);
+}
+console.log("OK: português e espanhol completos nos arquivos herdados");

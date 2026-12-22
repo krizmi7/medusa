@@ -52,6 +52,7 @@ import { sortBy } from "lodash-es";
 import { useDispatch } from "react-redux";
 import { SidebarAddingCustomGameModal } from "./sidebar-adding-custom-game-modal";
 import { SidebarGameItem } from "./sidebar-game-item";
+import { l } from "@shared/l";
 
 const SIDEBAR_MIN_WIDTH = 200;
 const SIDEBAR_INITIAL_WIDTH = 250;
@@ -686,7 +687,7 @@ export function Sidebar() {
         {/* Medusa: lista da biblioteca (Biblioteca e página do jogo). A navegação, o perfil,
             o Big Picture e o Modo Lite ficam na barra superior. */}
         <div className="sidebar__rail-header">
-          <span className="sidebar__rail-title">Biblioteca</span>
+          <span className="sidebar__rail-title">{l("Biblioteca")}</span>
           <span className="sidebar__rail-count">{sortedLibrary.length}</span>
         </div>
 

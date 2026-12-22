@@ -8,6 +8,7 @@ import "./cloud-sync-files-modal.scss";
 import { formatBytes } from "@shared";
 import { useToast } from "@renderer/hooks";
 import { useForm } from "react-hook-form";
+import { l } from "@shared/l";
 
 export interface CloudSyncFilesModalProps
   extends Omit<ModalProps, "children" | "title"> {}
@@ -138,7 +139,7 @@ export function CloudSyncFilesModal({
                 onClick={handleAddCustomPathClick}
               >
                 <FileDirectoryIcon />
-                Selecionar pasta de saves
+                {l("Selecionar pasta de saves")}
               </Button>
             }
           />

@@ -22,6 +22,7 @@ import {
   readTransitionsEnabled,
   setTransitionsEnabled,
 } from "@renderer/helpers/transitions-preference";
+import { l } from "@shared/l";
 
 interface LanguageOption {
   option: string;
@@ -297,15 +298,13 @@ export function SettingsContextGeneral(_props: Readonly<SettingsContextGeneralPr
 
         {/* Medusa: Modo Lite logo abaixo do Big Picture. Trocar reinicia o app no modo escolhido. */}
         <CheckboxField
-          label="Modo Lite"
+          label={l("Modo Lite")}
           checked={liteSwitching}
           disabled={liteSwitching}
           onChange={() => void switchLiteMode(true)}
         />
         <p className="settings-context-general__hint">
-          Janela compacta só com biblioteca, pesquisa, downloads e o botão de jogar, sem efeitos,
-          sem aceleração de vídeo e sem tarefas de fundo dispensáveis. O Medusa reinicia para
-          aplicar; downloads, saves, conquistas e configurações são mantidos.
+          {l("Janela compacta só com biblioteca, pesquisa, downloads e o botão de jogar, sem efeitos, sem aceleração de vídeo e sem tarefas de fundo dispensáveis. O Medusa reinicia para aplicar; downloads, saves, conquistas e configurações são mantidos.")}
         </p>
       </div>
 
@@ -329,7 +328,7 @@ export function SettingsContextGeneral(_props: Readonly<SettingsContextGeneralPr
         <h3>Interface</h3>
 
         <CheckboxField
-          label="Animações de transição"
+          label={l("Animações de transição")}
           checked={transitionsEnabled}
           onChange={() => {
             const next = !transitionsEnabled;
@@ -338,8 +337,7 @@ export function SettingsContextGeneral(_props: Readonly<SettingsContextGeneralPr
           }}
         />
         <p className="settings-context-general__hint">
-          Desliza as páginas ao navegar (para a esquerda ao avançar, para a direita ao voltar).
-          Desligue para trocar de página na hora.
+          {l("Desliza as páginas ao navegar (para a esquerda ao avançar, para a direita ao voltar). Desligue para trocar de página na hora.")}
         </p>
       </div>
 

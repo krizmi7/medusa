@@ -19,6 +19,7 @@ import path from "node:path";
 import type { Game } from "@types";
 import { db, levelKeys } from "@main/level";
 import { logger } from "./logger";
+import { l, lmsg } from "@shared/l";
 
 interface CompatTool { id: string; file: string; label: string; description: string }
 interface CompatFix { id: string; engine?: string; label: string; description: string; args: string[]; conflicts?: string[] }
@@ -249,9 +250,9 @@ export async function diagnoseGame(game: Game, executablePath = game.executableP
     const first = fresh[0] ?? found[0];
     const fixed = turnedOn.length > 0 || !!first?.tool;
     const body = fixed
-      ? "A Medusa encontrou um problema de compatibilidade e já preparou a correção. Feche o jogo e abra de novo pela Medusa."
-      : (first ? first.title + ". " : "") + "Feche o jogo e abra de novo pela Medusa. " + (first?.detail ?? "");
-    new Notification({ title: "Reinicie o jogo — " + game.title, body: body.trim().slice(0, 240) }).show();
+      ? l("A Medusa encontrou um problema de compatibilidade e já preparou a correção. Feche o jogo e abra de novo pela Medusa.")
+      : (first ? lmsg(first.title) + ". " : "") + l("Feche o jogo e abra de novo pela Medusa.") + " " + lmsg(first?.detail ?? "");
+    new Notification({ title: l("Reinicie o jogo — {{jogo}}", { jogo: game.title }), body: body.trim().slice(0, 240) }).show();
   }
   if (found.length) logger.info("Compatibilidade:", game.title, found.map((issue) => issue.id).join(", "), turnedOn.length ? "→ " + turnedOn.join(", ") : "");
   return next;

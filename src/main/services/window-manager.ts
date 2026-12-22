@@ -29,6 +29,7 @@ import { orderBy, slice } from "lodash-es";
 import path from "node:path";
 import { logger } from "./logger";
 import { isLiteMode } from "./lite-mode";
+import { decimal, l } from "@shared/l";
 
 export class WindowManager {
   public static mainWindow: Electron.BrowserWindow | null = null;
@@ -744,7 +745,7 @@ export class WindowManager {
         ...generateAchievementCustomNotificationTest(t, language),
         points: 18,
         xp: 18,
-        rarity: { id: "incomum", label: "Incomum · 34% dos jogadores" },
+        rarity: { id: "incomum", label: `${l("Incomum")} · ${l("{{percent}}% dos jogadores", { percent: 34 })}` },
       },
       {
         ...generateAchievementCustomNotificationTest(t, language, {
@@ -753,22 +754,22 @@ export class WindowManager {
         }),
         points: 245,
         xp: 245,
-        rarity: { id: "mitica", label: "Mítica · 0,5% dos jogadores" },
+        rarity: { id: "mitica", label: `${l("Mítica")} · ${l("{{percent}}% dos jogadores", { percent: decimal(0.5) })}` },
       },
       {
         ...generateAchievementCustomNotificationTest(t, language, {
           isPlatinum: true,
         }),
         kind: "platinum",
-        title: "Jogo platinado",
-        description: "Todas as 42 conquistas · bônus de 980 XP",
+        title: l("Jogo platinado"),
+        description: l("Todas as {{count}} conquistas · bônus de {{xp}} XP", { count: 42, xp: 980 }),
         points: 980,
         xp: 980,
       },
       {
         kind: "level",
-        title: "Nível 5",
-        description: "Você subiu de nível na Medusa",
+        title: l("Nível {{level}}", { level: 5 }),
+        description: l("Você subiu de nível na Medusa"),
         isHidden: false,
         isRare: true,
         isPlatinum: false,
@@ -963,7 +964,7 @@ export class WindowManager {
       alwaysOnTop: true,
       backgroundColor: "#0b0f0e",
       icon,
-      title: "Escolher save",
+      title: l("Escolher save"),
       webPreferences: {
         preload: path.join(__dirname, "../preload/index.mjs"),
         sandbox: false,

@@ -38,6 +38,8 @@ import { FilterSection } from "./filter-section";
 import { GameItem } from "./game-item";
 import { ViewOptions, ViewMode } from "../library/view-options";
 import { Pagination } from "./pagination";
+import { l, ln } from "@shared/l";
+import { lx } from "@renderer/lx";
 
 const ProtonCompatibilitySection = lazy(async () => {
   const mod = await import("./proton-compatibility-section");
@@ -615,11 +617,11 @@ export default function Catalogue() {
   return (
     <div className="catalogue" ref={cataloguePageRef}>
       {/* Medusa: filtros à esquerda (fixos ao rolar), resultados em lista à direita. */}
-      <aside className="catalogue__filters-container" aria-label="Filtros de busca">
+      <aside className="catalogue__filters-container" aria-label={l("Filtros de busca")}>
         <div className="catalogue__filters-head">
           <span className="catalogue__filters-head-title">
             <FilterIcon size={16} />
-            Filtros
+            {l("Filtros")}
           </span>
           {selectedFiltersCount > 0 && (
             <button
@@ -627,7 +629,7 @@ export default function Catalogue() {
               className="catalogue__filters-clear"
               onClick={() => dispatch(setFilters(clearAllCategoryFilters))}
             >
-              Limpar ({formatNumber(selectedFiltersCount)})
+              {l("Limpar ({{count}})", { count: formatNumber(selectedFiltersCount) })}
             </button>
           )}
         </div>
@@ -730,8 +732,8 @@ export default function Catalogue() {
             <AppsIcon size={22} />
           </span>
           <div className="catalogue__hero-text">
-            <h1>Catálogo</h1>
-            <p>Os jogos das suas fontes de download, prontos para adicionar à biblioteca.</p>
+            <h1>{l("Catálogo")}</h1>
+            <p>{l("Os jogos das suas fontes de download, prontos para adicionar à biblioteca.")}</p>
           </div>
         </header>
 
@@ -741,9 +743,9 @@ export default function Catalogue() {
             <input
               type="search"
               value={searchText}
-              placeholder="Buscar no catálogo (nome, sigla ou apelido)"
+              placeholder={l("Buscar no catálogo (nome, sigla ou apelido)")}
               onChange={(event) => setSearchText(event.target.value)}
-              aria-label="Buscar no catálogo"
+              aria-label={l("Buscar no catálogo")}
               spellCheck={false}
             />
             {searchText && (
@@ -751,7 +753,7 @@ export default function Catalogue() {
                 type="button"
                 className="catalogue__search-clear"
                 onClick={() => setSearchText("")}
-                aria-label="Limpar busca"
+                aria-label={l("Limpar busca")}
               >
                 <XIcon size={14} />
               </button>
@@ -791,21 +793,21 @@ export default function Catalogue() {
                 "catalogue__select-button--active": selectionMode,
               })}
               onClick={handleToggleSelectionMode}
-              title={selectionMode ? "Sair da seleção" : "Selecionar vários"}
+              title={selectionMode ? l("Sair da seleção") : l("Selecionar vários")}
             >
               {selectionMode ? <XIcon size={16} /> : <ChecklistIcon size={16} />}
-              <span>{selectionMode ? "Sair da seleção" : "Selecionar"}</span>
+              <span>{selectionMode ? l("Sair da seleção") : l("Selecionar")}</span>
             </button>
           </div>
         </div>
 
         <div className="catalogue__summary">
           <span className="catalogue__result-count">
-            {formatNumber(itemsCount)} {itemsCount === 1 ? "resultado" : "resultados"}
+            {ln(itemsCount, "{{count}} resultado", "{{count}} resultados", { count: formatNumber(itemsCount) })}
             {filters.title?.trim() ? (
               <>
                 {" "}
-                para <strong>“{filters.title.trim()}”</strong>
+                {lx("para {{busca}}", { busca: <strong>“{filters.title.trim()}”</strong> })}
               </>
             ) : null}
           </span>

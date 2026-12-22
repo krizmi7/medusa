@@ -377,12 +377,20 @@
       #mds-window-controls button:disabled:hover{background:transparent}`;
     const bar = document.createElement("div");
     bar.id = "mds-window-controls";
-    bar.setAttribute("aria-label", "Controles da janela");
+    bar.setAttribute("aria-label", tr("Controles da janela"));
+    // A interface traduz os textos; ao trocar de idioma, só as dicas mudam.
+    const labels = [];
+    window.addEventListener("medusa-language", () => {
+      bar.setAttribute("aria-label", tr("Controles da janela"));
+      for (const [button, text] of labels) button.title = tr(text);
+      updateMaximize();
+    });
     const make = (name, title, action, disabled) => {
       const button = document.createElement("button");
       button.type = "button";
       button.className = `mds-${name}`;
-      button.title = title;
+      button.title = tr(title);
+      labels.push([button, title]);
       button.tabIndex = -1;
       button.innerHTML = ICONS[name];
       if (disabled) button.disabled = true;
@@ -402,10 +410,14 @@
     document.documentElement.appendChild(bar);
   }
 
+  function tr(text) {
+    return typeof window.__medusaText === "function" ? window.__medusaText(text) : text;
+  }
+
   function updateMaximize() {
     if (!maximizeButton) return;
     maximizeButton.innerHTML = maximized ? ICONS.restore : ICONS.maximize;
-    maximizeButton.title = maximized ? "Restaurar" : "Maximizar";
+    maximizeButton.title = tr(maximized ? "Restaurar" : "Maximizar");
   }
 
   window.__medusaWinState = (state) => {

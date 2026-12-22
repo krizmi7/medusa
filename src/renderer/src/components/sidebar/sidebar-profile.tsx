@@ -4,6 +4,7 @@ import { ChevronDownIcon, PersonIcon, VideoIcon, ZapIcon } from "@renderer/compo
 import cn from "classnames";
 
 import { useLiteModeSwitch } from "@renderer/hooks";
+import { l } from "@shared/l";
 
 interface ProfileSummary {
   nickname: string;
@@ -67,7 +68,7 @@ export function ProfileMenu() {
   }, [open]);
 
   const active = location.pathname === "/profile";
-  const name = profile?.nickname ?? "Perfil";
+  const name = profile?.nickname ?? l("Perfil");
 
   return (
     <div className="profile-menu" ref={rootRef}>
@@ -107,7 +108,7 @@ export function ProfileMenu() {
             }}
           >
             <PersonIcon size={16} />
-            <span>Ver perfil</span>
+            <span>{l("Ver perfil")}</span>
           </button>
           <span className="profile-menu__separator" aria-hidden="true" />
           <button
@@ -128,14 +129,14 @@ export function ProfileMenu() {
             role="menuitem"
             className="profile-menu__item"
             disabled={liteSwitching}
-            title="Reinicia numa janela compacta e leve"
+            title={l("Reinicia numa janela compacta e leve")}
             onClick={() => {
               setOpen(false);
               void switchLiteMode(true);
             }}
           >
             <ZapIcon size={16} />
-            <span>Modo Lite</span>
+            <span>{l("Modo Lite")}</span>
           </button>
         </div>
       )}

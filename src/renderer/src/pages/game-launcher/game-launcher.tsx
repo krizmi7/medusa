@@ -8,6 +8,7 @@ import { logger } from "@renderer/logger";
 import { average } from "color.js";
 import type { Game, GameShop, ShopAssets } from "@types";
 import "./game-launcher.scss";
+import { l, lmsg } from "@shared/l";
 
 type PreflightStatus = "idle" | "checking" | "downloading" | "installing" | "complete" | "error";
 
@@ -242,7 +243,7 @@ export default function GameLauncher() {
   }, [artDone, windowShown, startsWithSaveCheck]);
 
   const statusMessage = useMemo(() => {
-    if (checkingSaves) return saveStep ?? "Conferindo os saves com o Google Drive";
+    if (checkingSaves) return (saveStep && lmsg(saveStep)) ?? l("Conferindo os saves com o Google Drive");
     switch (preflightStatus) {
       case "checking":
         return t("preflight_checking");
@@ -310,7 +311,7 @@ export default function GameLauncher() {
         </div>
 
         <div className="game-launcher__state">
-          <span className="game-launcher__eyebrow">{busy ? "Preparando" : "Iniciando"}</span>
+          <span className="game-launcher__eyebrow">{busy ? l("Preparando") : l("Iniciando")}</span>
           <p className="game-launcher__status" title={statusMessage}>
             {saveResult && !checkingSaves ? `✓ ${saveResult}` : statusMessage}
           </p>
@@ -321,13 +322,13 @@ export default function GameLauncher() {
 
         <div className="game-launcher__meta">
           {playTime > 0 && (
-            <span className="game-launcher__stat" title="Tempo de jogo">
+            <span className="game-launcher__stat" title={l("Tempo de jogo")}>
               <ClockIcon size={12} />
               {formatPlayTime(playTime)}
             </span>
           )}
           {achievementCount > 0 && (
-            <span className="game-launcher__stat" title="Conquistas">
+            <span className="game-launcher__stat" title={l("Conquistas")}>
               <TrophyIcon size={12} />
               {unlockedAchievements}/{achievementCount}
             </span>

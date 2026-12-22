@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { useToast } from "./use-toast";
+import { l } from "@shared/l";
 
 /**
  * Liga/desliga o Modo Lite. O Medusa reinicia sozinho no modo escolhido; downloads ativos são
@@ -17,21 +18,21 @@ export function useLiteModeSwitch() {
         const result = await window.electron.switchLiteMode(on);
         if (result.ok) {
           showSuccessToast(
-            on ? "Abrindo o Modo Lite" : "Abrindo a interface completa",
-            "O Medusa vai reiniciar agora. Downloads em andamento continuam depois."
+            on ? l("Abrindo o Modo Lite") : l("Abrindo a interface completa"),
+            l("O Medusa vai reiniciar agora. Downloads em andamento continuam depois.")
           );
           return;
         }
         setSwitching(false);
         if (result.reason === "game-running") {
           showErrorToast(
-            "Feche o jogo primeiro",
-            "Com um jogo aberto o Medusa não reinicia, para não perder o tempo de jogo nem o save."
+            l("Feche o jogo primeiro"),
+            l("Com um jogo aberto o Medusa não reinicia, para não perder o tempo de jogo nem o save.")
           );
         }
       } catch {
         setSwitching(false);
-        showErrorToast("Não foi possível trocar de modo", "Tente novamente.");
+        showErrorToast(l("Não foi possível trocar de modo"), l("Tente novamente."));
       }
     },
     [switching, showErrorToast, showSuccessToast]

@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, CheckboxField, TextField } from "@renderer/components";
 import { AlertIcon, CheckCircleIcon, FileIcon, KeyIcon, PersonIcon } from "@renderer/components/icons";
 import "./settings-profile.scss";
+import { l, lmsg, msg } from "@shared/l";
+import { lx } from "@renderer/lx";
 
 type DriveKey = { clientId: string; clientSecret: string };
 type KeyInfo = { configured: boolean; sharedClient: boolean; clientId: string | null };
@@ -14,17 +16,17 @@ function keyFromJson(text: string): DriveKey {
   try {
     data = JSON.parse(text);
   } catch {
-    throw Error("O arquivo não é um JSON válido. Escolha o client_secret_….json baixado do Google Cloud.");
+    throw Error(l("O arquivo não é um JSON válido. Escolha o client_secret_….json baixado do Google Cloud."));
   }
   const root = (data && typeof data === "object" ? data : {}) as Record<string, unknown>;
   if (root.web) {
-    throw Error("Esta chave é do tipo “Aplicativo da Web”. No Google Cloud, crie uma do tipo “App para computador”.");
+    throw Error(l("Esta chave é do tipo “Aplicativo da Web”. No Google Cloud, crie uma do tipo “App para computador”."));
   }
   const fields = (root.installed ?? (root.client_id ? root : null)) as Record<string, unknown> | null;
   if (fields && typeof fields.client_id === "string" && typeof fields.client_secret === "string") {
     return { clientId: fields.client_id.trim(), clientSecret: fields.client_secret.trim() };
   }
-  throw Error("Este arquivo não tem uma chave do Google (client_id e client_secret).");
+  throw Error(l("Este arquivo não tem uma chave do Google (client_id e client_secret)."));
 }
 
 /** Campos digitados: aceita o JSON inteiro colado e ignora sobras como aspas, vírgulas e "redirect_uris". */
@@ -83,7 +85,7 @@ export function SettingsDrive() {
     void refresh().catch((error) => setMessage({ text: errorText(error), error: true }));
   }, [refresh]);
 
-  const perform = async (action: () => Promise<unknown>, done: string, waiting = "Aguarde…") => {
+  const perform = async (action: () => Promise<unknown>, done: string, waiting = l("Aguarde…")) => {
     setBusy(true);
     setMessage({ text: waiting });
     try {
@@ -102,8 +104,8 @@ export function SettingsDrive() {
   const connect = async (driveKey: DriveKey) => {
     const ok = await perform(
       () => window.electron.hydraApi.post("/local/drive/credentials", { data: driveKey }),
-      "Pronto! O Google Drive está conectado com a sua chave. O arquivo .json pode ser apagado deste PC (guarde uma cópia se for usar o Medusa em outro PC).",
-      "Conectando… entre na sua conta Google no navegador que abriu e clique em “Permitir”."
+      l("Pronto! O Google Drive está conectado com a sua chave. O arquivo .json pode ser apagado deste PC (guarde uma cópia se for usar o Medusa em outro PC)."),
+      l("Conectando… entre na sua conta Google no navegador que abriu e clique em “Permitir”.")
     );
     if (ok) {
       setClientId("");
@@ -114,7 +116,7 @@ export function SettingsDrive() {
   const connectWithFile = async (file: File | undefined) => {
     if (!file || busy) return;
     try {
-      if (file.size > MAX_KEY_FILE) throw Error("Este arquivo é grande demais para ser uma chave do Google.");
+      if (file.size > MAX_KEY_FILE) throw Error(l("Este arquivo é grande demais para ser uma chave do Google."));
       await connect(keyFromJson(await file.text()));
     } catch (error) {
       setMessage({ text: errorText(error), error: true });
@@ -126,27 +128,26 @@ export function SettingsDrive() {
       <section className="settings-context-panel__group libre-profile__card">
         <h3>Google Drive</h3>
         <p className="libre-profile__muted">
-          Guarda no seu Google Drive os saves dos jogos, o perfil e a biblioteca. Tudo fica primeiro neste PC: sem internet, o
-          Medusa continua funcionando e envia depois.
+          {l("Guarda no seu Google Drive os saves dos jogos, o perfil e a biblioteca. Tudo fica primeiro neste PC: sem internet, o Medusa continua funcionando e envia depois.")}
         </p>
         <CheckboxField
-          label="Salvar no meu Google Drive"
+          label={l("Salvar no meu Google Drive")}
           checked={prefs.drive}
           disabled={busy || (!key.configured && !prefs.drive)}
           onChange={(e) => {
             const enabled = e.target.checked;
             void perform(
               () => window.electron.hydraApi.post("/local/drive", { data: { enabled } }),
-              enabled ? "Google Drive ligado." : "Google Drive desligado. Nada foi apagado do Drive.",
-              enabled ? "Ligando… se o navegador abrir, autorize o acesso." : "Aguarde…"
+              enabled ? l("Google Drive ligado.") : l("Google Drive desligado. Nada foi apagado do Drive."),
+              enabled ? l("Ligando… se o navegador abrir, autorize o acesso.") : l("Aguarde…")
             );
           }}
         />
         {prefs.drive ? (
           <p className="libre-profile__ok">
-            <CheckCircleIcon /> Conectado
+            <CheckCircleIcon /> {l("Conectado")}
             {loadingEmail ? (
-              " · buscando a conta…"
+              l(" · buscando a conta…")
             ) : email ? (
               <>
                 {" "}
@@ -155,12 +156,11 @@ export function SettingsDrive() {
             ) : null}
           </p>
         ) : (
-          !key.configured && <p className="libre-profile__muted">Para ligar, primeiro conecte com a sua chave do Google abaixo.</p>
+          !key.configured && <p className="libre-profile__muted">{l("Para ligar, primeiro conecte com a sua chave do Google abaixo.")}</p>
         )}
         {key.sharedClient && (
           <p className="libre-profile__error">
-            <AlertIcon /> Esta conexão usa a credencial compartilhada do Rclone, que é lenta e está sendo desativada pelo
-            Google. Conecte com a sua própria chave abaixo.
+            <AlertIcon /> {l("Esta conexão usa a credencial compartilhada do Rclone, que é lenta e está sendo desativada pelo Google. Conecte com a sua própria chave abaixo.")}
           </p>
         )}
         {prefs.drive && (
@@ -170,15 +170,15 @@ export function SettingsDrive() {
               disabled={busy}
               onClick={() => {
                 setBusy(true);
-                setMessage({ text: "Testando…" });
+                setMessage({ text: l("Testando…") });
                 void window.electron.hydraApi
                   .post<{ ok: boolean; message: string }>("/local/drive/test", { data: {} })
-                  .then((result) => setMessage({ text: result.message, error: !result.ok }))
+                  .then((result) => setMessage({ text: lmsg(result.message), error: !result.ok }))
                   .catch((error) => setMessage({ text: errorText(error), error: true }))
                   .finally(() => setBusy(false));
               }}
             >
-              Testar conexão
+              {l("Testar conexão")}
             </Button>
           </div>
         )}
@@ -186,11 +186,11 @@ export function SettingsDrive() {
 
       <section className="settings-context-panel__group libre-profile__card">
         <h3>
-          <KeyIcon /> Chave do Google
+          <KeyIcon /> {l("Chave do Google")}
         </h3>
         {key.clientId && (
           <p className="libre-profile__muted">
-            Chave em uso: <strong>{key.clientId}</strong>
+            {l("Chave em uso:")} <strong>{key.clientId}</strong>
           </p>
         )}
         <div className="libre-profile__actions">
@@ -203,18 +203,21 @@ export function SettingsDrive() {
                 .catch((error) => setMessage({ text: errorText(error), error: true }))
             }
           >
-            {ownKey ? "Conferir no Assistente do Google Drive" : "Criar a minha chave com o assistente"}
+            {ownKey ? l("Conferir no Assistente do Google Drive") : l("Criar a minha chave com o assistente")}
           </Button>
         </div>
         {!ownKey && (
           <p className="libre-profile__muted">
-            O assistente mostra cada passo no Google, conecta a conta e liga esta opção sozinho. Ele fecha a Medusa na hora de
-            conectar e a abre de novo no final.
+            {l("O assistente mostra cada passo no Google, conecta a conta e liga esta opção sozinho. Ele fecha a Medusa na hora de conectar e a abre de novo no final.")}
           </p>
         )}
         <p className="libre-profile__muted">
-          {ownKey ? "Para trocar a chave, escolha" : "Já tem a chave? Escolha"} o arquivo .json da sua chave: o <strong>client_secret_….json</strong> baixado do Google Cloud ou o salvo pelo
-          Assistente do Google Drive. O navegador abre para você autorizar o acesso.
+          {lx(
+            ownKey
+              ? msg("Para trocar a chave, escolha o arquivo .json da sua chave: o {{arquivo}} baixado do Google Cloud ou o salvo pelo Assistente do Google Drive. O navegador abre para você autorizar o acesso.")
+              : msg("Já tem a chave? Escolha o arquivo .json da sua chave: o {{arquivo}} baixado do Google Cloud ou o salvo pelo Assistente do Google Drive. O navegador abre para você autorizar o acesso."),
+            { arquivo: <strong>client_secret_….json</strong> }
+          )}
         </p>
         <div
           className={"libre-drive__drop" + (dragging ? " libre-drive__drop--active" : "")}
@@ -230,9 +233,9 @@ export function SettingsDrive() {
           }}
         >
           <Button theme="outline" disabled={busy} onClick={() => fileInput.current?.click()}>
-            <FileIcon /> {ownKey ? "Trocar a chave (arquivo .json)" : "Escolher o arquivo da chave (.json)"}
+            <FileIcon /> {ownKey ? l("Trocar a chave (arquivo .json)") : l("Escolher o arquivo da chave (.json)")}
           </Button>
-          <span>ou arraste o arquivo para cá</span>
+          <span>{l("ou arraste o arquivo para cá")}</span>
           <input
             ref={fileInput}
             type="file"
@@ -246,7 +249,7 @@ export function SettingsDrive() {
           />
         </div>
         <details>
-          <summary>Prefiro digitar o Client ID e o Client secret</summary>
+          <summary>{l("Prefiro digitar o Client ID e o Client secret")}</summary>
           <TextField label="Client ID" value={clientId} onChange={(e) => setClientId(e.target.value)} />
           <TextField
             label="Client secret"
@@ -265,7 +268,7 @@ export function SettingsDrive() {
               }
             }}
           >
-            Conectar com esta chave
+            {l("Conectar com esta chave")}
           </Button>
         </details>
         {message && (

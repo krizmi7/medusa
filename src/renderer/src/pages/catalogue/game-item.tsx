@@ -16,6 +16,7 @@ import {
   CircleIcon,
 } from "@renderer/components/icons";
 import cn from "classnames";
+import { l, locale, msg } from "@shared/l";
 
 const ProtonDBBadge = lazy(async () => {
   const mod = await import("./protondb-badge");
@@ -36,15 +37,15 @@ function formatRelease(seconds?: number | null, year?: number | null) {
 }
 
 const REVIEW_LABELS: Record<number, string> = {
-  9: "Extremamente positivas",
-  8: "Muito positivas",
-  7: "Positivas",
-  6: "Ligeiramente positivas",
-  5: "Neutras",
-  4: "Ligeiramente negativas",
-  3: "Negativas",
-  2: "Muito negativas",
-  1: "Extremamente negativas",
+  9: msg("Extremamente positivas"),
+  8: msg("Muito positivas"),
+  7: msg("Positivas"),
+  6: msg("Ligeiramente positivas"),
+  5: msg("Neutras"),
+  4: msg("Ligeiramente negativas"),
+  3: msg("Negativas"),
+  2: msg("Muito negativas"),
+  1: msg("Extremamente negativas"),
 };
 
 /** Avaliações públicas da Steam no formato da loja (rótulo + % + quantidade). */
@@ -53,9 +54,9 @@ function reviewSummary(reviews?: { percent: number; count: number; score: number
   const score = reviews.score || (reviews.percent >= 80 ? 8 : reviews.percent >= 70 ? 6 : reviews.percent >= 40 ? 5 : 3);
   const tone = score >= 7 ? "positive" : score >= 5 ? "mixed" : "negative";
   return {
-    label: REVIEW_LABELS[score] ?? "Avaliações",
+    label: l(REVIEW_LABELS[score] ?? "Avaliações"),
     percent: Math.round(reviews.percent),
-    count: reviews.count.toLocaleString("pt-BR"),
+    count: reviews.count.toLocaleString(locale()),
     tone,
   };
 }
@@ -246,20 +247,20 @@ export function GameItem({
         </div>
 
         <div className="game-item__info">
-          <span className="game-item__release" title="Lançamento">
+          <span className="game-item__release" title={l("Lançamento")}>
             {release ?? "—"}
           </span>
           {review ? (
             <span
               className={`game-item__review game-item__review--${review.tone}`}
-              title={`${review.label} · ${review.percent}% de ${review.count} análises na Steam`}
+              title={l("{{label}} · {{percent}}% de {{count}} análises na Steam", review)}
             >
               <strong>{review.percent}%</strong>
               <small>{review.label}</small>
             </span>
           ) : (
             <span className="game-item__review game-item__review--none">
-              <small>Sem avaliações</small>
+              <small>{l("Sem avaliações")}</small>
             </span>
           )}
           <div className="game-item__repackers">
@@ -281,7 +282,7 @@ export function GameItem({
           disabled={added || isAddingToLibrary}
         >
           {added ? <CheckIcon size={16} /> : <PlusIcon size={16} />}
-          <span className="game-item__plus-label">{added ? "Na biblioteca" : "Adicionar"}</span>
+          <span className="game-item__plus-label">{added ? l("Na biblioteca") : l("Adicionar")}</span>
         </button>
       )}
     </article>

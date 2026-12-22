@@ -6,6 +6,7 @@ import { logger } from "@renderer/logger";
 
 import { FileIcon, SyncIcon } from "@renderer/components/icons";
 import "./add-download-source-modal.scss";
+import { l, ln } from "@shared/l";
 
 interface AddDownloadSourceModalProps {
   visible: boolean;
@@ -41,14 +42,14 @@ export function AddDownloadSourceModal({
 
   const describeError = (cause: unknown) => {
     const message = cause instanceof Error ? cause.message : String(cause);
-    if (message.includes("already exists")) return "essa fonte já foi importada.";
+    if (message.includes("already exists")) return l("essa fonte já foi importada.");
     return /Error: (.+)$/.exec(message)?.[1] ?? message;
   };
 
   const addFiles = async (files: string[]) => {
     const json = files.filter((file) => file.toLowerCase().endsWith(".json"));
     if (!json.length) {
-      setError("Escolha arquivos .json de fonte.");
+      setError(l("Escolha arquivos .json de fonte."));
       return;
     }
     setIsLoading(true);
@@ -71,14 +72,14 @@ export function AddDownloadSourceModal({
       onClose();
       return;
     }
-    if (added) setNotice(`${added} fonte(s) importada(s).`);
+    if (added) setNotice(ln(added, "{{count}} fonte importada.", "{{count}} fontes importadas."));
     setError(failures.join("\n"));
   };
 
   const chooseFiles = async () => {
     const { filePaths, canceled } = await window.electron.showOpenDialog({
       properties: ["openFile", "multiSelections"],
-      filters: [{ name: "Fonte (.json)", extensions: ["json"] }],
+      filters: [{ name: l("Fonte (.json)"), extensions: ["json"] }],
     });
     if (canceled || !filePaths.length) return;
     await addFiles(filePaths);
@@ -104,7 +105,7 @@ export function AddDownloadSourceModal({
     <Modal
       visible={visible}
       title={t("add_download_source")}
-      description="Importe o arquivo .json da fonte (formato da Hydra Library)."
+      description={l("Importe o arquivo .json da fonte (formato da Hydra Library).")}
       onClose={handleClose}
       clickOutsideToClose={!isLoading}
     >
@@ -131,8 +132,8 @@ export function AddDownloadSourceModal({
           ) : (
             <FileIcon size={28} />
           )}
-          <strong>{isLoading ? t("adding") : "Arraste arquivos .json para cá"}</strong>
-          <span>ou clique para escolher — dá para importar várias fontes de uma vez</span>
+          <strong>{isLoading ? t("adding") : l("Arraste arquivos .json para cá")}</strong>
+          <span>{l("ou clique para escolher — dá para importar várias fontes de uma vez")}</span>
         </button>
 
         {notice && <p className="add-download-source-modal__notice">{notice}</p>}
@@ -147,7 +148,7 @@ export function AddDownloadSourceModal({
             {t("cancel")}
           </Button>
           <Button type="button" onClick={() => void chooseFiles()} disabled={isLoading}>
-            Escolher arquivos .json
+            {l("Escolher arquivos .json")}
           </Button>
         </div>
       </div>

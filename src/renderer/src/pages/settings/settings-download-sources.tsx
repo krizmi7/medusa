@@ -31,6 +31,7 @@ import {
 } from "@renderer/components/icons";
 import "./settings-download-sources.scss";
 import { logger } from "@renderer/logger";
+import { l } from "@shared/l";
 
 const sortDownloadSources = (sources: DownloadSource[]) =>
   orderBy(
@@ -250,8 +251,7 @@ export function SettingsDownloadSources() {
       />
 
       <p>
-        O Medusa procura os downloads nas fontes importadas. Importe o arquivo .json de cada
-        fonte (formato da Hydra Library); “Sincronizar” relê os arquivos quando eles mudam.
+        {l("O Medusa procura os downloads nas fontes importadas. Importe o arquivo .json de cada fonte (formato da Hydra Library); “Sincronizar” relê os arquivos quando eles mudam.")}
       </p>
 
       <div className="settings-download-sources__header">
@@ -370,7 +370,7 @@ export function SettingsDownloadSources() {
               </div>
 
               <TextField
-                label={downloadSource.url.startsWith("file:") ? "Arquivo" : t("download_source_url")}
+                label={downloadSource.url.startsWith("file:") ? l("Arquivo") : t("download_source_url")}
                 value={sourceLocation(downloadSource.url)}
                 readOnly
                 theme="dark"

@@ -15,7 +15,8 @@
       "@types": ["src/types/index.ts"],
       "@locales": ["src/locales/index.ts"],
       "@resources": ["src/resources/index.ts"],
-      "@shared": ["src/shared/index.ts"]
+      "@shared": ["src/shared/index.ts"],
+      "@shared/*": ["src/shared/*"]
     }
   }
 }

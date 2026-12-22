@@ -5,6 +5,7 @@ import path from "node:path";
 import { pythonRpcLogger } from "./logger";
 import { Readable } from "node:stream";
 import { app, dialog } from "electron";
+import { l } from "@shared/l";
 
 interface GamePayload {
   action: string;
@@ -339,7 +340,7 @@ export class PythonRPC {
       if (!fs.existsSync(binaryPath)) {
         dialog.showErrorBox(
           "Fatal",
-          "O componente de downloads da Medusa (medusa-downloads) não foi encontrado. Verifique se o antivírus o removeu e reinstale a Medusa."
+          l("O componente de downloads da Medusa (medusa-downloads) não foi encontrado. Verifique se o antivírus o removeu e reinstale a Medusa.")
         );
 
         app.quit();

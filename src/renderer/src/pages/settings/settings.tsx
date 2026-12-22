@@ -24,6 +24,7 @@ import { SettingsContextIntegrations } from "./settings-context-integrations";
 import { SettingsContextCompatibility } from "./settings-context-compatibility";
 import { SettingsBackup } from "./settings-backup";
 import { SettingsAbout } from "./settings-about";
+import { l } from "@shared/l";
 
 
 export default function Settings() {
@@ -38,7 +39,7 @@ export default function Settings() {
       },
       {
         id: "drive" as const,
-        label: "Salvar no Drive",
+        label: l("Salvar no Drive"),
         icon: <HardDrive size={16} />,
       },
       {
@@ -137,8 +138,8 @@ export default function Settings() {
                   <GearIcon size={22} />
                 </span>
                 <div className="settings__banner-text">
-                  <h1>Configurações</h1>
-                  <p>Personalize o Medusa do seu jeito.</p>
+                  <h1>{l("Configurações")}</h1>
+                  <p>{l("Personalize o Medusa do seu jeito.")}</p>
                 </div>
                 {/* Ornamento discreto: arcos finos concêntricos (sem ilustração). */}
                 <svg

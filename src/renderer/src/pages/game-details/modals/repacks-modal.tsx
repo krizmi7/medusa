@@ -29,6 +29,8 @@ import { clearNewDownloadOptions } from "@renderer/features";
 import { levelDBService } from "@renderer/services/leveldb.service";
 import { getGameKey } from "@renderer/helpers";
 import "./repacks-modal.scss";
+import { l, ln, locale } from "@shared/l";
+import { lx } from "@renderer/lx";
 
 export interface RepacksModalProps {
   visible: boolean;
@@ -147,7 +149,7 @@ export function readRepackTitle(title: string, gameTitle: string) {
   if (version) return { headline: version, edition, detail };
   if (edition) return { headline: edition, edition: null, detail };
   // Título é só o nome do jogo: não há o que destacar além de ser a versão padrão da fonte.
-  return { headline: detail || "Versão padrão", edition: null, detail: "" };
+  return { headline: detail || l("Versão padrão"), edition: null, detail: "" };
 }
 
 function readSize(fileSize: string | null) {
@@ -156,7 +158,7 @@ function readSize(fileSize: string | null) {
   const number = Number.parseFloat(match[1]);
   const unit = match[2].toUpperCase();
   const scale = { KB: 1e3, MB: 1e6, GB: 1e9, TB: 1e12 }[unit] ?? 1;
-  const value = number.toLocaleString("pt-BR", { maximumFractionDigits: number >= 100 ? 0 : 1 });
+  const value = number.toLocaleString(locale(), { maximumFractionDigits: number >= 100 ? 0 : 1 });
   return { bytes: number * scale, size: { value, unit } };
 }
 
@@ -183,7 +185,7 @@ const monogram = (name: string) => {
 const shortDate = (time: number | null) => {
   if (!time) return null;
   return new Date(time)
-    .toLocaleDateString("pt-BR", { day: "numeric", month: "short", year: "numeric" })
+    .toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" })
     .replace(/\./g, "")
     .replace(/ de /g, " ");
 };
@@ -538,12 +540,12 @@ export function RepacksModal({
         },
       });
       showSuccessToast(
-        "Baixando nova versão",
-        "Quando terminar, ela aparece no seletor ao lado do Jogar."
+        l("Baixando nova versão"),
+        l("Quando terminar, ela aparece no seletor ao lado do Jogar.")
       );
     } catch (error) {
       showErrorToast(
-        "O download começou, mas a versão não foi registrada",
+        l("O download começou, mas a versão não foi registrada"),
         error instanceof Error ? error.message : String(error)
       );
     }
@@ -573,21 +575,24 @@ export function RepacksModal({
   };
 
   const summary = options.length
-    ? `${options.length} ${options.length === 1 ? "versão" : "versões"} em ${sources.length} ${sources.length === 1 ? "fonte" : "fontes"}`
-    : "Nenhuma versão nas suas fontes";
+    ? l("{{versoes}} em {{fontes}}", {
+        versoes: ln(options.length, "{{count}} versão", "{{count}} versões"),
+        fontes: ln(sources.length, "{{count}} fonte", "{{count}} fontes"),
+      })
+    : l("Nenhuma versão nas suas fontes");
 
   const renderCard = (option: VersionOption, showSource: boolean) => {
     const { repack } = option;
     const hue = hueOf.get(repack.downloadSourceName) ?? 158;
     const tags: { key: string; label: string; tone: string; title?: string }[] = [];
-    if (highlights.newest === repack.id) tags.push({ key: "newest", label: "Mais recente", tone: "accent" });
-    if (highlights.lightest === repack.id) tags.push({ key: "lightest", label: "Mais leve", tone: "soft" });
+    if (highlights.newest === repack.id) tags.push({ key: "newest", label: l("Mais recente"), tone: "accent" });
+    if (highlights.lightest === repack.id) tags.push({ key: "lightest", label: l("Mais leve"), tone: "soft" });
     if (showBadges && isNewRepack(repack)) tags.push({ key: "new", label: t("new_download_option"), tone: "accent" });
-    if (checkIfLastDownloadedOption(repack)) tags.push({ key: "last", label: "Já baixada", tone: "soft" });
+    if (checkIfLastDownloadedOption(repack)) tags.push({ key: "last", label: l("Já baixada"), tone: "soft" });
     if (option.availability !== "online") {
       tags.push({
         key: "availability",
-        label: option.availability === "offline" ? "Links offline" : "Alguns links offline",
+        label: option.availability === "offline" ? l("Links offline") : l("Alguns links offline"),
         tone: option.availability === "offline" ? "danger" : "warn",
         title: t(`source_${option.availability}`),
       });
@@ -595,9 +600,9 @@ export function RepacksModal({
     if (option.alsoIn.length) {
       tags.push({
         key: "also",
-        label: `+${option.alsoIn.length} ${option.alsoIn.length === 1 ? "fonte" : "fontes"}`,
+        label: "+" + ln(option.alsoIn.length, "{{count}} fonte", "{{count}} fontes"),
         tone: "soft",
-        title: "Também em: " + option.alsoIn.join(", "),
+        title: l("Também em: {{fontes}}", { fontes: option.alsoIn.join(", ") }),
       });
     }
     const date = shortDate(option.date);
@@ -614,7 +619,7 @@ export function RepacksModal({
         onKeyDown={(event) => onCardKey(event, repack)}
         title={repack.title}
       >
-        <div className="vpick-card__size" aria-label={repack.fileSize ?? "Tamanho desconhecido"}>
+        <div className="vpick-card__size" aria-label={repack.fileSize ?? l("Tamanho desconhecido")}>
           {option.size ? (
             <>
               <strong>{option.size.value}</strong>
@@ -653,7 +658,7 @@ export function RepacksModal({
           {date && <span className="vpick-card__date">{date}</span>}
           <span className="vpick-card__get">
             <DownloadIcon size={15} />
-            Baixar
+            {l("Baixar")}
           </span>
         </div>
       </div>
@@ -671,7 +676,7 @@ export function RepacksModal({
 
       <Modal
         visible={visible}
-        title={versionMode ? "Baixar nova versão" : t("download_options_title")}
+        title={versionMode ? l("Baixar nova versão") : t("download_options_title")}
         onClose={onClose}
         large
         noContentPadding
@@ -683,7 +688,7 @@ export function RepacksModal({
             )}
             <div className="vpick__hero-text">
               <span className="vpick__eyebrow">
-                {versionMode ? "Baixar nova versão" : t("download_options_title")}
+                {versionMode ? l("Baixar nova versão") : t("download_options_title")}
               </span>
               <h2>{gameTitle}</h2>
               <span className="vpick__summary">{summary}</span>
@@ -695,17 +700,17 @@ export function RepacksModal({
                   <input
                     value={filterTerm}
                     onChange={(event) => setFilterTerm(event.target.value)}
-                    placeholder="Buscar versão ou fonte"
+                    placeholder={l("Buscar versão ou fonte")}
                     aria-label={t("filter")}
                   />
                   {filterTerm && (
-                    <button type="button" onClick={() => setFilterTerm("")} aria-label="Limpar busca">
+                    <button type="button" onClick={() => setFilterTerm("")} aria-label={l("Limpar busca")}>
                       <XIcon size={13} />
                     </button>
                   )}
                 </label>
               )}
-              <button type="button" className="vpick__close" onClick={onClose} aria-label="Fechar">
+              <button type="button" className="vpick__close" onClick={onClose} aria-label={l("Fechar")}>
                 <XIcon size={18} />
               </button>
             </div>
@@ -717,8 +722,9 @@ export function RepacksModal({
                 <StackIcon size={16} />
               </span>
               <p>
-                A versão baixada entra no seletor ao lado do <strong>Jogar</strong>, sem duplicar o jogo na
-                biblioteca, e guarda os próprios saves.
+                {lx("A versão baixada entra no seletor ao lado do {{jogar}}, sem duplicar o jogo na biblioteca, e guarda os próprios saves.", {
+                  jogar: <strong>{l("Jogar")}</strong>,
+                })}
               </p>
               <label className="vpick__switch">
                 <input
@@ -727,12 +733,12 @@ export function RepacksModal({
                   onChange={(event) => setCopySaves(event.target.checked)}
                 />
                 <span className="vpick__switch-track" aria-hidden="true" />
-                Começar com meus saves atuais
+                {l("Começar com meus saves atuais")}
               </label>
               {runningDownload && (
                 <p className="vpick__warning">
                   <AlertIcon size={14} />
-                  Este jogo já tem um download em andamento; baixar outra versão vai substituí-lo.
+                  {l("Este jogo já tem um download em andamento; baixar outra versão vai substituí-lo.")}
                 </p>
               )}
             </div>
@@ -743,21 +749,21 @@ export function RepacksModal({
               <span className="vpick__empty-mark" aria-hidden="true">
                 <StackIcon size={26} />
               </span>
-              <strong>{versionMode ? "Nenhuma fonte oferece este jogo" : t("no_repacks_found")}</strong>
+              <strong>{versionMode ? l("Nenhuma fonte oferece este jogo") : t("no_repacks_found")}</strong>
               <p>
                 {downloadSources.length
-                  ? "As fontes de download que você adicionou não têm versões deste jogo agora. Adicione outra fonte ou volte mais tarde."
-                  : "Você ainda não adicionou fontes de download. Adicione uma para ver as versões disponíveis."}
+                  ? l("As fontes de download que você adicionou não têm versões deste jogo agora. Adicione outra fonte ou volte mais tarde.")
+                  : l("Você ainda não adicionou fontes de download. Adicione uma para ver as versões disponíveis.")}
               </p>
               <button type="button" className="vpick__empty-action" onClick={goToSources}>
                 <PlusCircleIcon size={15} />
-                {downloadSources.length ? "Gerenciar fontes" : t("add_download_source", { ns: "settings" })}
+                {downloadSources.length ? l("Gerenciar fontes") : t("add_download_source", { ns: "settings" })}
               </button>
             </div>
           ) : (
             <div className="vpick__layout">
-              <nav className="vpick__rail" aria-label="Fontes">
-                <span className="vpick__rail-label">Fontes</span>
+              <nav className="vpick__rail" aria-label={l("Fontes")}>
+                <span className="vpick__rail-label">{l("Fontes")}</span>
                 <button
                   type="button"
                   className={`vpick__rail-item${activeSource === ALL ? " vpick__rail-item--active" : ""}`}
@@ -766,7 +772,7 @@ export function RepacksModal({
                   <span className="vpick__rail-mark vpick__rail-mark--all" aria-hidden="true">
                     <StackIcon size={14} />
                   </span>
-                  <span className="vpick__rail-name">Todas</span>
+                  <span className="vpick__rail-name">{l("Todas")}</span>
                   <span className="vpick__rail-count">{options.length}</span>
                 </button>
                 {sources.map((source) => (
@@ -787,7 +793,7 @@ export function RepacksModal({
                 ))}
                 <button type="button" className="vpick__rail-manage" onClick={goToSources}>
                   <GearIcon size={13} />
-                  Gerenciar fontes
+                  {l("Gerenciar fontes")}
                 </button>
               </nav>
 
@@ -795,9 +801,9 @@ export function RepacksModal({
                 {visibleOptions.length === 0 ? (
                   <div className="vpick__no-match">
                     <SearchIcon size={20} />
-                    <span>Nada encontrado para “{filterTerm.trim()}”.</span>
+                    <span>{l("Nada encontrado para “{{busca}}”.", { busca: filterTerm.trim() })}</span>
                     <button type="button" onClick={() => setFilterTerm("")}>
-                      Limpar busca
+                      {l("Limpar busca")}
                     </button>
                   </div>
                 ) : activeSource === ALL && groups.length > 1 ? (
@@ -807,7 +813,7 @@ export function RepacksModal({
                         <span className="vpick__group-mark" aria-hidden="true" />
                         {source.name}
                         <span className="vpick__group-count">
-                          {list.length} {list.length === 1 ? "versão" : "versões"}
+                          {ln(list.length, "{{count}} versão", "{{count}} versões")}
                         </span>
                       </h3>
                       {list.map((option) => renderCard(option, false))}

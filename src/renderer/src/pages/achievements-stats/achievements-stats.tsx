@@ -20,6 +20,9 @@ import type { AchievementOrigin, GameShop, LibraryGame } from "@types";
 
 import { levelProgress } from "../settings/settings-profile";
 import "./achievements-stats.scss";
+import { decimal, l, ln, locale, msg } from "@shared/l";
+import { formatXp } from "@renderer/pages/settings/settings-profile";
+import { lx } from "@renderer/lx";
 
 interface OverviewAchievement {
   name: string;
@@ -52,10 +55,10 @@ interface OverviewGame {
 
 /** Origem das conquistas (mesmos textos do painel do jogo). */
 const ORIGIN_LABEL: Record<AchievementOrigin, { label: string; hint: string }> = {
-  "medusa-local": { label: "Local do Medusa", hint: "Comprovadas pelo save do jogo. Não são da Steam nem do Goldberg." },
-  goldberg: { label: "Goldberg", hint: "Gravadas pelo emulador Goldberg/GSE. Não vão para a sua conta Steam." },
-  emulador: { label: "Emulador", hint: "Arquivo de conquistas de um emulador. Não vão para a sua conta Steam." },
-  "steam-importado": { label: "Steam (cópia local)", hint: "Cópia do que o cliente da Steam guarda no PC." },
+  "medusa-local": { label: msg("Local do Medusa"), hint: msg("Comprovadas pelo save do jogo. Não são da Steam nem do Goldberg.") },
+  goldberg: { label: "Goldberg", hint: msg("Gravadas pelo emulador Goldberg/GSE. Não vão para a sua conta Steam.") },
+  emulador: { label: msg("Emulador"), hint: msg("Arquivo de conquistas de um emulador. Não vão para a sua conta Steam.") },
+  "steam-importado": { label: msg("Steam (cópia local)"), hint: msg("Cópia do que o cliente da Steam guarda no PC.") },
 };
 
 interface ProgressionSummary {
@@ -89,26 +92,26 @@ interface Entry extends OverviewAchievement {
 type Category = "jogos" | "raridade" | "recentes" | "faltando" | "perfil";
 
 const TIERS: { id: string; label: string; color: string; hint: string }[] = [
-  { id: "mitica", label: "Mítica", color: "#ff6b9a", hint: "menos de 1% dos jogadores" },
-  { id: "lendaria", label: "Lendária", color: "#ffbf5c", hint: "de 1% a 3%" },
-  { id: "epica", label: "Épica", color: "#b88bff", hint: "de 3% a 10%" },
-  { id: "rara", label: "Rara", color: "#5fb0ff", hint: "de 10% a 25%" },
-  { id: "incomum", label: "Incomum", color: "#7fd6a8", hint: "de 25% a 50%" },
-  { id: "comum", label: "Comum", color: "#9fb0aa", hint: "mais de 50%" },
-  { id: "desconhecida", label: "Sem dados", color: "#6f7d78", hint: "sem % pública" },
+  { id: "mitica", label: msg("Mítica"), color: "#ff6b9a", hint: msg("menos de 1% dos jogadores") },
+  { id: "lendaria", label: msg("Lendária"), color: "#ffbf5c", hint: msg("de 1% a 3%") },
+  { id: "epica", label: msg("Épica"), color: "#b88bff", hint: msg("de 3% a 10%") },
+  { id: "rara", label: msg("Rara"), color: "#5fb0ff", hint: msg("de 10% a 25%") },
+  { id: "incomum", label: msg("Incomum"), color: "#7fd6a8", hint: msg("de 25% a 50%") },
+  { id: "comum", label: msg("Comum"), color: "#9fb0aa", hint: msg("mais de 50%") },
+  { id: "desconhecida", label: msg("Sem dados"), color: "#6f7d78", hint: msg("sem % pública") },
 ];
 const tierOf = (id: string) => TIERS.find((tier) => tier.id === id) ?? TIERS[TIERS.length - 1];
 
 const percentText = (value: number | null) =>
-  value === null ? null : `${value < 1 ? value.toFixed(1).replace(".", ",") : Math.round(value)}%`;
+  value === null ? null : `${value < 1 ? decimal(value) : Math.round(value)}%`;
 const dateText = (time: number) =>
-  new Date(time).toLocaleDateString("pt-BR", { day: "numeric", month: "short", year: "numeric" }).replace(/ de /g, " ");
+  new Date(time).toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" }).replace(/ de /g, " ");
 const monthText = (time: number) =>
-  new Date(time).toLocaleDateString("pt-BR", { month: "long", year: "numeric" }).replace(/^\p{L}/u, (c) => c.toUpperCase());
+  new Date(time).toLocaleDateString(locale(), { month: "long", year: "numeric" }).replace(/^\p{L}/u, (c) => c.toUpperCase());
 const playtimeText = (ms: number) => {
   const hours = ms / 3_600_000;
   if (hours < 1) return `${Math.round(ms / 60_000)} min`;
-  return `${hours < 10 ? hours.toFixed(1).replace(".", ",") : Math.round(hours)} h`;
+  return `${hours < 10 ? decimal(hours) : Math.round(hours)} h`;
 };
 
 function AchievementTile({ entry, showGame = true }: Readonly<{ entry: Entry; showGame?: boolean }>) {
@@ -117,29 +120,29 @@ function AchievementTile({ entry, showGame = true }: Readonly<{ entry: Entry; sh
   const secret = locked && entry.hidden;
   let detail: string;
   if (entry.unlockTime) detail = dateText(entry.unlockTime);
-  else if (secret) detail = "Detalhes revelados ao desbloquear";
-  else detail = entry.description || "Bloqueada";
+  else if (secret) detail = l("Detalhes revelados ao desbloquear");
+  else detail = entry.description || l("Bloqueada");
   return (
     <div
       className={`ach-tile${locked ? " ach-tile--locked" : ""}`}
       style={{ "--tier": tier.color } as CSSProperties}
-      title={secret ? "Conquista secreta" : entry.description || entry.displayName}
+      title={secret ? l("Conquista secreta") : entry.description || entry.displayName}
     >
       <span className="ach-tile__icon">
         {secret ? <LockIcon size={18} /> : entry.icon ? <img src={entry.icon} alt="" loading="lazy" /> : <TrophyIcon size={18} />}
       </span>
       <span className="ach-tile__text">
-        <strong>{secret ? "Conquista secreta" : entry.displayName}</strong>
+        <strong>{secret ? l("Conquista secreta") : entry.displayName}</strong>
         <small>
           {showGame && <>{entry.game.title} · </>}
           {detail}
         </small>
       </span>
       <span className="ach-tile__meta">
-        <i>{tier.label}</i>
+        <i>{l(tier.label)}</i>
         {percentText(entry.percent) && <small>{percentText(entry.percent)}</small>}
         {entry.xp !== null && (
-          <small title={entry.xpSource === "estimado" ? "Sem % pública de jogadores: XP pela mediana do jogo" : undefined}>
+          <small title={entry.xpSource === "estimado" ? l("Sem % pública de jogadores: XP pela mediana do jogo") : undefined}>
             {locked ? "" : "+"}
             {entry.xp} XP{entry.xpSource === "estimado" ? "*" : ""}
           </small>
@@ -167,7 +170,7 @@ export default function AchievementsStats() {
   const [lockedLimit, setLockedLimit] = useState(60);
 
   useEffect(() => {
-    dispatch(setHeaderTitle("Conquistas"));
+    dispatch(setHeaderTitle(l("Conquistas")));
     window.electron.hydraApi
       .get<OverviewGame[]>("/local/achievements/overview")
       .then(setOverview)
@@ -261,11 +264,11 @@ export default function AchievementsStats() {
     navigate(buildGameAchievementPath({ shop: game.shop, objectId: game.objectId, title: game.title }));
 
   const categories: { id: Category; label: string; icon: ReactNode; count?: number }[] = [
-    { id: "jogos", label: "Jogos", icon: <StackIcon size={15} />, count: games.length },
-    { id: "raridade", label: "Raridade", icon: <ZapIcon size={15} /> },
-    { id: "recentes", label: "Recentes", icon: <ClockIcon size={15} />, count: unlockedEntries.length },
-    { id: "faltando", label: "Faltando", icon: <LockIcon size={15} />, count: lockedEntries.length },
-    { id: "perfil", label: "Perfil", icon: <PersonIcon size={15} /> },
+    { id: "jogos", label: l("Jogos"), icon: <StackIcon size={15} />, count: games.length },
+    { id: "raridade", label: l("Raridade"), icon: <ZapIcon size={15} /> },
+    { id: "recentes", label: l("Recentes"), icon: <ClockIcon size={15} />, count: unlockedEntries.length },
+    { id: "faltando", label: l("Faltando"), icon: <LockIcon size={15} />, count: lockedEntries.length },
+    { id: "perfil", label: l("Perfil"), icon: <PersonIcon size={15} /> },
   ];
 
   const level = progress?.level ?? 0;
@@ -278,9 +281,12 @@ export default function AchievementsStats() {
             <TrophyIcon size={24} />
           </span>
           <div>
-            <h1>Conquistas</h1>
+            <h1>{l("Conquistas")}</h1>
             <p>
-              {totals.done} de {totals.total} desbloqueadas em {games.length} {games.length === 1 ? "jogo" : "jogos"}
+              {ln(games.length, "{{done}} de {{total}} desbloqueadas em {{count}} jogo", "{{done}} de {{total}} desbloqueadas em {{count}} jogos", {
+                done: totals.done,
+                total: totals.total,
+              })}
             </p>
           </div>
         </div>
@@ -291,16 +297,23 @@ export default function AchievementsStats() {
           {progress && (
             <div className="ach__level">
               <span>
-                Nível <strong>{level}</strong>
+                {lx("Nível {{level}}", { level: <strong>{level}</strong> })}
               </span>
               <span className="ach__level-bar">
                 <span style={{ width: `${levelProgress(progress).percent}%` }} />
               </span>
               <small
-                title={`Conquistas ${(progress.achievementXp ?? progress.total).toLocaleString("pt-BR")} XP + platinas ${(progress.platinumXp ?? 0).toLocaleString("pt-BR")} XP`}
+                title={l("Conquistas {{achievements}} XP + platinas {{platinums}} XP", {
+                  achievements: formatXp(progress.achievementXp ?? progress.total),
+                  platinums: formatXp(progress.platinumXp ?? 0),
+                })}
               >
-                {progress.total.toLocaleString("pt-BR")} / {levelProgress(progress).next.toLocaleString("pt-BR")} XP · faltam{" "}
-                {levelProgress(progress).missing.toLocaleString("pt-BR")} para o nível {levelProgress(progress).nextLevel}
+                {l("{{total}} / {{next}} XP · faltam {{missing}} para o nível {{level}}", {
+                  total: formatXp(progress.total),
+                  next: formatXp(levelProgress(progress).next),
+                  missing: formatXp(levelProgress(progress).missing),
+                  level: levelProgress(progress).nextLevel,
+                })}
               </small>
             </div>
           )}
@@ -314,17 +327,17 @@ export default function AchievementsStats() {
             {totals.done}
             <small> / {totals.total}</small>
           </strong>
-          <span>Conquistas</span>
+          <span>{l("Conquistas")}</span>
         </div>
         <div className="ach__stat">
           <StackIcon size={18} />
           <strong>{totals.withProgress}</strong>
-          <span>Jogos com progresso</span>
+          <span>{l("Jogos com progresso")}</span>
         </div>
         <div className="ach__stat">
           <StarFillIcon size={18} />
           <strong>{progress?.platinums ?? 0}</strong>
-          <span>Platinados</span>
+          <span>{l("Platinados")}</span>
         </div>
         <div className="ach__stat ach__stat--wide" title={totals.rarest?.description}>
           <ZapIcon size={18} />
@@ -332,20 +345,20 @@ export default function AchievementsStats() {
             <>
               <strong className="ach__stat-name">{totals.rarest.displayName}</strong>
               <span>
-                Mais rara · {percentText(totals.rarest.percent)} dos jogadores · {totals.rarest.game.title}
+                {l("Mais rara · {{percent}} dos jogadores", { percent: percentText(totals.rarest.percent) })} · {totals.rarest.game.title}
               </span>
             </>
           ) : (
             <>
               <strong>—</strong>
-              <span>Mais rara</span>
+              <span>{l("Mais rara")}</span>
             </>
           )}
         </div>
       </div>
 
       <div className="ach__toolbar">
-        <nav className="ach__tabs" aria-label="Categorias de conquistas">
+        <nav className="ach__tabs" aria-label={l("Categorias de conquistas")}>
           {categories.map((item) => (
             <button
               key={item.id}
@@ -365,10 +378,10 @@ export default function AchievementsStats() {
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Buscar jogo ou conquista"
+              placeholder={l("Buscar jogo ou conquista")}
             />
             {search && (
-              <button type="button" onClick={() => setSearch("")} aria-label="Limpar busca">
+              <button type="button" onClick={() => setSearch("")} aria-label={l("Limpar busca")}>
                 <XIcon size={13} />
               </button>
             )}
@@ -376,19 +389,19 @@ export default function AchievementsStats() {
         )}
       </div>
 
-      {overview === null && <p className="ach__empty">Carregando conquistas…</p>}
+      {overview === null && <p className="ach__empty">{l("Carregando conquistas…")}</p>}
 
       {overview !== null && games.length === 0 && (
         <div className="ach__empty">
           <TrophyIcon size={26} />
-          <strong>Nenhuma conquista ainda</strong>
-          <span>As conquistas aparecem aqui quando um jogo da biblioteca tiver conquistas registradas.</span>
+          <strong>{l("Nenhuma conquista ainda")}</strong>
+          <span>{l("As conquistas aparecem aqui quando um jogo da biblioteca tiver conquistas registradas.")}</span>
         </div>
       )}
 
       {games.length > 0 && category === "jogos" && (
         <section className="ach__games">
-          {visibleGames.length === 0 && <p className="ach__empty">Nada encontrado.</p>}
+          {visibleGames.length === 0 && <p className="ach__empty">{l("Nada encontrado.")}</p>}
           {visibleGames.map((game) => {
             const lib = libraryByKey.get(game.key);
             const art = lib?.capsuleImageUrl || lib?.customHeroImageUrl || lib?.libraryHeroImageUrl || lib?.coverImageUrl;
@@ -404,7 +417,7 @@ export default function AchievementsStats() {
                   {art ? <img src={art} alt="" loading="lazy" /> : <TrophyIcon size={24} />}
                   {complete && (
                     <em>
-                      <StarFillIcon size={12} /> Platinado
+                      <StarFillIcon size={12} /> {l("Platinado")}
                     </em>
                   )}
                 </span>
@@ -413,15 +426,15 @@ export default function AchievementsStats() {
                   {!!game.origins?.length && (
                     <span className="ach-game__origins">
                       {game.origins.map((origin) => (
-                        <small key={origin} className="ach-game__origin" title={ORIGIN_LABEL[origin]?.hint}>
-                          {ORIGIN_LABEL[origin]?.label}
+                        <small key={origin} className="ach-game__origin" title={ORIGIN_LABEL[origin] && l(ORIGIN_LABEL[origin].hint)}>
+                          {ORIGIN_LABEL[origin] && l(ORIGIN_LABEL[origin].label)}
                         </small>
                       ))}
                     </span>
                   )}
                   <span className="ach-game__count">
                     {game.unlocked} / {game.total} <small>· {percent}%</small>
-                    {!!game.xp && <small> · {game.xp.toLocaleString("pt-BR")} XP</small>}
+                    {!!game.xp && <small> · {formatXp(game.xp)} XP</small>}
                   </span>
                   <span className="ach-game__bar">
                     <span style={{ width: `${percent}%` }} />
@@ -445,9 +458,9 @@ export default function AchievementsStats() {
         <section className="ach__groups">
           <div className="ach__tier-overview">
             {byTier.map(({ tier, total, done }) => (
-              <span key={tier.id} style={{ "--tier": tier.color } as CSSProperties} title={tier.hint}>
+              <span key={tier.id} style={{ "--tier": tier.color } as CSSProperties} title={l(tier.hint)}>
                 <i />
-                <strong>{tier.label}</strong>
+                <strong>{l(tier.label)}</strong>
                 {done}/{total}
               </span>
             ))}
@@ -458,10 +471,10 @@ export default function AchievementsStats() {
               <div key={tier.id} className="ach__group" style={{ "--tier": tier.color } as CSSProperties}>
                 <h2>
                   <i />
-                  {tier.label}
-                  <small>{tier.hint}</small>
+                  {l(tier.label)}
+                  <small>{l(tier.hint)}</small>
                   <span>
-                    {unlocked.length} de {total}
+                    {l("{{done}} de {{total}}", { done: unlocked.length, total })}
                   </span>
                 </h2>
                 <div className="ach__tiles">
@@ -471,13 +484,13 @@ export default function AchievementsStats() {
                 </div>
               </div>
             ))}
-          {byTier.every((group) => group.unlocked.length === 0) && <p className="ach__empty">Nada encontrado.</p>}
+          {byTier.every((group) => group.unlocked.length === 0) && <p className="ach__empty">{l("Nada encontrado.")}</p>}
         </section>
       )}
 
       {games.length > 0 && category === "recentes" && (
         <section className="ach__groups">
-          {recentByMonth.length === 0 && <p className="ach__empty">Nada encontrado.</p>}
+          {recentByMonth.length === 0 && <p className="ach__empty">{l("Nada encontrado.")}</p>}
           {recentByMonth.map(([month, list]) => (
             <div key={month} className="ach__group">
               <h2>
@@ -498,8 +511,8 @@ export default function AchievementsStats() {
 
       {games.length > 0 && category === "faltando" && (
         <section className="ach__groups">
-          <p className="ach__note">Da mais comum para a mais rara — as primeiras costumam ser as mais fáceis de conseguir.</p>
-          {filtered.locked.length === 0 && <p className="ach__empty">Nada faltando aqui.</p>}
+          <p className="ach__note">{l("Da mais comum para a mais rara — as primeiras costumam ser as mais fáceis de conseguir.")}</p>
+          {filtered.locked.length === 0 && <p className="ach__empty">{l("Nada faltando aqui.")}</p>}
           <div className="ach__tiles">
             {filtered.locked.slice(0, lockedLimit).map((entry) => (
               <AchievementTile key={entry.game.key + entry.name} entry={entry} />
@@ -507,7 +520,7 @@ export default function AchievementsStats() {
           </div>
           {filtered.locked.length > lockedLimit && (
             <button type="button" className="ach__more" onClick={() => setLockedLimit((value) => value + 60)}>
-              Mostrar mais ({filtered.locked.length - lockedLimit})
+              {l("Mostrar mais ({{count}})", { count: filtered.locked.length - lockedLimit })}
             </button>
           )}
         </section>
@@ -517,9 +530,9 @@ export default function AchievementsStats() {
         <section className="ach__groups">
           <div className="ach__group">
             <h2>
-              Vitrine do perfil
+              {l("Vitrine do perfil")}
               <button type="button" className="ach__link" onClick={() => navigate("/profile")}>
-                Editar no perfil
+                {l("Editar no perfil")}
               </button>
             </h2>
             {featured.length ? (
@@ -533,13 +546,13 @@ export default function AchievementsStats() {
                 ))}
               </div>
             ) : (
-              <p className="ach__note">Nenhuma conquista em destaque. Escolha até 6 em “Editar perfil”.</p>
+              <p className="ach__note">{l("Nenhuma conquista em destaque. Escolha até 6 em “Editar perfil”.")}</p>
             )}
           </div>
 
           <div className="ach__group">
             <h2>
-              Jogos platinados
+              {l("Jogos platinados")}
               <span>{progress?.platinums ?? 0}</span>
             </h2>
             {progress?.platinumGames.length ? (
@@ -549,27 +562,27 @@ export default function AchievementsStats() {
                     <StarFillIcon size={14} />
                     <strong>{game.title}</strong>
                     <small>
-                      {game.count} conquistas · +{game.xp.toLocaleString("pt-BR")} XP
+                      {ln(game.count, "{{count}} conquista", "{{count}} conquistas")} · +{formatXp(game.xp)} XP
                     </small>
                   </span>
                 ))}
               </div>
             ) : (
-              <p className="ach__note">Desbloqueie todas as conquistas de um jogo para platiná-lo.</p>
+              <p className="ach__note">{l("Desbloqueie todas as conquistas de um jogo para platiná-lo.")}</p>
             )}
           </div>
 
           {progress && (
             <div className="ach__group">
               <h2>
-                Conquistas por raridade (XP)
-                <span>Nível {level}</span>
+                {l("Conquistas por raridade (XP)")}
+                <span>{l("Nível {{level}}", { level })}</span>
               </h2>
               <div className="ach__tier-overview">
                 {TIERS.filter((tier) => progress.tiers[tier.id]).map((tier) => (
                   <span key={tier.id} style={{ "--tier": tier.color } as CSSProperties}>
                     <i />
-                    <strong>{tier.label}</strong>
+                    <strong>{l(tier.label)}</strong>
                     {progress.tiers[tier.id]}
                   </span>
                 ))}

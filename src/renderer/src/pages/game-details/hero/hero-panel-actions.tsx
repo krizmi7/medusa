@@ -17,6 +17,7 @@ import { gameDetailsContext } from "@renderer/context";
 import "./hero-panel-actions.scss";
 import { GameVersionsMenu } from "./game-versions-menu";
 import { useEffect } from "react";
+import { l } from "@shared/l";
 
 /**
  * Medusa: as ações da página do jogo ficam numa barra no estilo das bibliotecas de PC — a ação
@@ -245,7 +246,7 @@ export function HeroPanelActions({ slot = "all" }: Readonly<{ slot?: "primary" |
             disabled={deleting}
             aria-haspopup="dialog"
             aria-expanded={versionsOpen}
-            title="Versões do jogo"
+            title={l("Versões do jogo")}
           >
             <ChevronDownIcon size={16} />
           </button>
@@ -313,7 +314,7 @@ export function HeroPanelActions({ slot = "all" }: Readonly<{ slot?: "primary" |
           theme="outline"
           disabled={deleting}
           className="hero-panel-actions__action hero-panel-actions__action--icon"
-          title={game.favorite ? t("remove_from_favorites", { defaultValue: "Remover dos favoritos" }) : t("add_to_favorites", { defaultValue: "Favoritar" })}
+          title={game.favorite ? t("remove_from_favorites", { defaultValue: l("Remover dos favoritos") }) : t("add_to_favorites", { defaultValue: l("Favoritar") })}
         >
           {game.favorite ? <HeartFillIcon /> : <HeartIcon />}
         </Button>

@@ -1,3 +1,4 @@
+import i18next from "i18next";
 import { shortVersion } from "@main/constants";
 import { app } from "electron";
 import { registerEvent } from "../register-event";
@@ -9,6 +10,7 @@ import { gamesPlaytime } from "@main/services/process-watcher";
 registerEvent("getLiteInfo", async () => ({
   enabled: isLiteMode(),
   hardwareAccelerationDisabled: isHardwareAccelerationDisabled(),
+  language: i18next.language,
   version: shortVersion(app.getVersion()),
   gameRunning: gamesPlaytime.size > 0,
 }));

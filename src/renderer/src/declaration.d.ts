@@ -115,7 +115,7 @@ declare global {
     getRandomGame: () => Promise<Steam250Game | null>;
     /* Modo Lite */
     getLiteLibrary: () => Promise<LiteGame[]>;
-    getLiteInfo: () => Promise<{ enabled: boolean; hardwareAccelerationDisabled: boolean; version: string; gameRunning: boolean }>;
+    getLiteInfo: () => Promise<{ enabled: boolean; hardwareAccelerationDisabled: boolean; language: string; version: string; gameRunning: boolean }>;
     relaunchApp: () => Promise<void>;
     switchLiteMode: (
       on: boolean

@@ -14,6 +14,7 @@ import {
 import type { GameShop } from "@types";
 
 import "./game-versions-menu.scss";
+import { l, lmsg } from "@shared/l";
 
 interface GameVersion {
   id: string;
@@ -151,8 +152,8 @@ export function GameVersionsMenu({
   const pickExecutable = async () => {
     const { canceled, filePaths } = await window.electron.showOpenDialog({
       properties: ["openFile"],
-      title: "Executável da versão",
-      filters: [{ name: "Jogo", extensions: ["exe", "lnk", "bat"] }],
+      title: l("Executável da versão"),
+      filters: [{ name: l("Jogo"), extensions: ["exe", "lnk", "bat"] }],
     });
     if (canceled || !filePaths?.[0]) return;
     setPending({ kind: "exe", path: filePaths[0], name: folderName(filePaths[0]), copySaves: true });
@@ -198,9 +199,9 @@ export function GameVersionsMenu({
   const pickInstalledExecutable = async (download: VersionDownloadInfo) => {
     const { canceled, filePaths } = await window.electron.showOpenDialog({
       properties: ["openFile"],
-      title: "Executável da versão instalada",
+      title: l("Executável da versão instalada"),
       defaultPath: download.folder ?? undefined,
-      filters: [{ name: "Jogo", extensions: ["exe", "lnk", "bat"] }],
+      filters: [{ name: l("Jogo"), extensions: ["exe", "lnk", "bat"] }],
     });
     if (canceled || !filePaths?.[0]) return;
     await call("/local/versions/download/finish", { id: download.id, executablePath: filePaths[0] }, true);
@@ -221,15 +222,15 @@ export function GameVersionsMenu({
     const percent = Math.floor(Math.max(0, Math.min(1, item.progress)) * 100);
     switch (item.status) {
       case "baixando":
-        return item.paused ? `Pausado em ${percent}%` : `Baixando · ${percent}%`;
+        return item.paused ? l("Pausado em {{percent}}%", { percent }) : l("Baixando · {{percent}}%", { percent });
       case "extraindo":
-        return "Extraindo arquivos…";
+        return l("Extraindo arquivos…");
       case "instalar":
-        return "Baixada — falta instalar";
+        return l("Baixada — falta instalar");
       case "erro":
-        return "O download falhou — veja em Downloads";
+        return l("O download falhou — veja em Downloads");
       default:
-        return "Download interrompido";
+        return l("Download interrompido");
     }
   };
 
@@ -238,15 +239,15 @@ export function GameVersionsMenu({
       className="game-versions"
       ref={ref}
       role="dialog"
-      aria-label="Versões do jogo"
+      aria-label={l("Versões do jogo")}
       style={position ? { left: position.left, top: position.top } : { visibility: "hidden" }}
     >
       <header className="game-versions__head">
-        <strong>Versões do jogo</strong>
-        <span>O botão Jogar inicia a versão marcada</span>
+        <strong>{l("Versões do jogo")}</strong>
+        <span>{l("O botão Jogar inicia a versão marcada")}</span>
       </header>
 
-      {!info && !error && <p className="game-versions__empty">Carregando…</p>}
+      {!info && !error && <p className="game-versions__empty">{l("Carregando…")}</p>}
 
       {versions.length > 0 && (
         <ul className="game-versions__list">
@@ -270,12 +271,12 @@ export function GameVersionsMenu({
                       value={renaming!.name}
                       maxLength={60}
                       onChange={(event) => setRenaming({ id: version.id, name: event.target.value })}
-                      aria-label="Nome da versão"
+                      aria-label={l("Nome da versão")}
                     />
-                    <button type="submit" className="game-versions__icon" title="Salvar nome" disabled={busy}>
+                    <button type="submit" className="game-versions__icon" title={l("Salvar nome")} disabled={busy}>
                       <CheckIcon size={14} />
                     </button>
-                    <button type="button" className="game-versions__icon" title="Cancelar" onClick={() => setRenaming(null)}>
+                    <button type="button" className="game-versions__icon" title={l("Cancelar")} onClick={() => setRenaming(null)}>
                       <XIcon size={14} />
                     </button>
                   </form>
@@ -286,15 +287,15 @@ export function GameVersionsMenu({
                       className="game-versions__select"
                       disabled={busy || active}
                       onClick={() => void call("/local/versions/select", { id: version.id }, true)}
-                      title={active ? "Versão que o Jogar inicia" : "Usar esta versão no Jogar"}
+                      title={active ? l("Versão que o Jogar inicia") : l("Usar esta versão no Jogar")}
                     >
                       <span className="game-versions__radio" aria-hidden="true">
                         {active && <span />}
                       </span>
                       <span className="game-versions__text">
                         <span className="game-versions__name">
-                          {version.name}
-                          {version.primary && <em>principal</em>}
+                          {lmsg(version.name)}
+                          {version.primary && <em>{l("principal")}</em>}
                         </span>
                         <span className="game-versions__path" title={version.executablePath}>
                           {version.executablePath}
@@ -304,7 +305,7 @@ export function GameVersionsMenu({
 
                     {confirmRemove === version.id ? (
                       <span className="game-versions__confirm">
-                        Remover?
+                        {l("Remover?")}
                         <button
                           type="button"
                           className="game-versions__danger"
@@ -313,10 +314,10 @@ export function GameVersionsMenu({
                             void call("/local/versions/remove", { id: version.id }, true).then(() => setConfirmRemove(null))
                           }
                         >
-                          Sim
+                          {l("Sim")}
                         </button>
                         <button type="button" onClick={() => setConfirmRemove(null)}>
-                          Não
+                          {l("Não")}
                         </button>
                       </span>
                     ) : (
@@ -324,8 +325,8 @@ export function GameVersionsMenu({
                         <button
                           type="button"
                           className="game-versions__icon"
-                          title="Renomear"
-                          onClick={() => setRenaming({ id: version.id, name: version.name })}
+                          title={l("Renomear")}
+                          onClick={() => setRenaming({ id: version.id, name: lmsg(version.name) })}
                         >
                           <PencilIcon size={14} />
                         </button>
@@ -333,7 +334,7 @@ export function GameVersionsMenu({
                           <button
                             type="button"
                             className="game-versions__icon"
-                            title="Remover da lista (os arquivos do jogo e os saves ficam guardados)"
+                            title={l("Remover da lista (os arquivos do jogo e os saves ficam guardados)")}
                             onClick={() => setConfirmRemove(version.id)}
                           >
                             <TrashIcon size={14} />
@@ -350,14 +351,14 @@ export function GameVersionsMenu({
       )}
 
       {downloads.length > 0 && (
-        <ul className="game-versions__downloads" aria-label="Versões baixando">
+        <ul className="game-versions__downloads" aria-label={l("Versões baixando")}>
           {downloads.map((item) => (
             <li key={item.id} className={`game-versions__download game-versions__download--${item.status}`}>
               <span className="game-versions__download-icon" aria-hidden="true">
                 <DownloadIcon size={14} />
               </span>
               <span className="game-versions__text">
-                <span className="game-versions__name">{item.name}</span>
+                <span className="game-versions__name">{lmsg(item.name)}</span>
                 <span className="game-versions__download-status">{describe(item)}</span>
                 {(item.status === "baixando" || item.status === "extraindo") && (
                   <span className="game-versions__bar" aria-hidden="true">
@@ -372,7 +373,7 @@ export function GameVersionsMenu({
                       disabled={busy}
                       onClick={() => void openInstaller(item)}
                     >
-                      Instalar
+                      {l("Instalar")}
                     </button>
                     <button
                       type="button"
@@ -380,7 +381,7 @@ export function GameVersionsMenu({
                       disabled={busy}
                       onClick={() => void pickInstalledExecutable(item)}
                     >
-                      Já instalei — escolher executável
+                      {l("Já instalei — escolher executável")}
                     </button>
                   </span>
                 )}
@@ -394,7 +395,7 @@ export function GameVersionsMenu({
                         navigate("/downloads");
                       }}
                     >
-                      Ver em Downloads
+                      {l("Ver em Downloads")}
                     </button>
                   </span>
                 )}
@@ -402,7 +403,7 @@ export function GameVersionsMenu({
               <button
                 type="button"
                 className="game-versions__icon"
-                title="Tirar da lista (o download e os arquivos continuam onde estão)"
+                title={l("Tirar da lista (o download e os arquivos continuam onde estão)")}
                 disabled={busy}
                 onClick={() => void call("/local/versions/download/discard", { id: item.id })}
               >
@@ -416,7 +417,7 @@ export function GameVersionsMenu({
       {pending ? (
         <div className="game-versions__add">
           <span className="game-versions__label">
-            Nova versão
+            {l("Nova versão")}
           </span>
           <span className="game-versions__path" title={pending.path}>
             {pending.path}
@@ -425,9 +426,9 @@ export function GameVersionsMenu({
             autoFocus
             value={pending.name}
             maxLength={60}
-            placeholder="Nome da versão (ex.: 1.1.5 — antiga)"
+            placeholder={l("Nome da versão (ex.: 1.1.5 — antiga)")}
             onChange={(event) => setPending({ ...pending, name: event.target.value })}
-            aria-label="Nome da versão"
+            aria-label={l("Nome da versão")}
           />
           {info?.savesIsolated && (
             <label className="game-versions__check">
@@ -436,15 +437,15 @@ export function GameVersionsMenu({
                 checked={pending.copySaves}
                 onChange={(event) => setPending({ ...pending, copySaves: event.target.checked })}
               />
-              Começar com uma cópia dos saves atuais
+              {l("Começar com uma cópia dos saves atuais")}
             </label>
           )}
           <div className="game-versions__row">
             <button type="button" className="game-versions__primary" disabled={busy} onClick={() => void confirmAdd()}>
-              {busy ? "Adicionando…" : "Adicionar"}
+              {busy ? l("Adicionando…") : l("Adicionar")}
             </button>
             <button type="button" className="game-versions__ghost" onClick={() => setPending(null)}>
-              Cancelar
+              {l("Cancelar")}
             </button>
           </div>
         </div>
@@ -452,7 +453,7 @@ export function GameVersionsMenu({
         <div className="game-versions__footer">
           <button type="button" className="game-versions__ghost" disabled={busy || !info} onClick={() => void pickExecutable()}>
             <PlusIcon size={14} />
-            Adicionar versão
+            {l("Adicionar versão")}
           </button>
           <button
             type="button"
@@ -464,7 +465,7 @@ export function GameVersionsMenu({
             }}
           >
             <DownloadIcon size={14} />
-            Baixar nova versão
+            {l("Baixar nova versão")}
           </button>
         </div>
       )}
@@ -473,7 +474,7 @@ export function GameVersionsMenu({
         <p className={`game-versions__note${info.savesIsolated ? "" : " game-versions__note--warn"}`}>
           {info.savesIsolated ? <ShieldCheckIcon size={12} /> : <AlertIcon size={12} />}
           {info.savesIsolated
-            ? "Cada versão guarda os próprios saves. A troca é feita ao abrir o jogo."
+            ? l("Cada versão guarda os próprios saves. A troca é feita ao abrir o jogo.")
             : info.savesNote}
         </p>
       )}

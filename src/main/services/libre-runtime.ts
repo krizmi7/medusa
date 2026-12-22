@@ -21,6 +21,7 @@ import { AchievementWatcherManager } from "./achievements/achievement-watcher-ma
 import { enableAutoSaveAchievements } from "./achievements/achievement-tracking";
 import { recordSavePlaytime, syncAccount, syncAccountQuietly } from "./libre-account";
 import { DRIVE_FOLDER_NAME, DRIVE_ROOT, DRIVE_SAVES, LEGACY_DRIVE_FOLDER_NAME } from "./drive-folder";
+import { l, lmsg, ln, locale, msg } from "@shared/l";
 
 const resources = app.isPackaged ? process.resourcesPath : path.resolve(__dirname, "../..");
 const files = path.join(resources,"libre");
@@ -461,7 +462,7 @@ export async function applyAssistantRequest() {
     await forgetDriveAccount();
     resetDriveFolderCheck();
     await setPreference("drive", true);
-    new Notification({ title: "Google Drive conectado", body: "Os saves agora são guardados no seu Google Drive." }).show();
+    new Notification({ title: l("Google Drive conectado"), body: l("Os saves agora são guardados no seu Google Drive.") }).show();
   } catch (error) {
     logger.warn("Drive: pedido do assistente fica para a próxima abertura", error);
   }
@@ -519,45 +520,45 @@ async function chooseSave(game: Pick<Game, "title" | "shop" | "objectId">, choic
 
 async function chooseSaveDialog(gameTitle: string, { heads, hasLocal }: SaveChoice) {
   const choices = [
-    ...(hasLocal ? [{ id: "local", label: "Usar o save deste PC" }] : []),
-    ...heads.map((head) => ({ id: head.id, label: "Drive · " + (head.date ? new Date(head.date).toLocaleString() : head.id.slice(0, 8)) + " (" + head.id.slice(0, 6) + ")" })),
+    ...(hasLocal ? [{ id: "local", label: l("Usar o save deste PC") }] : []),
+    ...heads.map((head) => ({ id: head.id, label: "Drive · " + (head.date ? new Date(head.date).toLocaleString(locale()) : head.id.slice(0, 8)) + " (" + head.id.slice(0, 6) + ")" })),
   ];
   const { response } = await dialog.showMessageBox({
-    type: "warning", title: "Conflito de saves",
-    message: "Há versões diferentes de “" + gameTitle + "”.",
-    detail: "Escolha a versão que deve valer. O Medusa vai manter uma cópia de recuperação e as versões anteriores no Drive.",
-    buttons: ["Decidir depois", ...choices.map((choice) => choice.label)], defaultId: 0, cancelId: 0, noLink: true,
+    type: "warning", title: l("Conflito de saves"),
+    message: l("Há versões diferentes de “{{jogo}}”.", { jogo: gameTitle }),
+    detail: l("Escolha a versão que deve valer. O Medusa vai manter uma cópia de recuperação e as versões anteriores no Drive."),
+    buttons: [l("Decidir depois"), ...choices.map((choice) => choice.label)], defaultId: 0, cancelId: 0, noLink: true,
   });
   return choices[response - 1]?.id;
 }
 
 /** Textos das etapas mostradas na janela de abertura/fechamento do jogo. */
 export const saveStepText: Record<string, string> = {
-  local: "Lendo o save deste PC",
-  drive: "Consultando o Google Drive",
-  download: "Baixando o save do Google Drive",
-  compare: "Comparando o save local com o da nuvem",
-  apply: "Aplicando o save do Drive no jogo",
-  upload: "Enviando o save para o Google Drive",
-  verify: "Conferindo o envio no Google Drive",
+  local: msg("Lendo o save deste PC"),
+  drive: msg("Consultando o Google Drive"),
+  download: msg("Baixando o save do Google Drive"),
+  compare: msg("Comparando o save local com o da nuvem"),
+  apply: msg("Aplicando o save do Drive no jogo"),
+  upload: msg("Enviando o save para o Google Drive"),
+  verify: msg("Conferindo o envio no Google Drive"),
 };
 /** Resultado final em uma frase, para a janela de abertura/fechamento. */
 export const saveResultText: Record<string, string> = {
-  enviado: "Save enviado e conferido no Google Drive",
-  restaurado: "Save do Google Drive aplicado",
-  "restaurado-arquivos": "Save do Google Drive aplicado (sem Registro)",
-  "em-dia": "Save em dia com o Google Drive",
-  mesclado: "Save do Drive combinado com o deste PC",
-  "remoto-novo": "O Drive tem uma versão mais nova: será combinada ao abrir o jogo",
-  local: "Primeira vez: o save será enviado ao fechar o jogo",
-  "local-novo": "O save deste PC é o mais novo — será enviado ao fechar o jogo",
-  "sem-save": "Nenhum save ainda — será enviado ao fechar o jogo",
-  "sem-backup": "O Drive ainda não tem backup deste jogo",
-  conflito: "Versões diferentes guardadas para você escolher",
-  adiado: "Escolha adiada — nada foi alterado",
-  offline: "Sem internet: o save será conferido com o Drive quando a conexão voltar",
-  desligado: "Google Drive desligado",
-  "sem-manifesto": "Pasta de saves desconhecida",
+  enviado: msg("Save enviado e conferido no Google Drive"),
+  restaurado: msg("Save do Google Drive aplicado"),
+  "restaurado-arquivos": msg("Save do Google Drive aplicado (sem Registro)"),
+  "em-dia": msg("Save em dia com o Google Drive"),
+  mesclado: msg("Save do Drive combinado com o deste PC"),
+  "remoto-novo": msg("O Drive tem uma versão mais nova: será combinada ao abrir o jogo"),
+  local: msg("Primeira vez: o save será enviado ao fechar o jogo"),
+  "local-novo": msg("O save deste PC é o mais novo — será enviado ao fechar o jogo"),
+  "sem-save": msg("Nenhum save ainda — será enviado ao fechar o jogo"),
+  "sem-backup": msg("O Drive ainda não tem backup deste jogo"),
+  conflito: msg("Versões diferentes guardadas para você escolher"),
+  adiado: msg("Escolha adiada — nada foi alterado"),
+  offline: msg("Sem internet: o save será conferido com o Drive quando a conexão voltar"),
+  desligado: msg("Google Drive desligado"),
+  "sem-manifesto": msg("Pasta de saves desconhecida"),
 };
 type SavePhase = "before" | "after" | "manual" | "restore";
 /** Sincroniza o save de um jogo. Fechar a Medusa no meio espera terminar (save-work.ts). */
@@ -583,7 +584,7 @@ async function syncGameSave(game: Pick<Game, "shop" | "objectId" | "title" | "ex
   const custom = location.source !== "manifest" && location.globs.length ? location : null;
   const title = canonical ?? (custom ? game.title.trim() : null);
   if (!title) {
-    if (phase === "after") notifyOnce("nf:" + game.objectId, "A Medusa ainda não achou os saves de “" + game.title + "”. Ela procura de novo depois de cada partida; você também pode escolher a pasta na aba Saves.");
+    if (phase === "after") notifyOnce("nf:" + game.objectId, l("A Medusa ainda não achou os saves de “{{jogo}}”. Ela procura de novo depois de cada partida; você também pode escolher a pasta na aba Saves.", { jogo: game.title }));
     return "sem-manifesto";
   }
   const folder = custom?.specs[0]?.dir;
@@ -624,7 +625,7 @@ async function syncGameSave(game: Pick<Game, "shop" | "objectId" | "title" | "ex
       const { saveProgressOf } = await import("./save-choice");
       return saveProgressOf({ ...game, winePrefixPath: (game as Game).winePrefixPath ?? null }, files);
     },
-    onStep: (name: string) => { logger.info("Cloud Save etapa", game.title, phase, name); onStep?.(saveStepText[name] ?? name); },
+    onStep: (name: string) => { logger.info("Cloud Save etapa", game.title, phase, name); onStep?.(saveStepText[name] ? l(saveStepText[name]) : name); },
   });
   let status: string;
   try {
@@ -651,11 +652,11 @@ async function syncGameSave(game: Pick<Game, "shop" | "objectId" | "title" | "ex
   }
   if (status !== "adiado" && status !== "conflito") await clearPendingSave(game);
   const messages: Record<string, string> = {
-    enviado: "Save de “" + game.title + "” enviado para o Google Drive.",
-    restaurado: "Save de “" + game.title + "” aplicado neste PC.",
-    mesclado: "Save de “" + game.title + "”: mudanças do Drive combinadas com as deste PC.",
-    "restaurado-arquivos": "Os arquivos de “" + game.title + "” foram aplicados. Os dados do Registro ficaram no backup do Ludusavi.",
-    conflito: "Há versões diferentes de “" + game.title + "”. Abra o jogo pelo launcher ou use Sincronizar no Google Drive.",
+    enviado: l("Save de “{{jogo}}” enviado para o Google Drive.", { jogo: game.title }),
+    restaurado: l("Save de “{{jogo}}” aplicado neste PC.", { jogo: game.title }),
+    mesclado: l("Save de “{{jogo}}”: mudanças do Drive combinadas com as deste PC.", { jogo: game.title }),
+    "restaurado-arquivos": l("Os arquivos de “{{jogo}}” foram aplicados. Os dados do Registro ficaram no backup do Ludusavi.", { jogo: game.title }),
+    conflito: l("Há versões diferentes de “{{jogo}}”. Abra o jogo pelo launcher ou use Sincronizar no Google Drive.", { jogo: game.title }),
   };
   if (messages[status]) new Notification({ title: "Cloud Save", body: messages[status] }).show();
   return status;
@@ -798,22 +799,22 @@ export async function testDrive() {
   const lines: string[] = [];
   const exists = async (p: string) => fs.access(p).then(() => true, () => false);
   const ludusaviExe = path.join(resources, "ludusavi", "ludusavi.exe");
-  lines.push((await exists(ludusaviExe) ? "OK" : "FALTA") + " Ludusavi");
-  lines.push((await exists(rclone) ? "OK" : "FALTA") + " Rclone");
-  if (!(await preferences()).drive) { lines.push("Drive desativado nas configurações."); return { ok: false, message: lines.join(" · ") }; }
+  lines.push((await exists(ludusaviExe) ? "OK" : l("FALTA")) + " Ludusavi");
+  lines.push((await exists(rclone) ? "OK" : l("FALTA")) + " Rclone");
+  if (!(await preferences()).drive) { lines.push(l("Drive desativado nas configurações.")); return { ok: false, message: lines.join(" · ") }; }
   try {
     const remotes = await cloud.run(rclone, ["listremotes", "--config", config]);
-    if (!remotes.split(/\s+/).includes("pessoal:")) throw Error("conta do Google não configurada");
+    if (!remotes.split(/\s+/).includes("pessoal:")) throw Error(l("conta do Google não configurada"));
     const listing = await driveRun(["lsf", DRIVE_SAVES, "--dirs-only"]);
     const games = listing.split(/\r?\n/).filter(Boolean);
-    lines.push(`OK Google Drive conectado · ${games.length} pasta(s) encontrada(s) · leitura verificada`);
+    lines.push(ln(games.length, "OK Google Drive conectado · {{count}} pasta encontrada · leitura verificada", "OK Google Drive conectado · {{count}} pastas encontradas · leitura verificada"));
     const conf = await fs.readFile(config, "utf8").catch(() => "");
     // [ \t]* (não \s*): \s atravessaria a quebra de linha e leria a linha seguinte como valor.
     const pessoal = /\[pessoal\]([\s\S]*?)(?:\n\[|$)/.exec(conf)?.[1] ?? "";
-    if (!/^[ \t]*client_id[ \t]*=[ \t]*\S+/m.test(pessoal)) lines.push("AVISO: usando a credencial compartilhada do Rclone (limitada e sendo desativada pelo Google). Configure seu próprio Client ID abaixo.");
+    if (!/^[ \t]*client_id[ \t]*=[ \t]*\S+/m.test(pessoal)) lines.push(l("AVISO: usando a credencial compartilhada do Rclone (limitada e sendo desativada pelo Google). Configure seu próprio Client ID abaixo."));
     return { ok: true, message: lines.join(" · ") };
   } catch (e) {
-    lines.push("ERRO Google Drive: " + (e instanceof Error ? e.message : String(e)).split("\n")[0]);
+    lines.push(l("ERRO Google Drive: {{erro}}", { erro: lmsg((e instanceof Error ? e.message : String(e)).split("\n")[0]) }));
     return { ok: false, message: lines.join(" · ") };
   }
 }

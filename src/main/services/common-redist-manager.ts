@@ -8,6 +8,7 @@ import { logger } from "./logger";
 import { WindowManager } from "./window-manager";
 import { SystemPath } from "./system-path";
 import { db, levelKeys } from "@main/level";
+import { l, lmsg, msg } from "@shared/l";
 
 interface RedistCheck {
   name: string;
@@ -168,7 +169,7 @@ export class CommonRedistManager {
       if (!(await this.canInstallCommonRedist())) {
         try {
           await this.downloadCommonRedist((name, index, total) =>
-            this.sendSettingsProgress({ log: `Baixando ${name} (${index}/${total})`, complete: false })
+            this.sendSettingsProgress({ log: l("Baixando {{nome}} ({{atual}}/{{total}})", { nome: name, atual: index, total }), complete: false })
           );
         } catch (error) {
           logger.error("Failed to download common redist", error);
@@ -177,17 +178,17 @@ export class CommonRedistManager {
             complete: false,
             error:
               error instanceof Error && error.message.includes("não confere")
-                ? error.message
-                : "Não foi possível baixar os componentes. Verifique a internet e tente de novo.",
+                ? lmsg(error.message)
+                : l("Não foi possível baixar os componentes. Verifique a internet e tente de novo."),
           });
           return;
         }
       }
 
-      this.sendSettingsProgress({ log: "Aguardando permissão do Windows (UAC)…", complete: false });
+      this.sendSettingsProgress({ log: l("Aguardando permissão do Windows (UAC)…"), complete: false });
       const result = await this.runInstaller((line) => this.sendSettingsProgress({ log: line, complete: false }));
       if (!result.ok) {
-        this.sendSettingsProgress({ log: "", complete: false, error: result.message });
+        this.sendSettingsProgress({ log: "", complete: false, error: lmsg(result.message) });
         return;
       }
       const { missing } = this.checkSystemRedistributables();
@@ -201,14 +202,14 @@ export class CommonRedistManager {
   /** Traduz as linhas do install.bat. */
   private static describeLog(line: string) {
     const known: Record<string, string> = {
-      "Installing .NET Framework 4.0": "Instalando .NET Framework 4.0…",
-      "Installing DirectX": "Instalando DirectX…",
-      "Installing OpenAL": "Instalando OpenAL…",
-      "Installing Visual C++ Redistributable AIO": "Instalando Visual C++…",
-      "Installing XNA Framework 4.0": "Instalando XNA Framework 4.0…",
-      "Installation complete": "Instalação concluída",
+      "Installing .NET Framework 4.0": msg("Instalando .NET Framework 4.0…"),
+      "Installing DirectX": msg("Instalando DirectX…"),
+      "Installing OpenAL": msg("Instalando OpenAL…"),
+      "Installing Visual C++ Redistributable AIO": msg("Instalando Visual C++…"),
+      "Installing XNA Framework 4.0": msg("Instalando XNA Framework 4.0…"),
+      "Installation complete": msg("Instalação concluída"),
     };
-    return known[line] ?? line;
+    return known[line] ? l(known[line]) : line;
   }
 
   /**

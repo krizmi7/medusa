@@ -49,7 +49,7 @@ são configurações que as ferramentas procuram ali.
 | O quê | Comece por |
 | --- | --- |
 | Uma tela | `src/renderer/src/pages` |
-| Os textos da interface | `src/locales` |
+| Os textos da interface | `src/locales`. Os textos próprios da Medusa são escritos em português no código, com `l("...")`, e traduzidos em `src/locales/medusa` |
 | Como um jogo é reconhecido | `src/main/services/game-identification.ts` e `game-clues.ts` |
 | Onde os saves são procurados | `src/main/services/save-locations.ts` e `libre/save-locator.cjs` |
 | A sincronização com o Drive | `libre/cloud.cjs` e `src/main/services/libre-account.ts` |

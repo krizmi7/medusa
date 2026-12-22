@@ -178,6 +178,7 @@
     "no_genres": "No categories"
   },
   "game_details": {
+    "select_destination": "Choose a destination folder",
     "open_download_options": "Open download options",
     "download_options_zero": "No download option",
     "download_options_one": "{{count}} download option",

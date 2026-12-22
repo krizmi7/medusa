@@ -9,6 +9,7 @@ import { MedalIcon } from "@phosphor-icons/react";
 import { EyeClosedIcon } from "@renderer/components/icons";
 import { BRAND_ICON_DATA_URL } from "@shared";
 import "./achievement-notification.scss";
+import { l } from "@shared/l";
 
 interface AchievementNotificationProps {
   position: AchievementCustomNotificationPosition;
@@ -42,9 +43,9 @@ export function AchievementNotificationItem({
 
   const heading =
     achievement.kind === "level"
-      ? "Subiu de nível"
+      ? l("Subiu de nível")
       : achievement.isPlatinum || achievement.kind === "platinum"
-        ? "Platina conquistada"
+        ? l("Platina conquistada")
         : t("achievement_unlocked");
 
   return (

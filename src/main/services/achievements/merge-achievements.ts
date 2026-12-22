@@ -16,6 +16,7 @@ import { withAchievementLock } from "./achievement-lock";
 import { awardProgression, type ProgressResult } from "../progression";
 import { BRAND_ICON_DATA_URL } from "@shared";
 import { mergeUnlocked, normalizeUnlocked } from "./unlocked-list";
+import { l, lmsg, locale } from "@shared/l";
 
 /** Conquista rara: desbloqueada por menos de 10% dos jogadores na Steam. */
 const RARE_PERCENT = 10;
@@ -31,7 +32,7 @@ const notifyRenderer = (game: Game) =>
     .catch(() => {});
 
 const formatPercent = (value: number) =>
-  value < 0.1 ? "<0,1" : value.toLocaleString("pt-BR", { maximumFractionDigits: value < 10 ? 1 : 0 });
+  value < 0.1 ? "<" + (0.1).toLocaleString(locale()) : value.toLocaleString(locale(), { maximumFractionDigits: value < 10 ? 1 : 0 });
 
 function toNotification(
   name: string,
@@ -52,8 +53,8 @@ function toNotification(
           id: award.tier.id,
           label:
             award.percent !== null
-              ? `${award.tier.label} · ${formatPercent(award.percent)}% dos jogadores`
-              : award.tier.label,
+              ? `${lmsg(award.tier.label)} · ${l("{{percent}}% dos jogadores", { percent: formatPercent(award.percent) })}`
+              : lmsg(award.tier.label),
         }
       : undefined,
     isHidden: definition?.hidden ?? false,
@@ -70,8 +71,8 @@ function progressNotifications(game: Game, progress?: ProgressResult): Achieveme
   if (progress.platinum) {
     extra.push({
       kind: "platinum",
-      title: `${game.title} platinado`,
-      description: `Todas as ${progress.platinum.count} conquistas · bônus de ${progress.platinum.xp} XP`,
+      title: l("{{jogo}} platinado", { jogo: game.title }),
+      description: l("Todas as {{count}} conquistas · bônus de {{xp}} XP", { count: progress.platinum.count, xp: progress.platinum.xp }),
       points: progress.platinum.xp,
       xp: progress.platinum.xp,
       isHidden: false,
@@ -83,8 +84,8 @@ function progressNotifications(game: Game, progress?: ProgressResult): Achieveme
   if (progress.levelAfter > progress.levelBefore) {
     extra.push({
       kind: "level",
-      title: `Nível ${progress.levelAfter}`,
-      description: "Você subiu de nível na Medusa",
+      title: l("Nível {{level}}", { level: progress.levelAfter }),
+      description: l("Você subiu de nível na Medusa"),
       isHidden: false,
       isRare: true,
       isPlatinum: false,

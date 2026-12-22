@@ -15,6 +15,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { Game } from "@types";
 import { logger } from "./logger";
+import { l, ln, locale } from "@shared/l";
 
 export interface SaveProgress {
   /** Número para comparar versões (maior = mais avançado). */
@@ -157,8 +158,8 @@ export async function saveProgressOf(
 
   if (!playedMs && proven === null) return null;
   const parts: string[] = [];
-  if (playedMs) parts.push(`${(playedMs / 3600000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} h de jogo`);
-  if (proven !== null) parts.push(`${proven} conquista${proven === 1 ? "" : "s"} no save`);
+  if (playedMs) parts.push(l("{{horas}} h de jogo", { horas: (playedMs / 3600000).toLocaleString(locale(), { maximumFractionDigits: 1 }) }));
+  if (proven !== null) parts.push(ln(proven, "{{count}} conquista no save", "{{count}} conquistas no save"));
   // Tempo de jogo pesa mais; conquistas desempatam.
   return { score: Math.round(playedMs / 1000 * 60) * 1000 + (proven ?? 0), label: parts.join(" · ") };
 }

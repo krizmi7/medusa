@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { CloudIcon, DeviceDesktopIcon, FileIcon, ClockIcon, TrophyIcon } from "@renderer/components/icons";
 import "./save-choice.scss";
+import { l, lmsg, ln, locale } from "@shared/l";
 
 interface SaveOption {
   id: string;
@@ -22,20 +23,20 @@ interface SaveChoiceRequest {
 
 const formatBytes = (bytes: number) => {
   if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1).replace(".", ",")} KB`;
-  return `${(bytes / 1024 / 1024).toFixed(1).replace(".", ",")} MB`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toLocaleString(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} KB`;
+  return `${(bytes / 1024 / 1024).toLocaleString(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} MB`;
 };
 
 const formatDate = (iso: string | null) => {
-  if (!iso) return "Data desconhecida";
+  if (!iso) return l("Data desconhecida");
   const date = new Date(iso);
   const today = new Date();
-  const time = date.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-  if (date.toDateString() === today.toDateString()) return `Hoje, ${time}`;
+  const time = date.toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
+  if (date.toDateString() === today.toDateString()) return l("Hoje, {{hora}}", { hora: time });
   const yesterday = new Date(today);
   yesterday.setDate(today.getDate() - 1);
-  if (date.toDateString() === yesterday.toDateString()) return `Ontem, ${time}`;
-  return `${date.toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" }).replace(/ de /g, " ")}, ${time}`;
+  if (date.toDateString() === yesterday.toDateString()) return l("Ontem, {{hora}}", { hora: time });
+  return `${date.toLocaleDateString(locale(), { day: "2-digit", month: "short", year: "numeric" }).replace(/ de /g, " ")}, ${time}`;
 };
 
 /**
@@ -69,9 +70,9 @@ export default function SaveChoice() {
   if (missing) {
     return (
       <div className="save-choice save-choice--empty">
-        <p>Esta escolha já foi respondida.</p>
+        <p>{l("Esta escolha já foi respondida.")}</p>
         <button type="button" className="save-choice__later" onClick={() => window.close()}>
-          Fechar
+          {l("Fechar")}
         </button>
       </div>
     );
@@ -88,11 +89,10 @@ export default function SaveChoice() {
       <header className="save-choice__header">
         {request.coverUrl && <img className="save-choice__cover" src={request.coverUrl} alt="" />}
         <div>
-          <span className="save-choice__eyebrow">Conflito de saves</span>
+          <span className="save-choice__eyebrow">{l("Conflito de saves")}</span>
           <h1>{request.title}</h1>
           <p>
-            O save deste PC e o do Google Drive mudaram de formas diferentes. Escolha qual deve valer — o outro
-            continua guardado e pode ser recuperado depois.
+            {l("O save deste PC e o do Google Drive mudaram de formas diferentes. Escolha qual deve valer — o outro continua guardado e pode ser recuperado depois.")}
           </p>
         </div>
       </header>
@@ -100,7 +100,7 @@ export default function SaveChoice() {
       <div className="save-choice__options" style={{ gridTemplateColumns: `repeat(${Math.min(3, request.options.length)}, 1fr)` }}>
         {request.options.map((option, index) => {
           const isLocal = option.id === "local";
-          const name = isLocal ? "Este PC" : remoteCount > 1 ? `Google Drive (${index})` : "Google Drive";
+          const name = isLocal ? l("Este PC") : remoteCount > 1 ? `Google Drive (${index})` : "Google Drive";
           const isNewest = request.newest === option.id;
           const hasMostProgress = request.mostProgress === option.id;
           return (
@@ -114,8 +114,8 @@ export default function SaveChoice() {
               </div>
 
               <div className="save-choice__badges">
-                {hasMostProgress && <span className="save-choice__badge save-choice__badge--progress">Mais progresso</span>}
-                {isNewest && <span className="save-choice__badge">Mais recente</span>}
+                {hasMostProgress && <span className="save-choice__badge save-choice__badge--progress">{l("Mais progresso")}</span>}
+                {isNewest && <span className="save-choice__badge">{l("Mais recente")}</span>}
               </div>
 
               <ul className="save-choice__facts">
@@ -125,11 +125,11 @@ export default function SaveChoice() {
                 </li>
                 <li>
                   <FileIcon size={14} />
-                  {option.files} arquivo{option.files === 1 ? "" : "s"} · {formatBytes(option.bytes)}
+                  {ln(option.files, "{{count}} arquivo", "{{count}} arquivos")} · {formatBytes(option.bytes)}
                 </li>
                 <li className={option.progress ? "" : "save-choice__fact--muted"}>
                   <TrophyIcon size={14} />
-                  {option.progress ? option.progress.label : "Progresso não informado pelo jogo"}
+                  {option.progress ? lmsg(option.progress.label) : l("Progresso não informado pelo jogo")}
                 </li>
               </ul>
 
@@ -139,7 +139,7 @@ export default function SaveChoice() {
                 disabled={busy}
                 onClick={() => answer(option.id)}
               >
-                {isLocal ? "Manter o save deste PC" : "Usar o save do Drive"}
+                {isLocal ? l("Manter o save deste PC") : l("Usar o save do Drive")}
               </button>
             </section>
           );
@@ -149,11 +149,11 @@ export default function SaveChoice() {
       <footer className="save-choice__footer">
         <span>
           {request.mostProgress
-            ? "“Mais progresso” vem do que o próprio save registra (tempo de jogo, conquistas)."
-            : "Este jogo não informa o progresso no save: compare pela data."}
+            ? l("“Mais progresso” vem do que o próprio save registra (tempo de jogo, conquistas).")
+            : l("Este jogo não informa o progresso no save: compare pela data.")}
         </span>
         <button type="button" className="save-choice__later" disabled={busy} onClick={() => answer(undefined)}>
-          Decidir depois
+          {l("Decidir depois")}
         </button>
       </footer>
     </div>

@@ -41,6 +41,7 @@ import { SearchDropdown } from "@renderer/components";
 import { buildGameDetailsPath } from "@renderer/helpers";
 import type { GameShop } from "@types";
 import { debounce } from "lodash-es";
+import { l, msg } from "@shared/l";
 
 const pathTitle: Record<string, string> = {
   "/": "home",
@@ -52,9 +53,9 @@ const pathTitle: Record<string, string> = {
 
 /** Navegação principal do Medusa (barra superior). O início é a própria marca, no centro. */
 const PRIMARY_NAV = [
-  { path: "/library", label: "Biblioteca", icon: <BookIcon size={16} /> },
-  { path: "/catalogue", label: "Catálogo", icon: <AppsIcon size={16} /> },
-  { path: "/achievements-stats", label: "Conquistas", icon: <TrophyIcon size={16} /> },
+  { path: "/library", label: msg("Biblioteca"), icon: <BookIcon size={16} /> },
+  { path: "/catalogue", label: msg("Catálogo"), icon: <AppsIcon size={16} /> },
+  { path: "/achievements-stats", label: msg("Conquistas"), icon: <TrophyIcon size={16} /> },
 ];
 
 export function Header() {
@@ -411,13 +412,13 @@ export function Header() {
             })}
             onClick={handleBackButtonClick}
             disabled={location.key === "default"}
-            title="Voltar"
-            aria-label="Voltar"
+            title={l("Voltar")}
+            aria-label={l("Voltar")}
           >
             <ArrowLeftIcon size={16} />
           </button>
 
-          <nav className="topnav__links" aria-label="Navegação principal" ref={navRef}>
+          <nav className="topnav__links" aria-label={l("Navegação principal")} ref={navRef}>
             <span
               className={cn("topnav__indicator", { "topnav__indicator--hidden": !indicator?.visible })}
               style={indicator ? { transform: `translateX(${indicator.left}px)`, width: indicator.width } : undefined}
@@ -428,10 +429,10 @@ export function Header() {
                 key={item.path}
                 to={item.path}
                 className={({ isActive }) => cn("topnav__link", { "topnav__link--active": isActive })}
-                title={item.label}
+                title={l(item.label)}
               >
                 {item.icon}
-                <span className="topnav__label">{item.label}</span>
+                <span className="topnav__label">{l(item.label)}</span>
               </NavLink>
             ))}
             <NavLink
@@ -442,7 +443,7 @@ export function Header() {
                   "topnav__downloads--busy": downloadPercent !== null,
                 })
               }
-              title={downloadPercent !== null ? `Baixando: ${downloadPercent}%` : "Downloads"}
+              title={downloadPercent !== null ? l("Baixando: {{percent}}%", { percent: downloadPercent }) : "Downloads"}
             >
               <DownloadIcon size={16} />
               <span className="topnav__label">
@@ -458,10 +459,10 @@ export function Header() {
             <NavLink
               to="/settings"
               className={({ isActive }) => cn("topnav__link", { "topnav__link--active": isActive })}
-              title="Ajustes"
+              title={l("Ajustes")}
             >
               <GearIcon size={16} />
-              <span className="topnav__label">Ajustes</span>
+              <span className="topnav__label">{l("Ajustes")}</span>
             </NavLink>
           </nav>
 
@@ -477,8 +478,8 @@ export function Header() {
           type="button"
           className={cn("topnav__brand topnav__brand--banner", { "topnav__brand--active": location.pathname === "/" })}
           onClick={() => navigate("/")}
-          title="Início"
-          aria-label="Ir para o início"
+          title={l("Início")}
+          aria-label={l("Ir para o início")}
         >
           <MedusaBanner />
           <span className="topnav__brand-name">Medusa</span>
@@ -511,8 +512,8 @@ export function Header() {
               type="button"
               className="header__action-button"
               onClick={focusInput}
-              title="Buscar"
-              aria-label="Buscar"
+              title={l("Buscar")}
+              aria-label={l("Buscar")}
             >
               <SearchIcon size={14} />
             </button>
@@ -522,7 +523,7 @@ export function Header() {
               type="text"
               name="search"
               autoComplete="off"
-              placeholder={isOnLibraryPage ? t("search_library") : "Buscar jogos"}
+              placeholder={isOnLibraryPage ? t("search_library") : l("Buscar jogos")}
               value={localSearchValue}
               className="header__search-input"
               onChange={(event) => handleInputChange(event.target.value)}
@@ -537,7 +538,7 @@ export function Header() {
                 onMouseDown={handleClearSearchMouseDown}
                 onClick={handleClearSearch}
                 className="header__action-button"
-                aria-label="Limpar busca"
+                aria-label={l("Limpar busca")}
               >
                 <XIcon size={14} />
               </button>

@@ -44,6 +44,7 @@ import BigPictureLibrary from "../../big-picture/src/pages/library/page";
 import BigPictureAchievementsStats from "../../big-picture/src/pages/achievements-stats/achievements-stats";
 import BigPictureGame from "../../big-picture/src/pages/game/game";
 import BigPictureGameAchievements from "../../big-picture/src/pages/game-achievements/game-achievements";
+import { l } from "@shared/l";
 
 console.log = logger.log;
 
@@ -53,6 +54,9 @@ addCookieInterceptor(isStaging);
 const syncDocumentLanguage = (language: string) => {
   document.documentElement.lang = language;
   document.documentElement.dir = i18n.dir(language);
+  // Os botões da janela (tauri/shim/medusa-window.js) usam a mesma tradução.
+  Object.assign(window, { __medusaText: l });
+  window.dispatchEvent(new Event("medusa-language"));
 };
 
 await i18n

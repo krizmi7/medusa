@@ -17,6 +17,7 @@ import { Tooltip } from "react-tooltip";
 
 import "./settings-behavior.scss";
 import "./settings-general.scss";
+import { l } from "@shared/l";
 
 export function SettingsContextCompatibility() {
   const { t } = useTranslation("settings");
@@ -78,9 +79,9 @@ export function SettingsContextCompatibility() {
             missing?.length
               ? {
                   tone: "error",
-                  text: `Instalação concluída, mas o Windows ainda não mostra: ${missing.join(", ")}. Reinicie o PC e tente de novo se algum jogo reclamar.`,
+                  text: l("Instalação concluída, mas o Windows ainda não mostra: {{lista}}. Reinicie o PC e tente de novo se algum jogo reclamar.", { lista: missing.join(", ") }),
                 }
-              : { tone: "ok", text: "Componentes baixados e instalados." }
+              : { tone: "ok", text: l("Componentes baixados e instalados.") }
           );
           window.electron.canInstallCommonRedist().then(setCanInstallCommonRedist);
           return;
@@ -163,14 +164,14 @@ export function SettingsContextCompatibility() {
     setInstallingCommonRedist(true);
     setRedistStatus({
       tone: "info",
-      text: canInstallCommonRedist ? "Preparando a instalação…" : "Baixando os componentes…",
+      text: canInstallCommonRedist ? l("Preparando a instalação…") : l("Baixando os componentes…"),
     });
     try {
       await window.electron.installCommonRedist();
     } catch (err) {
       logger.error(err);
       setInstallingCommonRedist(false);
-      setRedistStatus({ tone: "error", text: "Não foi possível iniciar a instalação." });
+      setRedistStatus({ tone: "error", text: l("Não foi possível iniciar a instalação.") });
     }
   };
 
@@ -317,7 +318,7 @@ export function SettingsContextCompatibility() {
           </p>
 
           <p className="settings-general__common-redist-source">
-            Fonte: repositório do Hydra Launcher no GitHub (
+            {l("Fonte: repositório do Hydra Launcher no GitHub")} (
             <button
               type="button"
               className="settings-general__common-redist-link"
@@ -327,8 +328,7 @@ export function SettingsContextCompatibility() {
             >
               hydralauncher/hydra-common-redist
             </button>
-            ). Créditos aos desenvolvedores do Hydra. A Medusa baixa sempre a mesma versão conferida e
-            verifica cada arquivo (SHA-256) antes de instalar.
+            ). {l("Créditos aos desenvolvedores do Hydra. A Medusa baixa sempre a mesma versão conferida e verifica cada arquivo (SHA-256) antes de instalar.")}
           </p>
 
           <Button
@@ -338,10 +338,10 @@ export function SettingsContextCompatibility() {
           >
             <DesktopDownloadIcon />
             {installingCommonRedist
-              ? "Instalando…"
+              ? l("Instalando…")
               : canInstallCommonRedist
-                ? "Instalar componentes"
-                : "Baixar e instalar componentes"}
+                ? l("Instalar componentes")
+                : l("Baixar e instalar componentes")}
           </Button>
 
           {redistStatus && (

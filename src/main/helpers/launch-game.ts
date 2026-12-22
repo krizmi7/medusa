@@ -22,6 +22,7 @@ import { parseExecutablePath } from "../events/helpers/parse-executable-path";
 import { isGamemodeAvailable } from "./is-gamemode-available";
 import { isMangohudAvailable } from "./is-mangohud-available";
 import { resolveLaunchCommand } from "./resolve-launch-command";
+import { l, lmsg } from "@shared/l";
 
 export interface LaunchGameOptions {
   shop: GameShop;
@@ -272,15 +273,15 @@ const performLaunch = async (options: LaunchGameOptions): Promise<boolean> => {
     let result: string | null = null;
     try {
       if (!lite) await WindowManager.gameLauncherReady();
-      if (pendingExitSaves.has(gameKey)) tell("saves-step", "Terminando de enviar o save anterior");
+      if (pendingExitSaves.has(gameKey)) tell("saves-step", l("Terminando de enviar o save anterior"));
       await pendingExitSaves.get(gameKey);
       if (versionSwap) {
         const version = await prepareVersionSaves(game, parsedPath, (text) => tell("saves-step", text));
-        if (version) result = "Saves de “" + version.name + "” prontos";
+        if (version) result = l("Saves de “{{nome}}” prontos", { nome: lmsg(version.name) });
       }
       if (driveSaves) {
         const status = await gameSave({ ...game, executablePath: parsedPath }, "before", (text) => tell("saves-step", text));
-        result = saveResultText[status] ?? result;
+        result = saveResultText[status] ? l(saveResultText[status]) : result;
         if (status === "adiado" || status === "conflito") return false;
         if (status === "sem-manifesto") throw Error("Escolha a pasta dos saves em Backups → Gerenciar arquivos.");
       }
@@ -289,8 +290,8 @@ const performLaunch = async (options: LaunchGameOptions): Promise<boolean> => {
       logger.error("Cloud Save antes de jogar", gameKey, error);
       const { dialog } = await import("electron");
       const answer = await dialog.showMessageBox({ type: "warning", title: "Cloud Save",
-        message: "A verificação dos saves não terminou.", detail: error instanceof Error ? error.message : String(error),
-        buttons: ["Cancelar", "Jogar com o save local"], defaultId: 0, cancelId: 0 });
+        message: l("A verificação dos saves não terminou."), detail: lmsg(error instanceof Error ? error.message : String(error)),
+        buttons: [l("Cancelar"), l("Jogar com o save local")], defaultId: 0, cancelId: 0 });
       proceed = answer.response === 1;
       if (!proceed) return false;
     } finally {

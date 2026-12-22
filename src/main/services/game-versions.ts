@@ -12,6 +12,7 @@ import { logger } from "./logger";
 import { NativeAddon } from "./native-addon";
 import { loadLibre, resolveSaveTitle } from "./libre-runtime";
 import { trackSaveWork } from "./save-work";
+import { l, lmsg } from "@shared/l";
 
 /**
  * Medusa — várias versões do mesmo jogo numa única entrada da biblioteca.
@@ -343,8 +344,8 @@ export function prepareVersionSaves(ref: GameRef, executablePath: string, onStep
       return version;
     }
     const steps: Record<string, string> = {
-      guardar: "Guardando os saves da outra versão",
-      trocar: "Colocando os saves de “" + version.name + "”",
+      guardar: l("Guardando os saves da outra versão"),
+      trocar: l("Colocando os saves de “{{nome}}”", { nome: lmsg(version.name) }),
     };
     const result = await handle.saves.swap({
       title: handle.title, fromId: stored.liveId, toId: version.id, installDirs: installDirs(stored),

@@ -11,6 +11,7 @@ import {
 } from "@main/level";
 import { fixArtOrientation, localizeArt } from "@main/services/art/game-art";
 import { activeSources, coverDetails, customGameSteamAppId, store } from "@main/services/libre-runtime";
+import { l, locale } from "@shared/l";
 
 const escapeHtml = (text: string) =>
   text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c);
@@ -50,13 +51,13 @@ const getFallbackDetails = async (
   const names = apps.map((app, i) => app.name ?? included[i]?.name).filter(Boolean) as string[];
   const html = [
     ...paragraphs.map((line) => `<p>${escapeHtml(line)}</p>`),
-    names.length ? `<h2>Inclui</h2><ul>${names.map((name) => `<li>${escapeHtml(name)}</li>`).join("")}</ul>` : "",
-    info.source === "wikipedia" ? "<p><small>Texto: Wikipédia (CC BY-SA 4.0).</small></p>" : "",
+    names.length ? `<h2>${l("Inclui")}</h2><ul>${names.map((name) => `<li>${escapeHtml(name)}</li>`).join("")}</ul>` : "",
+    info.source === "wikipedia" ? `<p><small>${l("Texto: Wikipédia (CC BY-SA 4.0).")}</small></p>` : "",
   ].join("");
   const release = info.releaseDate
     ? info.releaseDate
     : info.release
-      ? new Date(info.release * 1000).toLocaleDateString(language === "brazilian" ? "pt-BR" : "en-US", { day: "numeric", month: "short", year: "numeric" })
+      ? new Date(info.release * 1000).toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" })
       : "";
 
   return {

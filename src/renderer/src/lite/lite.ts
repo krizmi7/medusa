@@ -3,6 +3,8 @@
 // verificação de saves da interface completa, feita no processo principal) e acompanha downloads.
 // Nada de animação, imagem grande ou atualização mais de 1x por segundo.
 import type { LiteGame } from "@types";
+import { fill, isPortuguese, lookup, lookupMessage } from "@shared/l-core";
+import type { Dictionary, Vars } from "@shared/l-core";
 import "./lite.css";
 
 const api = window.electron;
@@ -15,6 +17,31 @@ const more = $<HTMLButtonElement>("more");
 const tabs = { library: $<HTMLButtonElement>("tab-library"), downloads: $<HTMLButtonElement>("tab-downloads") };
 const counts = { library: $("count-library"), downloads: $("count-downloads") };
 
+// Tradução sem i18next: só o arquivo do idioma escolhido (e o inglês, como reserva) é carregado.
+const dictionaryFiles = import.meta.glob<Dictionary>("../../../locales/medusa/*.json", { import: "default" });
+let dictionaries: Dictionary[] = [];
+let language = "pt-BR";
+const l = (text: string, vars?: Vars) => fill(lookup(text, dictionaries), vars);
+const ln = (count: number, one: string, other: string) => l(count === 1 ? one : other, { count });
+const msg = (text: string) => text;
+const lmsg = (text: string) => lookupMessage(text, dictionaries);
+async function loadLanguage(value: string) {
+  language = value || "pt-BR";
+  document.documentElement.lang = language;
+  document.documentElement.dir = /^(ar|fa|he)\b/.test(language) ? "rtl" : "ltr";
+  if (isPortuguese(language)) return;
+  const read = (name: string) => dictionaryFiles[`../../../locales/medusa/${name}.json`]?.();
+  const own = language.startsWith("en") ? undefined : (read(language) ?? read(language.split("-")[0]));
+  dictionaries = (await Promise.all([own, read("en")])).filter((item): item is Dictionary => !!item);
+  // Textos fixos da página (lite.html).
+  for (const node of document.querySelectorAll<HTMLElement>("[data-l]")) node.textContent = l(node.dataset.l!);
+  search.placeholder = l("Pesquisar na biblioteca");
+  search.setAttribute("aria-label", l("Pesquisar na biblioteca"));
+  $("tabs").setAttribute("aria-label", l("Seções"));
+  Object.assign(window, { __medusaText: l });
+  window.dispatchEvent(new Event("medusa-language"));
+}
+
 type Tab = "library" | "downloads";
 const PAGE = 80;
 let games: LiteGame[] = [];
@@ -26,13 +53,13 @@ const errors = new Map<string, string>();
 let progress: { id: string; progress: number; speed: number; eta: number } | null = null;
 
 const STATUS: Record<string, string> = {
-  active: "Baixando",
-  waiting: "Na fila",
-  paused: "Pausado",
-  error: "Falhou",
-  complete: "Concluído",
-  seeding: "Semeando",
-  extracting: "Extraindo",
+  active: msg("Baixando"),
+  waiting: msg("Na fila"),
+  paused: msg("Pausado"),
+  error: msg("Falhou"),
+  complete: msg("Concluído"),
+  seeding: msg("Semeando"),
+  extracting: msg("Extraindo"),
 };
 
 const fold = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
@@ -55,17 +82,17 @@ function formatPlaytime(ms: number) {
   if (minutes < 1) return "";
   if (minutes < 60) return `${minutes} min`;
   const hours = minutes / 60;
-  return `${hours < 10 ? hours.toFixed(1).replace(".", ",") : Math.round(hours)} h`;
+  return `${hours < 10 ? hours.toLocaleString(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : Math.round(hours)} h`;
 }
 
 function formatLastPlayed(iso: string | null) {
-  if (!iso) return "Nunca jogado";
+  if (!iso) return l("Nunca jogado");
   const days = Math.floor((Date.now() - Date.parse(iso)) / 86400000);
-  if (days <= 0) return "Jogado hoje";
-  if (days === 1) return "Jogado ontem";
-  if (days < 30) return `Jogado há ${days} dias`;
+  if (days <= 0) return l("Jogado hoje");
+  if (days === 1) return l("Jogado ontem");
+  if (days < 30) return l("Jogado há {{count}} dias", { count: days });
   const months = Math.floor(days / 30);
-  return months < 12 ? `Jogado há ${months} ${months === 1 ? "mês" : "meses"}` : "Jogado há mais de 1 ano";
+  return months < 12 ? ln(months, "Jogado há {{count}} mês", "Jogado há {{count}} meses") : l("Jogado há mais de 1 ano");
 }
 
 // Ícone: o mesmo já salvo pela interface completa; sem ele, um quadrado com as iniciais.
@@ -113,7 +140,7 @@ function visibleGames() {
 function subtitleFor(game: LiteGame) {
   if (errors.has(game.id)) return { text: errors.get(game.id)!, tone: "error" };
   if (launching.has(game.id)) return { text: launching.get(game.id)!, tone: "accent" };
-  if (running.has(game.id)) return { text: "Em execução", tone: "success" };
+  if (running.has(game.id)) return { text: l("Em execução"), tone: "success" };
   const parts = [formatLastPlayed(game.lastTimePlayed), formatPlaytime(game.playTimeInMilliseconds)].filter(Boolean);
   return { text: parts.join(" · "), tone: "" };
 }
@@ -122,9 +149,9 @@ function downloadLine(game: LiteGame) {
   const d = game.download!;
   const live = progress && progress.id === game.id ? progress : null;
   const value = live ? live.progress : d.progress;
-  const status = d.extracting ? "Extraindo" : d.queued && d.status !== "active" ? "Na fila" : STATUS[d.status ?? ""] ?? "Aguardando";
+  const status = l(d.extracting ? "Extraindo" : d.queued && d.status !== "active" ? "Na fila" : STATUS[d.status ?? ""] ?? "Aguardando");
   const extra = live && d.status === "active" && live.speed > 0 ? ` · ${formatBytes(live.speed)}/s` : "";
-  const size = d.fileSize ? ` de ${formatBytes(d.fileSize)}` : "";
+  const size = d.fileSize ? " " + l("de {{tamanho}}", { tamanho: formatBytes(d.fileSize) }) : "";
   return { value, text: `${status} · ${Math.floor(value * 100)}%${size}${extra}` };
 }
 
@@ -137,7 +164,7 @@ function actionFor(game: LiteGame): HTMLElement | null {
     const d = game.download;
     if (d.extracting || !["active", "paused", "error", "waiting"].includes(d.status ?? "")) return null;
     const pause = d.status === "active" || d.status === "waiting" || d.queued;
-    button.textContent = pause ? "Pausar" : "Retomar";
+    button.textContent = pause ? l("Pausar") : l("Retomar");
     button.onclick = async () => {
       button.disabled = true;
       try {
@@ -155,17 +182,17 @@ function actionFor(game: LiteGame): HTMLElement | null {
   if (isRunning) {
     const badge = document.createElement("span");
     badge.className = "running";
-    badge.textContent = "Aberto";
+    badge.textContent = l("Aberto");
     return badge;
   }
   if (!game.executablePath) {
-    button.textContent = "Escolher .exe";
+    button.textContent = l("Escolher .exe");
     button.onclick = () => void play(game);
     return button;
   }
   button.className = "play";
-  button.title = `Jogar ${game.title}`;
-  button.setAttribute("aria-label", `Jogar ${game.title}`);
+  button.title = l("Jogar {{jogo}}", { jogo: game.title });
+  button.setAttribute("aria-label", l("Jogar {{jogo}}", { jogo: game.title }));
   button.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.4v9.2a.6.6 0 0 0 .9.52l7.4-4.6a.6.6 0 0 0 0-1.04L5.9 2.88A.6.6 0 0 0 5 3.4Z"/></svg>';
   button.disabled = launching.has(game.id);
   button.onclick = () => void play(game);
@@ -178,12 +205,12 @@ async function play(game: LiteGame) {
   if (!executable) {
     const picked = await api.showOpenDialog({
       properties: ["openFile"],
-      filters: [{ name: "Jogo", extensions: ["exe", "lnk", "bat"] }],
+      filters: [{ name: l("Jogo"), extensions: ["exe", "lnk", "bat"] }],
     });
     executable = picked.canceled ? "" : (picked.filePaths[0] ?? "");
     if (!executable) return;
   }
-  launching.set(game.id, "Abrindo…");
+  launching.set(game.id, l("Abrindo…"));
   render();
   try {
     await api.openGame(game.shop, game.objectId, executable, game.launchOptions);
@@ -247,10 +274,10 @@ function render() {
   counts.downloads.textContent = downloads ? String(downloads) : "";
   empty.hidden = rows.length > 0;
   empty.textContent = search.value.trim()
-    ? "Nenhum jogo encontrado."
+    ? l("Nenhum jogo encontrado.")
     : tab === "library"
-      ? "Sua biblioteca está vazia. Adicione jogos pela interface completa."
-      : "Nenhum download em andamento.";
+      ? l("Sua biblioteca está vazia. Adicione jogos pela interface completa.")
+      : l("Nenhum download em andamento.");
 }
 
 let refreshing = 0;
@@ -311,17 +338,17 @@ more.onclick = () => {
 const fullButton = $<HTMLButtonElement>("full");
 fullButton.onclick = async () => {
   fullButton.disabled = true;
-  const label = fullButton.lastChild as Text;
-  label.textContent = " Reiniciando…";
+  const label = fullButton.querySelector("span")!;
+  label.textContent = l("Reiniciando…");
   try {
     const result = await api.switchLiteMode(false);
     if (result.ok) return;
-    label.textContent = result.reason === "game-running" ? " Feche o jogo primeiro" : " Interface completa";
+    label.textContent = result.reason === "game-running" ? l("Feche o jogo primeiro") : l("Interface completa");
   } catch {
-    label.textContent = " Interface completa";
+    label.textContent = l("Interface completa");
   }
   setTimeout(() => {
-    label.textContent = " Interface completa";
+    label.textContent = l("Interface completa");
     fullButton.disabled = false;
   }, 3000);
 };
@@ -354,14 +381,18 @@ api.onDownloadProgress((value) => {
 });
 api.onLiteLaunchProgress(({ id, status, detail }) => {
   if (status === "cancelled") launching.delete(id);
-  else if (status === "launching") launching.set(id, "Iniciando o jogo…");
-  else if (status === "saves-ready") launching.set(id, detail ?? "Saves em dia");
-  else launching.set(id, detail ?? "Verificando saves…");
+  else if (status === "launching") launching.set(id, l("Iniciando o jogo…"));
+  else if (status === "saves-ready") launching.set(id, (detail && lmsg(detail)) ?? l("Saves em dia"));
+  else launching.set(id, (detail && lmsg(detail)) ?? l("Verificando saves…"));
   if (tab === "library") render();
 });
 
-void api.getLiteInfo().then((info) => {
-  $("version").textContent = `v${info.version}`;
-});
-void refresh();
+void api
+  .getLiteInfo()
+  .then(async (info) => {
+    $("version").textContent = `v${info.version}`;
+    await loadLanguage(info.language);
+  })
+  .catch(() => undefined)
+  .finally(() => void refresh());
 search.focus();
