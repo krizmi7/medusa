@@ -79,6 +79,7 @@ export const TextField = React.forwardRef<HTMLInputElement, TextFieldProps>(
             <input
               ref={ref}
               id={id}
+              autoComplete="off"
               className={cn("text-field-container__text-field-input", {
                 "text-field-container__text-field-input--read-only":
                   props.readOnly,
