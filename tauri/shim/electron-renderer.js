@@ -93,7 +93,7 @@ function removeListener(channel, listener) {
 
 // ---- arquivos arrastados -------------------------------------------------------------------
 
-/** O Tauri não expõe o caminho de arquivos soltos na página (ver README-TAURI.md). */
+/** O Tauri não expõe o caminho de arquivos soltos na página (ver tauri/README.md). */
 function pathForFile(file) {
   return (file && typeof file.path === "string" && file.path) || "";
 }

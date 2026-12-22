@@ -5,7 +5,7 @@
 //! thread que atende a interface por ~1,3 s a cada abertura (mais ~100 MB de Maps no heap do JS).
 //! Aqui ele é lido e montado numa thread de trabalho (AsyncTask), sem parar o Node.
 //!
-//! Regras que precisam bater com o JS (conferidas em todos os nomes das listas, ver README-TAURI):
+//! Regras que precisam bater com o JS (conferidas em todos os nomes das listas, ver tauri/README.md):
 //!  • minúsculas: mapeamento Unicode completo, com sigma final (String.prototype.toLowerCase);
 //!  • NFKD e categorias \p{L}, \p{N}, \p{M}: dados ICU (os mesmos do V8);
 //!  • tamanhos ("k.length < 8") contados em unidades UTF-16, como no JS.

@@ -5,7 +5,7 @@
 //!  • um Node.js comum (runtime\node.exe) para o processo principal (src/main), sem Chromium;
 //!  • este executável em Rust para janelas, bandeja, diálogos, notificações e a ligação entre os dois.
 //!
-//! Veja tauri/README-TAURI.md.
+//! Veja tauri/README.md.
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 

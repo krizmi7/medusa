@@ -8,7 +8,7 @@
 > [!WARNING]
 > **Projeto em fase de testes.** Podem aparecer erros. Se encontrar um, [abra uma issue](https://github.com/krizmi7/medusa/issues).
 
-**[Baixar a versão mais recente](https://github.com/krizmi7/medusa/releases/latest)** · [Diferenças para o Hydra](#principais-diferenças-para-o-hydra) · [Como funciona](#como-funciona) · [Guia de uso](docs/GUIA.md) · [Privacidade](https://krizmi7.github.io/medusa/privacidade.html)
+**[Baixar a versão mais recente](https://github.com/krizmi7/medusa/releases/latest)** · [Diferenças para o Hydra](#principais-diferenças-para-o-hydra) · [Como funciona](#como-funciona) · [Guia de uso](docs/GUIA.md) · [Documentação](docs/README.md) · [Privacidade](https://krizmi7.github.io/medusa/privacidade.html)
 
 ## O que ela faz
 
@@ -132,9 +132,9 @@ Leia a [Política de Privacidade](https://krizmi7.github.io/medusa/privacidade.h
 
 ## Como ajudar
 
-- Teste e conte o que quebrou em uma [issue](https://github.com/krizmi7/medusa/issues).
+- Teste e conte o que quebrou em uma [issue](https://github.com/krizmi7/medusa/issues/new/choose). O formulário mostra o que informar.
 - A Medusa ainda procura uma identidade visual definitiva. Se você é designer ou ilustrador, mande a sua ideia em uma issue.
-- Quer mexer no código? Veja [COMPILAR.md](COMPILAR.md) e o [guia de estilo da interface](docs/STYLE_GUIDE.md).
+- Quer mexer no código? Comece pelo [mapa do repositório](docs/README.md#mapa-do-repositório) e veja [como compilar](docs/COMPILAR.md).
 
 ## Uso de inteligência artificial
 
