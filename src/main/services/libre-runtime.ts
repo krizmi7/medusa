@@ -331,6 +331,10 @@ export function refreshSources({ force = false } = {}): Promise<Map<string, numb
 }
 
 const cloud = load("./cloud.cjs");
+const driveConfig = load("./drive-config.cjs") as {
+  prepare(source: string, target: string, clientId: string, clientSecret: string): Promise<void>;
+  removeOldCopy(config: string): Promise<boolean>;
+};
 const rclone = path.join(files,"rclone.exe");
 const config = path.join(data,"rclone.conf");
 export const driveConfigPath = config;
@@ -366,6 +370,8 @@ export function ensureDriveFolder(): Promise<void> {
 function resetDriveFolderCheck() { driveFolderReady = null; }
 async function migrateDriveFolder() {
   const listing = await rcloneRc.cli(["lsf", "pessoal:", "--dirs-only"]);
+  // O Drive respondeu: a conexão atual vale, e a cópia da anterior (com a autorização dela) não serve mais.
+  if (await driveConfig.removeOldCopy(config).catch(() => false)) logger.info("Drive: cópia antiga da conexão apagada");
   const folders = new Set(listing.split(/\r?\n/).map((name: string) => name.replace(/\/$/, "")).filter(Boolean));
   if (!folders.has(LEGACY_DRIVE_FOLDER_NAME)) return;
   const legacy = "pessoal:" + LEGACY_DRIVE_FOLDER_NAME;
@@ -405,12 +411,10 @@ export async function setPreference(field:"drive"|"catalogue", value:boolean, cr
     } else {
       const candidate = path.join(data, "rclone-" + crypto.randomUUID() + ".conf");
       try {
-        try { await fs.copyFile(config, candidate); }
-        catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
-        if (existing) await cloud.run(rclone, ["config", "delete", "pessoal", "--config", candidate]);
+        // A chave vai por arquivo: a linha de comando aparece para qualquer programa do usuário.
+        await driveConfig.prepare(config, candidate, clientId, secret);
         try {
-          await cloud.run(rclone, ["config", "create", "pessoal", "drive", "scope", "drive.file",
-            "client_id", clientId, "client_secret", secret, "--config", candidate]);
+          await cloud.run(rclone, ["config", "update", "pessoal", "config_is_local", "true", "--config", candidate]);
         } catch { throw Error("A autorização do Google Drive falhou ou expirou. A conexão anterior foi preservada."); }
         // Confere o acesso sem criar nada (a pasta é criada depois da migração da pasta antiga).
         await cloud.run(rclone, ["lsf", "pessoal:", "--dirs-only", "--config", candidate]);

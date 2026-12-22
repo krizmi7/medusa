@@ -23,7 +23,7 @@ tudo fica no PC e é enviado depois. Para sincronizar sem abrir o jogo, use **Si
 
 Uma janela mostra as versões com data e tamanho. Escolha a do PC, uma das versões do Drive ou **Decidir depois**.
 Antes de trocar um save do PC, a Medusa guarda uma cópia de recuperação (pasta `libre\saves` dos dados, prefixo
-`recovery-`). Arquivos extras que existam no PC não são apagados.
+`recovery-`) e mantém as 5 mais recentes de cada jogo. Arquivos extras que existam no PC não são apagados.
 
 ## Onde a Medusa procura os saves
 

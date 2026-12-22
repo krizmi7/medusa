@@ -103,7 +103,7 @@ Medido numa cópia com 5 fontes (28.526 downloads, 13.839 jogos):
 
 - [ ] Abre sem erro; logs `main-process.txt` e `medusa-host.txt` sem `ERRO`
 - [ ] Botões minimizar/maximizar/fechar; arrastar pelo cabeçalho; duplo clique maximiza; botão direito no cabeçalho abre o menu do sistema
-- [ ] Fechar a janela deixa a Medusa na bandeja; menu da bandeja (Abrir, jogos recentes, Sair)
+- [ ] O X fecha a Medusa (padrão) ou a deixa na bandeja, conforme os Ajustes; menu da bandeja (Abrir, jogos recentes, Sair)
 - [ ] Biblioteca, capas personalizadas (`local:`), catálogo, página de jogo, conquistas, perfil
 - [ ] Download por torrent e por link; pausar/retomar; extração
 - [ ] Abrir jogo (pasta de trabalho certa) e contagem de tempo

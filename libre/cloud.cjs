@@ -10,6 +10,21 @@ const locks = new Map();
 // PC. Era 20 min: nesse intervalo um save mais novo enviado por outro PC não era baixado antes de jogar.
 const FRESH_MS = 2 * 60 * 1000;
 const empty = { files: [], registry: null };
+const KEEP_RECOVERIES = 5;
+
+/** Fica só com as cópias de recuperação mais recentes do jogo. Nunca falha: é só limpeza. */
+async function pruneRecoveries(root, keep = KEEP_RECOVERIES) {
+  try {
+    const found = [];
+    for (const entry of await fs.readdir(root, { withFileTypes: true })) {
+      if (!entry.isDirectory() || !/^recovery-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(entry.name)) continue;
+      const dir = path.join(root, entry.name);
+      found.push({ dir, time: (await fs.stat(dir)).mtimeMs });
+    }
+    found.sort((a, b) => b.time - a.time);
+    for (const { dir } of found.slice(keep)) await fs.rm(dir, { recursive: true, force: true });
+  } catch { /* tenta de novo na próxima sincronização */ }
+}
 
 async function run(binary, args) {
   const { stdout } = await execFile(binary, args, { windowsHide: true, timeout: 300000, maxBuffer: 32 * 1024 * 1024 });
@@ -75,7 +90,9 @@ function newEngine({ ludusavi, rclone, config, storage, remote, rcloneConfig, pa
     if (revision !== null && (phase !== "restore" || !/^[0-9a-f]{32}$/.test(revision))) throw Error("Versão do Drive inválida.");
     const root = path.join(storage, shop + "-" + id);
     const previous = locks.get(root);
-    const job = (previous ? previous.catch(() => {}) : Promise.resolve()).then(perform);
+    const job = (previous ? previous.catch(() => {}) : Promise.resolve()).then(perform)
+      // Só depois de dar certo: se a sincronização falhou, nenhuma cópia é apagada.
+      .then(async (result) => { await pruneRecoveries(root); return result; });
     locks.set(root, job);
     try { return await job; } finally { if (locks.get(root) === job) locks.delete(root); }
 
@@ -470,4 +487,4 @@ function newEngine({ ludusavi, rclone, config, storage, remote, rcloneConfig, pa
   }
   return { sync };
 }
-module.exports = { newEngine, headOf, graphOf, digestTree, run };
+module.exports = { newEngine, pruneRecoveries, headOf, graphOf, digestTree, run };

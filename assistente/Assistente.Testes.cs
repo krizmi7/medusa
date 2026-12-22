@@ -381,7 +381,7 @@ namespace MedusaAssistente
             Check("conexão simulada: o segredo não passa pela linha de comando", File.Exists(commands) && !File.ReadAllText(commands).Contains("GOCSPX") && File.ReadAllText(commands).Contains("config update"));
             Check("conexão simulada: [pessoal] gravada", r.Ok && DriveState.Parse(conf).ClientId == k.ClientId, r.Message);
             Check("conexão simulada: outras conexões preservadas", conf.Contains("[outro]"));
-            Check("conexão simulada: cópia de segurança do rclone.conf", File.Exists(m.Conf + ".antes-do-assistente") && !File.ReadAllText(m.Conf + ".antes-do-assistente").Contains("[pessoal]"));
+            Check("conexão simulada: a cópia da conexão anterior não fica no PC", !File.Exists(m.Conf + ".antes-do-assistente"));
             Check("conexão simulada: nenhum arquivo temporário sobrou", Directory.GetFiles(m.DataLibre, "rclone-assistente-*").Length == 0);
             Check("conexão simulada: link do navegador capturado", link == "http://127.0.0.1:53682/auth?state=testefalso123", link);
             Check("conexão simulada: mensagens de andamento", steps.Count >= 3, string.Join(" | ", steps.ToArray()));

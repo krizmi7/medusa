@@ -1006,7 +1006,8 @@ namespace MedusaAssistente
 
         /// <summary>
         /// Autoriza a conta "pessoal" num arquivo à parte, confere no Drive e só então troca a seção no
-        /// rclone.conf da Medusa (o original fica em rclone.conf.antes-do-assistente). Se algo falhar,
+        /// rclone.conf da Medusa (o original fica em rclone.conf.antes-do-assistente só até a conferência
+        /// final: ele guarda a autorização antiga). Se algo falhar,
         /// a conexão que existia continua valendo. Serve para conectar, reconectar e trocar de chave.
         /// Nada é criado no Drive aqui.
         /// </summary>
@@ -1081,6 +1082,7 @@ namespace MedusaAssistente
                     result.Message = "A conexão foi autorizada, mas não ficou gravada. " + saved.ReadProblem;
                     return result;
                 }
+                try { File.Delete(medusa.Conf + ".antes-do-assistente"); } catch { } // a Medusa tenta de novo ao usar o Drive
                 result.WillEnable = medusa.AskToEnable();
                 result.Ok = true;
                 result.Message = "Conexão conferida no Google Drive.";

@@ -53,6 +53,10 @@ echo === testes: senha do Rclone ===>> "%LOG%"
 "%NODE%" scripts\medusa\test-rclone.cjs >> "%LOG%" 2>&1
 if errorlevel 1 (set "FALHA=1" & echo [FALHOU] test-rclone>> "%LOG%") else (echo [OK] test-rclone>> "%LOG%")
 
+echo === testes: chave do Drive e copias de recuperacao ===>> "%LOG%"
+"%NODE%" scripts\medusa\test-seguranca-drive.cjs >> "%LOG%" 2>&1
+if errorlevel 1 (set "FALHA=1" & echo [FALHOU] test-seguranca-drive>> "%LOG%") else (echo [OK] test-seguranca-drive>> "%LOG%")
+
 echo === testes: recados com o assistente do Drive ===>> "%LOG%"
 "%NODE%" scripts\medusa\test-drive-link.cjs >> "%LOG%" 2>&1
 if errorlevel 1 (set "FALHA=1" & echo [FALHOU] test-drive-link>> "%LOG%") else (echo [OK] test-drive-link>> "%LOG%")
