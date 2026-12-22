@@ -1,0 +1,46 @@
+name: Algo deu errado
+description: Conte um erro da Medusa
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Não envie** o arquivo `rclone.conf`, a chave do Google (`client_secret_….json`) nem a pasta `dados`: eles dão acesso aos seus saves no Google Drive.
+        É uma falha de segurança? Não conte os detalhes aqui: veja [como avisar](https://github.com/krizmi7/medusa/blob/main/.github/SECURITY.md).
+  - type: textarea
+    id: erro
+    attributes:
+      label: O que aconteceu?
+      description: Diga também o que você esperava. Uma imagem da tela ajuda.
+    validations:
+      required: true
+  - type: textarea
+    id: passos
+    attributes:
+      label: O que você fez antes do erro?
+      placeholder: |
+        1. Abri…
+        2. Cliquei em…
+    validations:
+      required: true
+  - type: input
+    id: versao
+    attributes:
+      label: Versão da Medusa
+      placeholder: "1.2"
+    validations:
+      required: true
+  - type: dropdown
+    id: windows
+    attributes:
+      label: Windows
+      options:
+        - Windows 11
+        - Windows 10
+    validations:
+      required: true
+  - type: input
+    id: jogo
+    attributes:
+      label: Acontece com algum jogo em especial?
+      description: Se sim, diga o nome do jogo.

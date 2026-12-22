@@ -16,7 +16,7 @@ própria, sem instalar nada no sistema.
 4. Rode `Compilar-Tauri.cmd`. O resultado fica em `dist-tauri`.
 
 As ferramentas ficam na pasta `toolchain` ao lado do projeto, se ela existir; senão, em
-`%LOCALAPPDATA%\Medusa-compilacao\toolchain`. Detalhes da compilação em [tauri/README-TAURI.md](tauri/README-TAURI.md).
+`%LOCALAPPDATA%\Medusa-compilacao\toolchain`. Detalhes da compilação em [tauri/README.md](../tauri/README.md).
 
 ## Testes
 
@@ -27,16 +27,4 @@ sincronização com o Drive (com perfis fictícios e uma pasta local no lugar do
 
 ## Onde fica cada parte
 
-| Pasta | O que tem |
-| --- | --- |
-| `src/renderer` | Interface em React |
-| `src/main` | Serviços: biblioteca, downloads, conquistas e saves |
-| `src/main/services/achievements` | Conquistas: Steam, emuladores e provas pelo save |
-| `libre` | Catálogo, recomendações, XP, localização de saves e sincronização |
-| `tauri` | `Medusa.exe` em Rust e a ligação com o Node.js |
-| `native` | Módulo em Rust para a busca de nomes e processos |
-| `python_rpc` | Serviço de torrent |
-| `assistente` | Assistente do Google Drive, em C# |
-| `scripts/ambiente` | Preparação das ferramentas de compilação |
-| `scripts/medusa` | Testes |
-| `docs` | Guia de uso e guia de estilo da interface |
+Veja o [mapa do repositório](README.md#mapa-do-repositório).

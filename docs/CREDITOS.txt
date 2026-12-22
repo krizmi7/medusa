@@ -10,4 +10,4 @@ dependências listadas em package.json / yarn.lock, cada um com a sua licença.
 Os componentes recomendados para jogos (.NET, DirectX, Visual C++…) são baixados do repositório
 público do Hydra Launcher (hydralauncher/hydra-common-redist), numa versão fixa e conferida por SHA-256.
 
-Compilar no Windows: Compilar-Tauri.cmd (ferramentas portáteis; ver COMPILAR.md).
+Compilar no Windows: Compilar-Tauri.cmd (ferramentas portáteis; ver docs/COMPILAR.md).
