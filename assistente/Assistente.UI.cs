@@ -120,7 +120,8 @@ namespace MedusaAssistente
             Rectangle work = Screen.PrimaryScreen.WorkingArea;
             Size = new Size(Math.Min(U.S(1080), work.Width - U.S(40)), Math.Min(U.S(760), work.Height - U.S(40)));
             MinimumSize = new Size(U.S(620), U.S(500));
-            ShowIcon = false;
+            // O mesmo ícone do arquivo (/win32icon em compilar-assistente.cmd).
+            try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { ShowIcon = false; }
             AllowDrop = true;
 
             sidebar = new Sidebar(StepNames);
