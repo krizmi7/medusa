@@ -33,10 +33,11 @@ const addCustomGameToLibrary = async (
     title,
     iconUrl: iconUrl || null,
     libraryHeroImageUrl: libraryHeroImageUrl || "",
-    libraryImageUrl: iconUrl || "",
+    // Ícone não é capa: a capa entra em seguida, quando o jogo é identificado (enrichCustomGames).
+    libraryImageUrl: "",
     logoImageUrl: logoImageUrl || "",
     logoPosition: null,
-    coverImageUrl: iconUrl || "",
+    coverImageUrl: null,
     downloadSources: [],
   };
   await gamesShopAssetsSublevel.put(gameKey, assets);

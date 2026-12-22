@@ -9,6 +9,8 @@ import {
   CheckCircleFillIcon,
   CircleIcon,
 } from "@renderer/components/icons";
+import { coverShape } from "./cover-shape";
+import type { CoverShape } from "./cover-shape";
 import "./library-game-card.scss";
 import { GameCoverPlaceholder } from "@renderer/components/game-cover/game-cover-placeholder";
 import { logger } from "@renderer/logger";
@@ -58,9 +60,8 @@ export const LibraryGameCard = memo(function LibraryGameCard({
 
   const [fallbackIndex, setFallbackIndex] = useState(0);
   const [imageError, setImageError] = useState(false);
-  // Proporção real da imagem carregada: uma imagem larga (cabeçalho da Steam, 460x215) num card
-  // vertical ficava cortada/ampliada. Larga = mostrada inteira, centralizada, com ela desfocada atrás.
-  const [wideCover, setWideCover] = useState(false);
+  // Formato pelo tamanho real da imagem carregada (ver cover-shape.ts): nada é cortado nem esticado.
+  const [shape, setShape] = useState<CoverShape>("fill");
 
   const resolveImageSource = (imageUrl: string | null | undefined): string => {
     if (!imageUrl) return "";
@@ -101,6 +102,7 @@ export const LibraryGameCard = memo(function LibraryGameCard({
     });
 
     if (fallbackIndex < sources.length - 1) {
+      setShape("fill");
       setFallbackIndex((prevIndex) => prevIndex + 1);
     } else {
       setImageError(true);
@@ -110,8 +112,8 @@ export const LibraryGameCard = memo(function LibraryGameCard({
   useEffect(() => {
     setFallbackIndex(0);
     setImageError(false);
-    setWideCover(false);
-  }, [game.id, game.customCoverImageUrl, game.coverImageUrl]);
+    setShape("fill");
+  }, [game.id, game.customCoverImageUrl, game.coverImageUrl, game.libraryImageUrl]);
 
   return (
     <button
@@ -194,7 +196,7 @@ export const LibraryGameCard = memo(function LibraryGameCard({
           title={game.title}
           className="library-game-card__cover-placeholder"
         />
-      ) : fallbackIndex >= covers.length ? (
+      ) : fallbackIndex >= covers.length || shape === "icon" ? (
         // Só há o ícone (32x32 da Steam ou do .exe): esticá-lo na capa inteira deixava a imagem
         // borrada. Fica pequeno e nítido no centro, com ele mesmo desfocado de fundo.
         <span className="library-game-card__icon-cover">
@@ -208,7 +210,12 @@ export const LibraryGameCard = memo(function LibraryGameCard({
           />
           <strong>{game.title}</strong>
         </span>
-      ) : wideCover ? (
+      ) : shape === "fit" ? (
+        <span className="library-game-card__wide-cover">
+          <img src={activeImageSource} alt="" aria-hidden="true" className="library-game-card__icon-cover-bg" />
+          <img src={activeImageSource} alt={game.title} className="library-game-card__fit-cover-image" />
+        </span>
+      ) : shape === "wide" ? (
         <span className="library-game-card__wide-cover">
           <img src={activeImageSource} alt="" aria-hidden="true" className="library-game-card__icon-cover-bg" />
           <img src={activeImageSource} alt={game.title} className="library-game-card__wide-cover-image" />
@@ -223,8 +230,10 @@ export const LibraryGameCard = memo(function LibraryGameCard({
           onError={handleImageError}
           onLoad={(event) => {
             const { naturalWidth: w, naturalHeight: h } = event.currentTarget;
-            // Capa vertical tem ~2:3 (0,67). Acima de 0,9 já não é capa: mostra inteira.
-            if (w && h && w / h > 0.9) setWideCover(true);
+            const next = coverShape(w, h);
+            // A capa escolhida pela pessoa nunca é tratada como ícone.
+            const chosen = !!game.customCoverImageUrl && sources[fallbackIndex] === game.customCoverImageUrl;
+            setShape(next === "icon" && chosen ? "wide" : next);
           }}
         />
       )}

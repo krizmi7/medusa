@@ -1,3 +1,4 @@
+import { dropIconCovers } from "@main/services/art/cover-rules";
 import type { GameShop, ShopAssets } from "@types";
 import { registerEvent } from "../register-event";
 import { HydraApi } from "@main/services";
@@ -69,8 +70,9 @@ const getGameAssetsEvent = async (
     // Jogo adicionado pelo .exe: as capas ficam no cache local (preenchido por enrichCustomGames a
     // partir do jogo da Steam com o mesmo nome). Antes devolvia null e a tela de carregamento ficava
     // sem imagem.
-    const cached = await gamesShopAssetsSublevel.get(levelKeys.game(shop, objectId)).catch(() => null);
+    const stored = await gamesShopAssetsSublevel.get(levelKeys.game(shop, objectId)).catch(() => null);
     const game = await gamesSublevel.get(levelKeys.game(shop, objectId)).catch(() => null);
+    const cached = stored ? dropIconCovers(stored, game?.iconUrl) : stored;
     if (!cached && !game) return null;
     const merged = {
       ...(cached ?? { objectId, shop, title: game?.title ?? "", logoPosition: null, downloadSources: [] }),

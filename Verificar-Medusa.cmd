@@ -65,6 +65,10 @@ echo === testes: identificacao de jogos pelo .exe ===>> "%LOG%"
 "%NODE%" scripts\medusa\test-identificacao.mjs >> "%LOG%" 2>&1
 if errorlevel 1 (set "FALHA=1" & echo [FALHOU] test-identificacao>> "%LOG%") else (echo [OK] test-identificacao>> "%LOG%")
 
+echo === testes: capas da biblioteca ===>> "%LOG%"
+"%NODE%" scripts\medusa\test-capas.mjs >> "%LOG%" 2>&1
+if errorlevel 1 (set "FALHA=1" & echo [FALHOU] test-capas>> "%LOG%") else (echo [OK] test-capas>> "%LOG%")
+
 echo === testes: tempo de jogo e horas nos saves ===>> "%LOG%"
 "%NODE%" scripts\medusa\test-tempo.mjs >> "%LOG%" 2>&1
 if errorlevel 1 (set "FALHA=1" & echo [FALHOU] test-tempo>> "%LOG%") else (echo [OK] test-tempo>> "%LOG%")

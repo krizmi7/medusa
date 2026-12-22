@@ -3,6 +3,7 @@ import { gamesSublevel, gamesShopAssetsSublevel, levelKeys } from "@main/level";
 import type { GameShop } from "@types";
 import fs from "node:fs";
 import { logger } from "@main/services";
+import { dropIconCovers } from "@main/services/art/cover-rules";
 
 interface UpdateCustomGameParams {
   shop: GameShop;
@@ -64,23 +65,20 @@ const updateCustomGame = async (
   };
 
   await gamesSublevel.put(gameKey, updatedGame);
-  // Nome novo: a Medusa procura de novo qual é o jogo na Steam.
-  void import("@main/services/libre-runtime").then((m) => m.enrichCustomGames());
-
   const existingAssets = await gamesShopAssetsSublevel.get(gameKey);
   if (existingAssets) {
     const updatedAssets = {
-      ...existingAssets,
+      ...dropIconCovers(existingAssets, existingGame.iconUrl),
       title,
       iconUrl: iconUrl || null,
       libraryHeroImageUrl: libraryHeroImageUrl || "",
-      libraryImageUrl: iconUrl || "",
       logoImageUrl: logoImageUrl || "",
-      coverImageUrl: iconUrl || "",
     };
 
     await gamesShopAssetsSublevel.put(gameKey, updatedAssets);
   }
+  // Nome novo: a Medusa procura de novo qual é o jogo na Steam (depois de gravar, para não perder a capa achada).
+  void import("@main/services/libre-runtime").then((m) => m.enrichCustomGames());
 
   if (oldAssetPaths.length > 0) {
     for (const assetPath of oldAssetPaths) {
