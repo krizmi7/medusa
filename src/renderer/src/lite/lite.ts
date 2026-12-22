@@ -3,7 +3,7 @@
 // verificação de saves da interface completa, feita no processo principal) e acompanha downloads.
 // Nada de animação, imagem grande ou atualização mais de 1x por segundo.
 import type { LiteGame } from "@types";
-import { fill, isPortuguese, lookup, lookupMessage } from "@shared/l-core";
+import { fill, isPortuguese, lookup, lookupMessage, supportedLanguage } from "@shared/l-core";
 import type { Dictionary, Vars } from "@shared/l-core";
 import "./lite.css";
 
@@ -17,22 +17,18 @@ const more = $<HTMLButtonElement>("more");
 const tabs = { library: $<HTMLButtonElement>("tab-library"), downloads: $<HTMLButtonElement>("tab-downloads") };
 const counts = { library: $("count-library"), downloads: $("count-downloads") };
 
-// Tradução sem i18next: só o arquivo do idioma escolhido (e o inglês, como reserva) é carregado.
-const dictionaryFiles = import.meta.glob<Dictionary>("../../../locales/medusa/*.json", { import: "default" });
+// Tradução sem i18next; o inglês só é carregado quando está em uso.
 let dictionaries: Dictionary[] = [];
-let language = "pt-BR";
+let language: string = "pt-BR";
 const l = (text: string, vars?: Vars) => fill(lookup(text, dictionaries), vars);
 const ln = (count: number, one: string, other: string) => l(count === 1 ? one : other, { count });
 const msg = (text: string) => text;
 const lmsg = (text: string) => lookupMessage(text, dictionaries);
 async function loadLanguage(value: string) {
-  language = value || "pt-BR";
+  language = supportedLanguage(value);
   document.documentElement.lang = language;
-  document.documentElement.dir = /^(ar|fa|he)\b/.test(language) ? "rtl" : "ltr";
   if (isPortuguese(language)) return;
-  const read = (name: string) => dictionaryFiles[`../../../locales/medusa/${name}.json`]?.();
-  const own = language.startsWith("en") ? undefined : (read(language) ?? read(language.split("-")[0]));
-  dictionaries = (await Promise.all([own, read("en")])).filter((item): item is Dictionary => !!item);
+  dictionaries = [(await import("../../../locales/medusa/en.json")).default];
   // Textos fixos da página (lite.html).
   for (const node of document.querySelectorAll<HTMLElement>("[data-l]")) node.textContent = l(node.dataset.l!);
   search.placeholder = l("Pesquisar na biblioteca");

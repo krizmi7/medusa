@@ -66,7 +66,8 @@ Ad-hoc translucent surfaces follow `rgba(255,255,255,0.04)` (fill) /
 
 ## i18n
 - No hardcoded user-facing strings. `const { t } = useTranslation("namespace")`.
-- New keys land in `src/locales/en/translation.json` (en = source of truth); other locales fall back.
+- New keys land in `src/locales/en/translation.json` (en = source of truth); `pt-BR` must have every key too (only these two languages exist).
+- Medusa texts: `l("texto em português")` + `src/locales/medusa/en.json`.
 - Cross-namespace lookups: `t("key", { ns: "other" })`.
 
 ## Local vs remote state

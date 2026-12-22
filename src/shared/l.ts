@@ -1,17 +1,10 @@
 import i18next from "i18next";
 import en from "../locales/medusa/en.json";
-import es from "../locales/medusa/es.json";
 import { fill, isPortuguese, lookup, lookupMessage } from "./l-core";
 import type { Dictionary, Vars } from "./l-core";
 
-const DICTIONARIES: Record<string, Dictionary> = { en, es };
-
-const current = (): Dictionary[] => {
-  const language = i18next.language;
-  if (isPortuguese(language)) return [];
-  const own = DICTIONARIES[language] ?? DICTIONARIES[language.split("-")[0]];
-  return own && own !== DICTIONARIES.en ? [own, DICTIONARIES.en] : [DICTIONARIES.en];
-};
+const ENGLISH: Dictionary[] = [en];
+const current = (): Dictionary[] => (isPortuguese(i18next.language) ? [] : ENGLISH);
 
 /** Texto da Medusa no idioma escolhido: l("Olá, {{nome}}", { nome }). */
 export const l = (text: string, vars?: Vars): string => fill(lookup(text, current()), vars);

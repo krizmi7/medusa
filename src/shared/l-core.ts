@@ -2,13 +2,16 @@
  * Textos próprios da Medusa em outros idiomas.
  *
  * No código, o texto é escrito em português: l("Abrir pasta"). Ele mesmo é a chave nos arquivos de
- * src/locales/medusa/<idioma>.json. Idioma sem arquivo (ou texto sem tradução) usa o inglês.
+ * src/locales/medusa/en.json.
  * scripts/medusa/test-idiomas.cjs acusa texto sem tradução.
  */
 export type Dictionary = Record<string, string>;
 export type Vars = Record<string, string | number | null | undefined>;
 
 export const isPortuguese = (language?: string | null) => !language || /^pt\b/i.test(language);
+
+/** A Medusa tem português e inglês: qualquer português vira pt-BR; os demais idiomas, inglês. */
+export const supportedLanguage = (language?: string | null) => (language && isPortuguese(language) ? "pt-BR" : "en");
 
 export const fill = (text: string, vars?: Vars) =>
   vars ? text.replace(/\{\{(\w+)\}\}/g, (all, name) => (name in vars ? String(vars[name] ?? "") : all)) : text;

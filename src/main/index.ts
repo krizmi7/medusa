@@ -13,6 +13,7 @@ import {
   PowerSaveBlockerManager,
 } from "@main/services";
 import resources from "@locales";
+import { supportedLanguage } from "@shared/l-core";
 import { PythonRPC } from "./services/python-rpc";
 import { db, gamesSublevel, levelKeys } from "./level";
 import { GameShop, UserPreferences } from "@types";
@@ -172,7 +173,7 @@ app.whenReady().then(async () => {
     })
     .catch(() => "en");
 
-  if (language) i18n.changeLanguage(language);
+  i18n.changeLanguage(supportedLanguage(language));
 
   // Check if starting from a "run" deep link - don't show main window in that case
   const deepLinkArg = process.argv.find(isDeepLink);

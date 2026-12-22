@@ -18,8 +18,6 @@ interface LanguageSectionProps {
   className?: string;
 }
 
-const GITHUB_REPOSITORY_URL = "https://github.com/mentalblank/hydra";
-
 export function LanguageSection({ className }: Readonly<LanguageSectionProps>) {
   const userPreferences = useUserPreferences();
   const { setFocus } = useNavigation();
@@ -28,22 +26,6 @@ export function LanguageSection({ className }: Readonly<LanguageSectionProps>) {
   const currentLanguage = useMemo(() => {
     return resolveCurrentLanguageOption(userPreferences?.language);
   }, [userPreferences?.language]);
-
-  const handleOpenRepository = useCallback(
-    async (event: React.MouseEvent<HTMLAnchorElement>) => {
-      const electron = globalThis.window.electron as {
-        openExternal?: (src: string) => Promise<void>;
-      };
-
-      if (typeof electron.openExternal !== "function") {
-        return;
-      }
-
-      event.preventDefault();
-      await electron.openExternal(GITHUB_REPOSITORY_URL);
-    },
-    []
-  );
 
   const handleCloseLanguagePicker = useCallback(() => {
     setIsLanguagePickerOpen(false);
@@ -57,22 +39,7 @@ export function LanguageSection({ className }: Readonly<LanguageSectionProps>) {
     <>
       <SettingsSection
         title="Language"
-        description={
-          <>
-            Don&apos;t see your language on the list?{" "}
-            <a
-              className="language-section__link"
-              href={GITHUB_REPOSITORY_URL}
-              target="_blank"
-              rel="noreferrer"
-              onClick={(event) => {
-                void handleOpenRepository(event);
-              }}
-            >
-              Contribute!
-            </a>
-          </>
-        }
+        description="Choose the launcher language."
         className={className}
       >
         <div className="language-section__controls">

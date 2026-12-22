@@ -45,6 +45,7 @@ import BigPictureAchievementsStats from "../../big-picture/src/pages/achievement
 import BigPictureGame from "../../big-picture/src/pages/game/game";
 import BigPictureGameAchievements from "../../big-picture/src/pages/game-achievements/game-achievements";
 import { l } from "@shared/l";
+import { supportedLanguage } from "@shared/l-core";
 
 console.log = logger.log;
 
@@ -76,10 +77,11 @@ const userPreferences = (await levelDBService.get(
   "json"
 )) as { language?: string } | null;
 
-if (userPreferences?.language) {
-  await i18n.changeLanguage(userPreferences.language);
-} else {
-  globalThis.electron.updateUserPreferences({ language: i18n.language });
+// Idioma do Windows na primeira abertura, ou um idioma que a Medusa não oferece mais.
+const language = supportedLanguage(userPreferences?.language || i18n.language);
+await i18n.changeLanguage(language);
+if (userPreferences?.language !== language) {
+  globalThis.electron.updateUserPreferences({ language });
 }
 
 syncDocumentLanguage(i18n.language);

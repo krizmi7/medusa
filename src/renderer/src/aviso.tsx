@@ -23,29 +23,28 @@ import { levelDBService } from "./services/leveldb.service";
 import { AchievementNotification } from "./pages/achievements/notification/achievement-notification";
 import GameLauncher from "./pages/game-launcher/game-launcher";
 import SaveChoice from "./pages/save-choice/save-choice";
+import { supportedLanguage } from "@shared/l-core";
 
 const style = document.createElement("style");
 style.textContent = `${appStyles}\n${medusaStyles}`;
 // Antes dos estilos das telas, como na interface principal.
 document.head.prepend(style);
 
-// Só o idioma em uso e o inglês (reserva), em vez dos 31 idiomas.
+// Só o idioma em uso e o inglês (reserva).
 const translations = import.meta.glob<string>("../../locales/*/translation.json", {
   query: "?raw",
   import: "default",
 });
 
 const loadLanguage = async (language: string) => {
-  const load =
-    translations[`../../locales/${language}/translation.json`] ??
-    translations[`../../locales/${language.split("-")[0]}/translation.json`];
+  const load = translations[`../../locales/${language}/translation.json`];
   return load ? JSON.parse(await load()) : null;
 };
 
 const preferences = (await levelDBService
   .get("userPreferences", null, "json")
   .catch(() => null)) as { language?: string } | null;
-const language = preferences?.language || navigator.language || "en";
+const language = supportedLanguage(preferences?.language || navigator.language);
 
 const resources: Record<string, Record<string, Record<string, string>>> = {
   en: await loadLanguage("en"),
