@@ -11,6 +11,7 @@ import {
 } from "@main/level";
 import { app } from "electron";
 import { cachedArtUrl, localizeArt, prefetchArt } from "@main/services/art/game-art";
+import { dropIconCovers } from "@main/services/art/cover-rules";
 import { squareIcon } from "@main/services/libre-runtime";
 import { isLiteMode } from "@main/services/lite-mode";
 import type { LiteGame } from "@types";
@@ -72,7 +73,8 @@ const collectLibrary = async (): Promise<LibraryGame[]> => {
           .filter(([_key, game]) => game.isDeleted === false)
           .map(async ([key, game]) => {
             const download = await downloadsSublevel.get(key);
-            const gameAssets = await gamesShopAssetsSublevel.get(key);
+            const storedAssets = await gamesShopAssetsSublevel.get(key);
+            const gameAssets = storedAssets ? dropIconCovers(storedAssets, game.iconUrl) : storedAssets;
             const achievements = await gameAchievementsSublevel
               .get(key)
               .catch(() => null);

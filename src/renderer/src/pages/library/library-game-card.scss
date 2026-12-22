@@ -25,7 +25,7 @@
     }
     box-shadow: 0 8px 10px -2px rgba(0, 0, 0, 0.5);
     width: 100%;
-    aspect-ratio: 3 / 4;
+    aspect-ratio: 2 / 3; // a proporção das capas: nada é cortado
     position: relative;
     border: none;
     background: none;
@@ -356,4 +356,12 @@
   object-fit: contain;
   border-radius: 4px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+/* Vertical, mas fora da proporção 2:3: ocupa o máximo do cartão sem perder as beiradas. */
+.library-game-card__fit-cover-image {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }

@@ -66,6 +66,12 @@ Em **Editar perfil** você troca o avatar, o banner e o fundo da página. Com um
 tem duas opções: **Imagem original**, com as cores e o brilho da imagem, e **Imagem escurecida**, mais discreta. A
 escolha vai junto com o perfil para o Drive.
 
+## Capas da biblioteca
+
+A Medusa procura a capa de cada jogo nesta ordem: a que você escolheu, a capa vertical da Steam, a da Wikipédia e a imagem
+larga da loja. A imagem aparece sempre inteira: se não tiver o formato da capa, o espaço que sobra recebe a própria imagem
+desfocada. Sem nenhuma, aparece o ícone do jogo com o nome.
+
 ## Modo Lite
 
 Em **Ajustes → Geral** ou no item **Modo Lite** da barra lateral. A Medusa reinicia numa janela compacta, sem

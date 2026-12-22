@@ -1,3 +1,4 @@
+import { dropIconCovers, mergeArt } from "./art/cover-rules";
 import { app, BrowserWindow, dialog, net, Notification } from "electron";
 import YAML from "yaml";
 import path from "node:path";
@@ -820,6 +821,26 @@ export async function testDrive() {
 const portraitOf = (art: { library?: string | null; cover?: string | null }) =>
   art.library && art.library !== art.cover ? art.library : null;
 
+/** Capa vertical quando a loja não informa uma: o endereço antigo da Steam e, por fim, a página do jogo na Wikipédia. */
+const portraitMisses = new Map<string, number>();
+async function findPortrait(appid: string | null, title: string): Promise<string | null> {
+  const missed = appid ? portraitMisses.get(appid) : undefined;
+  if (appid && !(missed && Date.now() - missed < 24 * 3600 * 1000)) {
+    let answered = true;
+    for (const name of ["library_600x900_2x.jpg", "library_600x900.jpg"]) {
+      const url = `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${appid}/${name}`;
+      const response = await net.fetch(url, { method: "HEAD", signal: AbortSignal.timeout(10000) }).catch(() => null);
+      if (response?.ok && (response.headers.get("content-type") ?? "").startsWith("image/")) return url;
+      if (!response) answered = false;
+    }
+    if (answered) portraitMisses.set(appid, Date.now());
+  }
+  // Jogo sem AppID e com nome de uma palavra só: o nome não basta para afirmar que é o mesmo jogo.
+  if (!title || (!appid && title.trim().split(/\s+/).length < 2)) return null;
+  const entry = await coverResolver.find("", title).catch(() => null);
+  return entry?.art?.poster ? entry.art.library : null;
+}
+
 /** Identifica um jogo adicionado pelo .exe (arquivos da pasta e depois nomes na loja). Ver game-identification.ts. */
 async function identifyCustom(game: Game) {
   let files: { id: string; source: string }[] = [];
@@ -896,23 +917,23 @@ async function runEnrich() {
       }
     }
     const appid = g.libreSteamAppId;
-    if (!appid) continue;
     const assets = await gamesShopAssetsSublevel.get(key).catch(() => null);
-    if (!newId && assets?.coverImageUrl && assets.libraryHeroImageUrl && assets.logoImageUrl) continue;
-    const art = (await artStore.resolve([appid]).catch(() => ({})))[appid];
+    const own = assets ? dropIconCovers(assets, g.iconUrl) : null;
+    if (!newId && own?.coverImageUrl && own.libraryHeroImageUrl && own.logoImageUrl && own === assets) continue;
+    const art = appid ? (await artStore.resolve([appid]).catch(() => ({})))[appid] : null;
+    // Capa vertical: a da loja, a do endereço antigo da Steam ou a da Wikipédia (serve também para jogos fora da Steam).
+    const portrait = art && portraitOf(art)
+      ? portraitOf(art)
+      : own?.coverImageUrl && !newId ? own.coverImageUrl : await findPortrait(appid ?? null, art?.meta?.name || g.title);
+    if (!art && !portrait && own === assets) continue;
+    const base = { objectId: g.objectId, shop: g.shop, title: g.title, logoPosition: null, downloadSources: [], ...(assets ?? {}) } as unknown as ShopAssets;
+    const merged = mergeArt(base, { portrait, wide: art?.cover, hero: art?.hero, logo: art?.logo, icon: art?.icon }, { replace: newId, gameIcon: g.iconUrl });
+    const same = !!assets && (["coverImageUrl", "libraryImageUrl", "libraryHeroImageUrl", "logoImageUrl", "iconUrl"] as const)
+      .every((field) => (assets[field] || null) === (merged[field] || null));
+    if (same && !newId) continue;
+    await gamesShopAssetsSublevel.put(key, { ...merged, updatedAt: Date.now() } as ShopAssets & { updatedAt: number });
+    changed = true;
     if (!art) continue;
-    // Jogo novo identificado: as imagens passam a ser as dele; senão, só completa o que falta.
-    const pick = (own: string | null | undefined, steam: string | null | undefined) => (newId ? steam || own : own || steam);
-    await gamesShopAssetsSublevel.put(key, {
-      objectId: g.objectId, shop: g.shop, title: g.title, logoPosition: null, downloadSources: [],
-      ...(assets ?? {}),
-      coverImageUrl: pick(assets?.coverImageUrl, portraitOf(art)) ?? null,
-      libraryImageUrl: pick(assets?.libraryImageUrl, art.cover) ?? "",
-      libraryHeroImageUrl: pick(assets?.libraryHeroImageUrl, art.hero) ?? "",
-      logoImageUrl: pick(assets?.logoImageUrl, art.logo) ?? "",
-      iconUrl: assets?.iconUrl || art.icon || null,
-      updatedAt: Date.now(),
-    } as ShopAssets & { updatedAt: number });
     // Fundo da página: o do jogo, a menos que a pessoa tenha escolhido um.
     const ownHero = !!g.libraryHeroImageUrl && !g.libraryHeroImageUrl.startsWith("data:") && !g.libreArtChecked;
     if (!ownHero && art.hero && g.libraryHeroImageUrl !== art.hero) {
