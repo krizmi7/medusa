@@ -22,12 +22,20 @@ export interface FeaturedAchievement {
   unlockTime: number | null;
 }
 
+export type BannerStyle = "original" | "escuro";
+
+const BANNER_STYLES: { id: BannerStyle; label: string; hint: string }[] = [
+  { id: "original", label: "Imagem original", hint: "Mostra as cores e o brilho da imagem." },
+  { id: "escuro", label: "Imagem escurecida", hint: "Deixa a imagem discreta, atrás do texto." },
+];
+
 export interface LibreProfile {
   nickname: string;
   avatar: string | null;
   banner: string | null;
   /** Fundo da página do perfil (imagem ou GIF), separado do banner. */
   background: string | null;
+  bannerStyle: BannerStyle;
   featured: FeaturedAchievement[];
   bio: string;
   favoriteGame: { key: string; title: string } | null;
@@ -103,6 +111,7 @@ export function EditProfileModal({
   const [favorite, setFavorite] = useState(profile.favoriteGame?.key ?? "");
   const [avatarPath, setAvatarPath] = useState<string | null | undefined>(undefined);
   const [bannerPath, setBannerPath] = useState<string | null | undefined>(undefined);
+  const [bannerStyle, setBannerStyle] = useState<BannerStyle>(profile.bannerStyle);
   const [backgroundPath, setBackgroundPath] = useState<string | null | undefined>(undefined);
   const [selected, setSelected] = useState<string[]>(profile.featured.map((item) => item.id));
   const [unlocked, setUnlocked] = useState<FeaturedAchievement[] | null>(null);
@@ -117,6 +126,7 @@ export function EditProfileModal({
     setFavorite(profile.favoriteGame?.key ?? "");
     setAvatarPath(undefined);
     setBannerPath(undefined);
+    setBannerStyle(profile.bannerStyle);
     setBackgroundPath(undefined);
     setSelected(profile.featured.map((item) => item.id));
     setError("");
@@ -160,6 +170,7 @@ export function EditProfileModal({
           bio,
           favoriteGame: favorite || null,
           featured: selected,
+          bannerStyle,
           ...(avatarPath !== undefined ? { avatarPath } : {}),
           ...(bannerPath !== undefined ? { bannerPath } : {}),
           ...(backgroundPath !== undefined ? { backgroundPath } : {}),
@@ -206,6 +217,31 @@ export function EditProfileModal({
             )}
           </div>
         </div>
+
+        {bannerPreview && (
+          <fieldset className="libre-profile-edit__banner-styles">
+            <legend>Aparência do banner</legend>
+            {BANNER_STYLES.map(({ id, label, hint }) => (
+              <label key={id} className={`libre-profile-edit__banner-style libre-profile-edit__banner-style--${id}`}>
+                <input
+                  type="radio"
+                  name="banner-style"
+                  value={id}
+                  checked={bannerStyle === id}
+                  onChange={() => setBannerStyle(id)}
+                />
+                <span className="libre-profile-edit__banner-sample" aria-hidden="true">
+                  <img src={bannerPreview} alt="" />
+                  <strong>{nickname}</strong>
+                </span>
+                <span className="libre-profile-edit__banner-label">
+                  <strong>{label}</strong>
+                  <small>{hint}</small>
+                </span>
+              </label>
+            ))}
+          </fieldset>
+        )}
 
         <div className="libre-profile-edit__background">
           <div className="libre-profile-edit__background-preview">

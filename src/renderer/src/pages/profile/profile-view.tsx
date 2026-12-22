@@ -207,7 +207,7 @@ export function ProfileView() {
   const levelStyle = { "--level-hue": String(levelHue(level)) } as CSSProperties;
 
   return (
-    <div className={profile.background ? "mprof mprof--has-bg" : "mprof"}>
+    <div className={`mprof${profile.background ? " mprof--has-bg" : ""}${profile.bannerStyle === "escuro" ? " mprof--banner-escuro" : ""}`}>
       {/* Cabeçalho ------------------------------------------------------------------------ */}
       {/* Fundo da página (imagem ou GIF animado), atrás de tudo — separado do banner. */}
       {profile.background && (

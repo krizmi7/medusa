@@ -109,6 +109,31 @@
     }
   }
 
+  // Opção "Imagem escurecida" de Editar perfil: a imagem fica discreta atrás do cabeçalho inteiro.
+  &--banner-escuro &__banner {
+    img {
+      opacity: 0.55;
+      filter: saturate(1.1);
+    }
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(90deg, rgba(9, 12, 11, 0.82) 0%, rgba(9, 12, 11, 0.35) 55%, rgba(9, 12, 11, 0.75) 100%),
+        linear-gradient(180deg, rgba(9, 12, 11, 0.1) 0%, rgba(9, 12, 11, 0.92) 100%);
+    }
+  }
+
+  &--banner-escuro &__identity::before {
+    display: none;
+  }
+
+  &--banner-escuro &__level-box {
+    background: rgba(9, 12, 11, 0.72);
+  }
+
   &__banner-empty {
     position: absolute;
     inset: 0;
