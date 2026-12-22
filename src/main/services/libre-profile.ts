@@ -23,6 +23,10 @@ export interface FeaturedAchievement {
   unlockTime: number | null;
 }
 
+/** Aparência do banner: "original" (brilho da imagem) ou "escuro" (imagem suavizada atrás do perfil). */
+export type BannerStyle = "original" | "escuro";
+const isBannerStyle = (value: unknown): value is BannerStyle => value === "original" || value === "escuro";
+
 interface ProfileExtra {
   featured: FeaturedAchievement[];
   /** "Sobre mim" curto, mostrado embaixo do nickname. */
@@ -31,6 +35,7 @@ interface ProfileExtra {
   favoriteGame?: { key: string; title: string } | null;
   /** Fundo da página do perfil (imagem ou GIF animado) — separado do banner do cabeçalho. */
   background?: string | null;
+  bannerStyle?: BannerStyle;
   updatedAt?: number;
   syncedAt?: number;
   /** MD5 do PERFIL.json que está no Drive (último enviado ou baixado): evita transferências repetidas. */
@@ -42,6 +47,7 @@ export interface LibreProfile {
   avatar: string | null;
   banner: string | null;
   background: string | null;
+  bannerStyle: BannerStyle;
   featured: FeaturedAchievement[];
   bio: string;
   favoriteGame: { key: string; title: string } | null;
@@ -58,6 +64,8 @@ interface ProfileFile {
   banner: string | null;
   /** Medusa: fundo da página do perfil (opcional — arquivos antigos não têm). */
   fundo?: string | null;
+  /** Medusa: aparência do banner (opcional — arquivos antigos não têm). */
+  estilo_banner?: BannerStyle;
   conquistas_destaque: {
     id: string;
     jogo: string;
@@ -103,6 +111,7 @@ export async function getProfile(): Promise<LibreProfile> {
     avatar: user.profileImageUrl,
     banner: user.backgroundImageUrl,
     background: extra.background ?? null,
+    bannerStyle: extra.bannerStyle ?? "original",
     featured: extra.featured ?? [],
     bio: extra.bio ?? "",
     favoriteGame: extra.favoriteGame ?? null,
@@ -160,6 +169,7 @@ export interface SaveProfileInput {
   avatarPath?: string | null;
   bannerPath?: string | null;
   backgroundPath?: string | null;
+  bannerStyle?: BannerStyle;
   featured?: string[];
   bio?: string;
   /** "loja:id" de um jogo da biblioteca, ou null para voltar ao automático. */
@@ -182,6 +192,7 @@ export async function saveProfile(input: SaveProfileInput) {
   if (input.backgroundPath !== undefined) {
     extra.background = input.backgroundPath === null ? null : await persistImage(input.backgroundPath);
   }
+  if (isBannerStyle(input.bannerStyle)) extra.bannerStyle = input.bannerStyle;
   if (Array.isArray(input.featured)) {
     const known = new Map((await listUnlockedAchievements()).map((item) => [item.id, item]));
     const previous = new Map((extra.featured ?? []).map((item) => [item.id, item]));
@@ -262,6 +273,7 @@ export async function pushProfile() {
     avatar: await toPortable(profile.avatar),
     banner: await toPortable(profile.banner),
     fundo: profile.background ? await toPortable(profile.background) : undefined,
+    estilo_banner: profile.bannerStyle,
     conquistas_destaque: profile.featured.map((item) => ({
       id: item.id, jogo: item.gameTitle, nome: item.displayName, descricao: item.description, icone: item.icon,
       desbloqueada_em: item.unlockTime ? new Date(item.unlockTime).toISOString() : null,
@@ -354,6 +366,8 @@ export async function pullProfile({ force = false } = {}): Promise<"baixado" | "
     remoteMd5: createHash("md5").update(raw).digest("hex"),
     // Arquivo antigo (sem "fundo") não apaga o fundo deste PC.
     background: remote.fundo === undefined ? ((await readExtra()).background ?? null) : await fromPortable(remote.fundo),
+    // Arquivo antigo (sem o estilo) não troca a escolha deste PC.
+    bannerStyle: isBannerStyle(remote.estilo_banner) ? remote.estilo_banner : (await readExtra()).bannerStyle,
     bio: typeof remote.sobre === "string" ? remote.sobre.slice(0, 200) : "",
     favoriteGame:
       remote.jogo_favorito && typeof remote.jogo_favorito.id === "string"

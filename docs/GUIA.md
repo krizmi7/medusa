@@ -60,6 +60,12 @@ onde veio a prova:
 
 Quando o save não consegue provar uma conquista (finais, missões, conversas), a página do jogo mostra o motivo.
 
+## Perfil
+
+Em **Editar perfil** você troca o avatar, o banner e o fundo da página. Com um banner escolhido, **Aparência do banner**
+tem duas opções: **Imagem original**, com as cores e o brilho da imagem, e **Imagem escurecida**, mais discreta. A
+escolha vai junto com o perfil para o Drive.
+
 ## Modo Lite
 
 Em **Ajustes → Geral** ou no item **Modo Lite** da barra lateral. A Medusa reinicia numa janela compacta, sem
