@@ -70,6 +70,8 @@ export function ProfileView() {
   const navigate = useNavigate();
   const { library } = useLibrary();
   const gameRunning = useAppSelector((state) => state.gameRunning.gameRunning);
+  /** Logo que não carregou (endereço que não existe mais): mostra o nome do jogo no lugar. */
+  const [brokenLogo, setBrokenLogo] = useState<string | null>(null);
   const [profile, setProfile] = useState<LibreProfile | null>(null);
   const [driveEnabled, setDriveEnabled] = useState(false);
   const [unlocked, setUnlocked] = useState<FeaturedAchievement[]>([]);
@@ -186,6 +188,8 @@ export function ProfileView() {
     return most && (most.playTimeInMilliseconds ?? 0) > 0 ? { game: most, label: "Mais jogado" } : null;
   }, [profile?.favoriteGame, games]);
 
+  const showcaseLogo = showcaseGame?.game.customLogoImageUrl || showcaseGame?.game.logoImageUrl || null;
+
   if (!profile) return <p className="mprof__muted">Carregando perfil…</p>;
 
   const synced = driveEnabled && !!profile.syncedAt && profile.syncedAt === profile.updatedAt;
@@ -283,11 +287,12 @@ export function ProfileView() {
                 )}
                 <span className="mprof__favorite-shade" />
                 <span className="mprof__favorite-content">
-                  {showcaseGame.game.logoImageUrl || showcaseGame.game.customLogoImageUrl ? (
+                  {showcaseLogo && showcaseLogo !== brokenLogo ? (
                     <img
                       className="mprof__favorite-logo"
-                      src={showcaseGame.game.customLogoImageUrl || showcaseGame.game.logoImageUrl!}
+                      src={showcaseLogo}
                       alt={showcaseGame.game.title}
+                      onError={() => setBrokenLogo(showcaseLogo)}
                     />
                   ) : (
                     <strong className="mprof__favorite-title">{showcaseGame.game.title}</strong>

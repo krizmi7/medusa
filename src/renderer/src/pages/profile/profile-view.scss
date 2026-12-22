@@ -96,6 +96,8 @@
     background: var(--mds-surface);
   }
 
+  // A imagem aparece com o brilho original. Quem garante a leitura é a sombra do __identity e o fundo
+  // do __level-box, que acompanham o texto em qualquer largura de janela.
   &__banner {
     position: absolute;
     inset: 0;
@@ -104,17 +106,6 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
-      opacity: 0.55;
-      filter: saturate(1.1);
-    }
-
-    &::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background:
-        linear-gradient(90deg, rgba(9, 12, 11, 0.82) 0%, rgba(9, 12, 11, 0.35) 55%, rgba(9, 12, 11, 0.75) 100%),
-        linear-gradient(180deg, rgba(9, 12, 11, 0.1) 0%, rgba(9, 12, 11, 0.92) 100%);
     }
   }
 
@@ -239,6 +230,8 @@
   }
 
   &__avatar {
+    position: relative;
+    z-index: 1; // acima da sombra do nome
     width: 164px;
     height: 164px;
     padding: 3px;
@@ -264,8 +257,24 @@
   }
 
   &__identity {
+    position: relative;
+    isolation: isolate;
+    justify-self: start; // do tamanho do texto, para a sombra não se espalhar pelo banner
     min-width: 0;
+    max-width: 100%;
     padding-bottom: 6px;
+
+    // Sombra só atrás do nome e da bio: o texto é lido até sobre uma imagem branca.
+    &::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: -30px -56px -28px -48px;
+      border-radius: 70px;
+      background: rgba(9, 12, 11, 0.8);
+      filter: blur(26px);
+      pointer-events: none;
+    }
 
     h1 {
       margin: 0;
@@ -340,7 +349,8 @@
     gap: 12px;
     padding: 16px;
     border-radius: 14px;
-    background: rgba(9, 12, 11, 0.72);
+    position: relative;
+    background: rgba(9, 12, 11, 0.84);
     border: 1px solid var(--mds-line);
     backdrop-filter: var(--mds-blur);
   }
