@@ -44,8 +44,8 @@
     background: transparent;
     color: var(--text-secondary);
     opacity: 1;
-    font-family: var(--font-space-grotesk);
-    font-size: 14px;
+    font-family: var(--font-body);
+    font-size: calc(14 * var(--px));
     font-weight: 400;
     line-height: normal;
     letter-spacing: 0;
@@ -61,7 +61,7 @@
     &:focus-visible,
     &[data-focus-visible="true"] {
       outline: none;
-      color: var(--primary);
+      color: var(--text-strong);
     }
 
     &--disabled {
@@ -175,7 +175,7 @@
       border-radius: var(--spacing-unit);
       color: var(--text-secondary);
       opacity: 1;
-      font-size: 14px;
+      font-size: calc(14 * var(--px));
       line-height: normal;
       letter-spacing: 0.14px;
       transition:
@@ -190,7 +190,7 @@
 
       &:focus-visible,
       &[data-focus-visible="true"] {
-        color: var(--primary);
+        color: var(--text-strong);
         background-color: transparent;
         box-shadow: inset 0 0 0 1px var(--primary);
       }
@@ -240,9 +240,9 @@
       align-items: flex-end;
       justify-content: center;
       padding: 0 0 calc(var(--spacing-unit) * 2);
-      color: var(--settings-tab-color, var(--primary));
-      opacity: var(--settings-tab-opacity, 0.5);
-      font-size: 16px;
+      color: var(--settings-tab-color, var(--text));
+      opacity: var(--settings-tab-opacity, 0.8);
+      font-size: calc(16 * var(--px));
       font-weight: 500;
       line-height: 1;
       transition:
@@ -256,13 +256,13 @@
 
       &:focus-visible,
       &[data-focus-visible="true"] {
-        color: var(--settings-tab-color, var(--primary));
-        opacity: var(--settings-tab-opacity, 0.5);
+        color: var(--settings-tab-color, var(--text));
+        opacity: var(--settings-tab-opacity, 0.8);
         outline: none;
       }
 
       &--active {
-        --settings-tab-color: var(--text);
+        --settings-tab-color: var(--text-strong);
         --settings-tab-opacity: 1;
         font-weight: 700;
       }

@@ -188,6 +188,14 @@ export function NavigationInputProvider({
         }
       }
 
+      if ((key === "x" || key === "y") && !event.repeat && !event.ctrlKey) {
+        if (!triggerItemPress(key, event)) triggerScreenPress(key, event);
+      }
+
+      if (key === "m" && !event.repeat) {
+        triggerScreenPress("start", event);
+      }
+
       const isPrimaryKey =
         event.key === "Enter" || event.key === " " || key === "spacebar";
 
@@ -209,7 +217,13 @@ export function NavigationInputProvider({
     return () => {
       globalThis.removeEventListener("keydown", handleKeyDown);
     };
-  }, [moveFocus, triggerPrimary, triggerScreenDirection, triggerScreenPress]);
+  }, [
+    moveFocus,
+    triggerItemPress,
+    triggerPrimary,
+    triggerScreenDirection,
+    triggerScreenPress,
+  ]);
 
   useEffect(() => {
     const unsubDpadUp = onButtonPressed(GamepadButtonType.DPAD_UP, (event) => {

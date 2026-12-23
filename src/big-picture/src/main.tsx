@@ -7,6 +7,7 @@ import ComponentLab from "./pages/component-lab/component-lab";
 import Downloads from "./pages/downloads/downloads";
 import Game from "./pages/game/game";
 import GameAchievements from "./pages/game-achievements/game-achievements";
+import Games from "./pages/games/games";
 import Home from "./pages/home/home";
 import LibraryPage from "./pages/library/page";
 import Settings from "./pages/settings/settings";
@@ -22,7 +23,8 @@ ReactDOM.createRoot(rootElement).render(
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<App />}>
-          <Route index element={<Home />} />
+          <Route index element={<Games />} />
+          <Route path="discover" element={<Home />} />
           <Route path="catalogue" element={<Catalogue />} />
           <Route path="component-lab" element={<ComponentLab />} />
           <Route path="downloads" element={<Downloads />} />

@@ -24,7 +24,7 @@ for (const [language, texts] of Object.entries(languages)) {
   assert.deepEqual(extra, [], `${language}: tradução de texto que não existe mais`);
   for (const [text, translated] of Object.entries(texts)) assert.equal(variables(translated), variables(text), `${language}: variáveis de "${text}"`);
   // Os três tipos de conquista nunca se confundem, em nenhum idioma.
-  const origins = [texts["Local do Medusa"], "Goldberg", texts["Emulador"], "Steam"];
+  const origins = [texts["Local da Medusa"], "Goldberg", texts["Emulador"], "Steam"];
   assert.equal(new Set(origins).size, origins.length, `${language}: origens das conquistas`);
 }
 

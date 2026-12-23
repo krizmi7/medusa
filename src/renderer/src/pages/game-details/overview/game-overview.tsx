@@ -227,7 +227,7 @@ interface TrackingReport {
 /** De onde vêm as conquistas — os três tipos nunca se confundem. */
 export const ORIGIN_TEXT: Record<string, { label: string; hint: string }> = {
   "medusa-local": {
-    label: msg("Local do Medusa"),
+    label: msg("Local da Medusa"),
     hint: msg("Liberadas pelo Medusa a partir do save. Contam no seu perfil; não vão para a Steam."),
   },
   goldberg: {

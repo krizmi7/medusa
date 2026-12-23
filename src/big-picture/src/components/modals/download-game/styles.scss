@@ -140,13 +140,13 @@
   }
 
   &__chosen-repack-label {
-    font-size: 16px;
+    font-size: calc(16 * var(--px));
     font-weight: 700;
     color: var(--text);
   }
 
   &__chosen-repack-title {
-    font-size: 14px;
+    font-size: calc(14 * var(--px));
     font-weight: 400;
     color: var(--text-secondary);
     opacity: 0.8;
@@ -214,13 +214,13 @@
   }
 
   &__downloader-label {
-    font-size: 16px;
+    font-size: calc(16 * var(--px));
     font-weight: 700;
     color: var(--text);
   }
 
   &__downloader-description {
-    font-size: 14px;
+    font-size: calc(14 * var(--px));
     font-weight: 400;
     color: var(--text-secondary);
     opacity: 0.8;
@@ -232,7 +232,7 @@
     border-radius: calc(var(--spacing-unit) * 2);
     background: color-mix(in srgb, var(--secondary) 80%, black 20%);
     color: var(--text-secondary);
-    font-size: 14px;
+    font-size: calc(14 * var(--px));
     line-height: 1.4;
   }
 
@@ -254,14 +254,14 @@
   }
 
   &__directory-label {
-    font-size: 16px;
+    font-size: calc(16 * var(--px));
     font-weight: 700;
     color: var(--text);
     opacity: 0.8;
   }
 
   &__directory-description {
-    font-size: 14px;
+    font-size: calc(14 * var(--px));
     font-weight: 400;
     color: var(--text-secondary);
 
@@ -288,7 +288,7 @@
     &:focus-visible,
     [data-focus-visible="true"] & {
       border-color: var(--secondary-border);
-      outline: 1px solid var(--primary);
+      outline: 3px solid var(--primary);
     }
   }
 

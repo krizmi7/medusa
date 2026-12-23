@@ -1,3 +1,4 @@
+import { l } from "@shared/l";
 import "./styles.scss";
 
 import cn from "classnames";
@@ -25,7 +26,7 @@ export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
 export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   {
     type = "text",
-    placeholder = "Placeholder",
+    placeholder = l("Digite aqui"),
     className,
     label,
     hint,

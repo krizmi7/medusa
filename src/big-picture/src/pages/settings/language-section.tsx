@@ -1,3 +1,4 @@
+import { l } from "@shared/l";
 import "./language-section.scss";
 
 import { CaretRightIcon } from "@phosphor-icons/react";
@@ -38,8 +39,8 @@ export function LanguageSection({ className }: Readonly<LanguageSectionProps>) {
   return (
     <>
       <SettingsSection
-        title="Language"
-        description="Choose the launcher language."
+        title={l("Idioma")}
+        description={l("Idioma dos textos da Medusa.")}
         className={className}
       >
         <div className="language-section__controls">

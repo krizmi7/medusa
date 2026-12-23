@@ -120,6 +120,14 @@ export function FocusItem({
 
     if (!element) return;
 
+    // O campo de texto dentro do item já está em uso: não tirar o cursor dele.
+    if (
+      element !== document.activeElement &&
+      element.contains(document.activeElement)
+    ) {
+      return;
+    }
+
     try {
       element.focus({ preventScroll: true });
     } catch {

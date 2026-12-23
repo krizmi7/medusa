@@ -1,3 +1,4 @@
+import { l, ln } from "@shared/l";
 import { useMemo, useRef, useState } from "react";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import {
@@ -144,7 +145,7 @@ export function CatalogueSidebar({
               <Accordion
                 open
                 focusId={getCatalogueFilterHeaderFocusId(filterKey)}
-                hint={`${length} Available`}
+                hint={ln(length, "{{count}} opção", "{{count}} opções")}
                 title={catalogueData[filterKey].label}
                 icon={<ColorDot color={catalogueData[filterKey].color} />}
                 onOpenChange={(isOpen) =>
@@ -158,7 +159,9 @@ export function CatalogueSidebar({
                   <Input
                     focusId={getCatalogueFilterInputFocusId(filterKey)}
                     type="text"
-                    placeholder={`Search ${catalogueData[filterKey].label.toLowerCase()}`}
+                    placeholder={l("Procurar em {{list}}", {
+                      list: catalogueData[filterKey].label.toLowerCase(),
+                    })}
                     iconLeft={<MagnifyingGlassIcon size={24} />}
                     value={filtersSearchTerms[filterKey] ?? ""}
                     onChange={(event) =>

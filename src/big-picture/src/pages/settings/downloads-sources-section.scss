@@ -32,7 +32,7 @@
   &__empty {
     margin: 0;
     color: var(--text-secondary);
-    font-size: 14px;
+    font-size: calc(14 * var(--px));
     line-height: 1.4;
   }
 }

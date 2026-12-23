@@ -1,3 +1,4 @@
+import { l } from "@shared/l";
 import "./compatibility.scss";
 
 import type { ProtonVersion } from "@types";
@@ -62,17 +63,17 @@ const DEFAULT_FORM: CompatibilityForm = {
 
 function getProtonSourceDescription(version: ProtonVersion | null) {
   if (!version) {
-    return "Uses the default UMU-managed Proton version.";
+    return l("Usa a versão do Proton escolhida pelo UMU.");
   }
 
   if (
     version.source === "compatibility_tools" ||
     version.path.includes("compatibilitytools.d")
   ) {
-    return "Installed in Steam compatibilitytools.d.";
+    return l("Instalado em compatibilitytools.d da Steam.");
   }
 
-  return "Installed in Steam.";
+  return l("Instalado na Steam.");
 }
 
 export function CompatibilitySettingsSection({
@@ -227,7 +228,7 @@ export function CompatibilitySettingsSection({
       {
         focusId: COMPATIBILITY_PROTON_OPTION_AUTO_FOCUS_ID,
         value: "",
-        title: "Auto",
+        title: l("Automático"),
         description: getProtonSourceDescription(null),
         disabled: !canUseProtonSection,
       },
@@ -296,10 +297,10 @@ export function CompatibilitySettingsSection({
             >
               <Checkbox
                 id={COMPATIBILITY_GAMEMODE_FOCUS_ID}
-                label="Run with GameMode"
+                label={l("Usar o GameMode")}
                 secondaryText={
                   <>
-                    Improves performance on supported Linux systems.{" "}
+                    {l("Melhora o desempenho em sistemas Linux compatíveis.")}{" "}
                     <a
                       className="compatibility-settings-section__helper-link"
                       href={GAMEMODE_SITE_URL}
@@ -309,7 +310,7 @@ export function CompatibilitySettingsSection({
                         void handleOpenExternalLink(event, GAMEMODE_SITE_URL);
                       }}
                     >
-                      Learn more
+                      {l("Saiba mais")}
                     </a>
                     .
                   </>
@@ -327,7 +328,7 @@ export function CompatibilitySettingsSection({
               />
               {canUseBehaviorSection && !gamemodeAvailable ? (
                 <p className="compatibility-settings-section__helper-note">
-                  GameMode is not available in your PATH.
+                  {l("O GameMode não foi encontrado no sistema.")}
                 </p>
               ) : null}
             </div>
@@ -343,10 +344,10 @@ export function CompatibilitySettingsSection({
             >
               <Checkbox
                 id={COMPATIBILITY_MANGOHUD_FOCUS_ID}
-                label="Run with MangoHud"
+                label={l("Usar o MangoHud")}
                 secondaryText={
                   <>
-                    Shows performance metrics while you play.{" "}
+                    {l("Mostra o desempenho enquanto você joga.")}{" "}
                     <a
                       className="compatibility-settings-section__helper-link"
                       href={MANGOHUD_SITE_URL}
@@ -356,7 +357,7 @@ export function CompatibilitySettingsSection({
                         void handleOpenExternalLink(event, MANGOHUD_SITE_URL);
                       }}
                     >
-                      Learn more
+                      {l("Saiba mais")}
                     </a>
                     .
                   </>
@@ -374,7 +375,7 @@ export function CompatibilitySettingsSection({
               />
               {canUseBehaviorSection && !mangohudAvailable ? (
                 <p className="compatibility-settings-section__helper-note">
-                  MangoHud is not available in your PATH.
+                  {l("O MangoHud não foi encontrado no sistema.")}
                 </p>
               ) : null}
             </div>
@@ -400,8 +401,8 @@ export function CompatibilitySettingsSection({
             }}
           >
             {installingCommonRedist
-              ? "Installing Common Redist..."
-              : "Install Common Redist"}
+              ? l("Instalando os componentes…")
+              : l("Instalar os componentes")}
           </Button>
         ),
       });
@@ -470,8 +471,10 @@ export function CompatibilitySettingsSection({
     >
       {shouldRenderProtonSection ? (
         <SettingsSection
-          title="Default Proton Version"
-          description="Choose which Proton version Medusa should use by default for compatible games."
+          title={l("Versão padrão do Proton")}
+          description={l(
+            "Escolha a versão do Proton que a Medusa usa nos jogos compatíveis."
+          )}
         >
           <VerticalFocusGroup
             regionId={COMPATIBILITY_SECTION_REGION_ID}
@@ -490,8 +493,10 @@ export function CompatibilitySettingsSection({
 
       {shouldRenderBehaviorSection ? (
         <SettingsSection
-          title="Behavior"
-          description="Control which compatibility helpers Medusa should use when launching supported games."
+          title={l("Comportamento")}
+          description={l(
+            "Escolha as ajudas de compatibilidade que a Medusa usa ao abrir os jogos."
+          )}
         >
           <div className="compatibility-settings-section__content">
             {items
@@ -509,8 +514,10 @@ export function CompatibilitySettingsSection({
 
       {shouldRenderCommonRedistSection ? (
         <SettingsSection
-          title="Common Redist"
-          description="Install the Microsoft redistributables required by some Windows games."
+          title={l("Componentes comuns")}
+          description={l(
+            "Instala os componentes da Microsoft que alguns jogos pedem."
+          )}
         >
           <div className="compatibility-settings-section__content">
             {items

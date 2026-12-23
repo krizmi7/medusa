@@ -20,7 +20,7 @@ const FUNCTIONS = new Set(["l", "ln", "msg", "lx"]);
 /** Textos marcados com l(), ln(), lx() e msg() na interface e nos serviços. */
 function markedTexts() {
   const found = new Map();
-  for (const file of [...walk(path.join(root, "src/renderer/src")), ...walk(path.join(root, "src/main"))]) {
+  for (const file of [...walk(path.join(root, "src/renderer/src")), ...walk(path.join(root, "src/big-picture/src")), ...walk(path.join(root, "src/main"))]) {
     const source = parse(file);
     const strings = (node) => {
       if (ts.isStringLiteralLike(node)) found.set(node.text, rel(file));
@@ -128,7 +128,7 @@ function serviceMessages() {
 function looseTexts() {
   const found = [];
   const attributes = new Set(["title", "aria-label", "placeholder", "alt", "label", "description", "hint"]);
-  for (const file of walk(path.join(root, "src/renderer/src"))) {
+  for (const file of [...walk(path.join(root, "src/renderer/src")), ...walk(path.join(root, "src/big-picture/src"))]) {
     const source = parse(file);
     const visit = (node) => {
       let text = null;

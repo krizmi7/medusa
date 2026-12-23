@@ -1,3 +1,4 @@
+import { l } from "@shared/l";
 import {
   ChartLineUpIcon,
   DownloadSimpleIcon,
@@ -133,14 +134,14 @@ export function DownloadsNetworkStats({
   return (
     <section
       className="downloads-network-stats"
-      aria-label="Downloads network stats"
+      aria-label={l("Dados da rede")}
     >
       <div className="downloads-network-stats__meta">
         <div className="downloads-network-stats__metric">
           <GaugeIcon size={18} style={iconStyle} weight="duotone" />
           <Typography className="downloads-network-stats__metric-text">
             <span className="downloads-network-stats__metric-label">
-              Network:
+              {l("Rede:")}
             </span>
             <strong>{speedLabel}</strong>
           </Typography>
@@ -150,7 +151,7 @@ export function DownloadsNetworkStats({
           <ChartLineUpIcon size={18} style={iconStyle} weight="duotone" />
           <Typography className="downloads-network-stats__metric-text">
             <span className="downloads-network-stats__metric-label">
-              Highest:
+              {l("Pico:")}
             </span>
             <strong>{peakSpeedLabel}</strong>
           </Typography>
@@ -161,7 +162,7 @@ export function DownloadsNetworkStats({
             <DownloadSimpleIcon size={18} style={iconStyle} weight="duotone" />
             <Typography className="downloads-network-stats__metric-text">
               <span className="downloads-network-stats__metric-label">
-                Downloader:
+                {l("Baixando por:")}
               </span>
               <strong>{downloaderLabel}</strong>
             </Typography>
@@ -173,11 +174,11 @@ export function DownloadsNetworkStats({
             <PolygonIcon size={18} style={iconStyle} weight="duotone" />
             <Typography className="downloads-network-stats__metric-text">
               <span className="downloads-network-stats__metric-label">
-                Seeds:
+                {l("Seeds:")}
               </span>
               <strong>{seeds ?? 0}</strong>
               <span className="downloads-network-stats__metric-label">
-                Peers:
+                {l("Peers:")}
               </span>
               <strong>{peers ?? 0}</strong>
             </Typography>

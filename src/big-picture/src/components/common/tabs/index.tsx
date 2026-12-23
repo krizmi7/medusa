@@ -1,3 +1,4 @@
+import { l } from "@shared/l";
 import "./styles.scss";
 
 import { motion } from "framer-motion";
@@ -183,7 +184,7 @@ export function Tabs<TValue extends string = string>({
   trailingAction,
   regionId,
   navigationOverrides,
-  ariaLabel = "Tabs",
+  ariaLabel = l("Abas"),
   className,
 }: Readonly<TabsProps<TValue>>) {
   const generatedId = useId();

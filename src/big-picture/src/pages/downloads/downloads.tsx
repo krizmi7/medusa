@@ -1,3 +1,4 @@
+import { l } from "@shared/l";
 import { combine } from "@atlaskit/pragmatic-drag-and-drop/combine";
 import {
   draggable,
@@ -819,7 +820,7 @@ function buildPreviewRowItemFromListItem(
   if (placement === "queue") {
     return {
       ...item,
-      statusLabel: "Queued",
+      statusLabel: l("Na fila"),
       statusTone: "default",
       progress: item.progress ?? item.game.download?.progress ?? 0,
       trailingLabel: item.sizeLabel ?? item.trailingLabel,
@@ -830,7 +831,7 @@ function buildPreviewRowItemFromListItem(
 
   return {
     ...item,
-    statusLabel: "Paused",
+    statusLabel: l("Pausado"),
     statusTone: "paused",
     progress: item.progress ?? item.game.download?.progress ?? 0,
     trailingLabel: item.progressLabel ?? item.trailingLabel,
@@ -849,7 +850,7 @@ function buildPreviewRowItemFromActive(
     href: item.href,
     coverImageUrl: getDownloadCoverImageUrl(item.game),
     metaLabel: item.metaLabel,
-    statusLabel: placement === "queue" ? "Queued" : "Paused",
+    statusLabel: placement === "queue" ? l("Na fila") : l("Pausado"),
     statusTone: placement === "queue" ? "default" : "paused",
     progress: item.progress,
     trailingLabel: placement === "queue" ? item.sizeLabel : item.progressLabel,
@@ -884,7 +885,7 @@ function buildPreviewHeroItemFromListItem(
     progress,
     progressLabel: item.progressLabel ?? "0%",
     transferLabel: item.transferLabel ?? item.sizeLabel ?? item.trailingLabel,
-    speedLabel: item.speedLabel ?? "Ready when dropped",
+    speedLabel: item.speedLabel ?? l("Começa ao soltar"),
     etaLabel: item.etaLabel ?? null,
     sizeLabel: item.sizeLabel ?? item.trailingLabel,
     pauseOrResumeAction: "pause",
@@ -1454,19 +1455,20 @@ export default function Downloads() {
       logoImageUrl,
       accentImageUrl: backgroundImageUrl,
       accentColor: null,
+      pauseOrResumeAction: sourceDownload.pauseOrResumeAction,
       pauseOrResumeLabel:
         sourceDownload.pauseOrResumeAction === "resume"
-          ? "Resume Download"
-          : "Pause Download",
+          ? l("Continuar o download")
+          : l("Pausar o download"),
       canPauseOrResume: isHeroOptimisticLoading
         ? false
         : (activeDownload?.canPauseOrResume ?? false),
       progressPanel: {
         title: isHeroOptimisticLoading
-          ? "Starting Download"
+          ? l("Começando o download")
           : sourceDownload.pauseOrResumeAction === "resume"
-            ? "Paused Download"
-            : "Download In Progress",
+            ? l("Download pausado")
+            : l("Baixando agora"),
         progress: isHeroOptimisticLoading ? 0 : (activeDownload?.progress ?? 0),
         progressLabel: isHeroOptimisticLoading
           ? "0%"
@@ -1512,10 +1514,11 @@ export default function Downloads() {
         logoImageUrl,
         accentImageUrl: backgroundImageUrl,
         accentColor: null,
-        pauseOrResumeLabel: "Pause Download",
+        pauseOrResumeAction: "pause",
+        pauseOrResumeLabel: l("Pausar o download"),
         canPauseOrResume: false,
         progressPanel: {
-          title: "Move Preview",
+          title: l("Prévia da mudança"),
           progress: 0,
           progressLabel: "0%",
           transferLabel: "-- / --",
@@ -2134,13 +2137,13 @@ export default function Downloads() {
       return [
         {
           id: "move-to-paused",
-          label: "Pause",
+          label: l("Pausar"),
           disabled: interactionsLocked,
           onSelect: () => moveToPaused(item.game),
         },
         {
           id: "cancel",
-          label: "Cancel",
+          label: l("Cancelar"),
           danger: true,
           disabled: interactionsLocked,
           restoreFocusOnClose: false,
@@ -2153,7 +2156,7 @@ export default function Downloads() {
       return [
         {
           id: "cancel",
-          label: "Cancel",
+          label: l("Cancelar"),
           danger: true,
           disabled: interactionsLocked,
           restoreFocusOnClose: false,
@@ -2168,7 +2171,9 @@ export default function Downloads() {
             {
               id: "toggle-seeding",
               label:
-                item.seedAction === "pause" ? "Stop Seeding" : "Resume Seeding",
+                item.seedAction === "pause"
+                  ? l("Parar de semear")
+                  : l("Voltar a semear"),
               disabled: interactionsLocked,
               onSelect: () => {
                 if (item.seedAction === "pause") {
@@ -2184,7 +2189,7 @@ export default function Downloads() {
         ? [
             {
               id: "remove",
-              label: "Remove",
+              label: l("Remover"),
               danger: true,
               disabled: interactionsLocked,
               restoreFocusOnClose: false,
@@ -2498,9 +2503,9 @@ export default function Downloads() {
     return (
       <div className="downloads-page downloads-page--empty">
         <div className="downloads-page__empty-state">
-          <Typography variant="h2">No downloads yet</Typography>
+          <Typography variant="h2">{l("Nenhum download ainda")}</Typography>
           <Typography className="downloads-page__empty-copy">
-            Start a download to see it here.
+            {l("Comece um download e ele aparece aqui.")}
           </Typography>
         </div>
       </div>
@@ -2555,7 +2560,10 @@ export default function Downloads() {
 
           <div className="downloads-page__hero-stats-stack">
             <DownloadsProgressStats
-              title={heroPanelState?.progressPanel.title ?? "Waiting Download"}
+              title={
+                heroPanelState?.progressPanel.title ??
+                l("Esperando um download")
+              }
               progress={heroPanelState?.progressPanel.progress ?? 0}
               progressLabel={
                 heroPanelState?.progressPanel.progressLabel ?? "0%"
@@ -2593,7 +2601,7 @@ export default function Downloads() {
           </div>
         </>
 
-        <Section title="Queued" count={renderedQueuedDownloads.length}>
+        <Section title={l("Na fila")} count={renderedQueuedDownloads.length}>
           <VerticalFocusGroup
             className="downloads-page__list"
             navigationOrder={DOWNLOADS_REGION_NAVIGATION_ORDER.queue}
@@ -2611,7 +2619,9 @@ export default function Downloads() {
                 )}
               >
                 <Typography className="downloads-page__empty-copy">
-                  Drag downloads here to line them up for automatic start.
+                  {l(
+                    "Arraste downloads para cá: eles começam sozinhos, um depois do outro."
+                  )}
                 </Typography>
               </div>
             ) : null}
@@ -2630,7 +2640,7 @@ export default function Downloads() {
                 progressLabel={item.progressLabel}
                 onOpen={() => handleOpen(item.href)}
                 onPrimaryAction={() => moveToPaused(item.game)}
-                primaryActionLabel="Pause"
+                primaryActionLabel={l("Pausar")}
                 primaryActionDisabled={interactionsLocked}
                 onOpenOptions={(event) => {
                   openDownloadMenu(
@@ -2667,7 +2677,7 @@ export default function Downloads() {
           </VerticalFocusGroup>
         </Section>
 
-        <Section title="Paused" count={renderedPausedDownloads.length}>
+        <Section title={l("Pausado")} count={renderedPausedDownloads.length}>
           <VerticalFocusGroup
             className="downloads-page__list"
             navigationOrder={DOWNLOADS_REGION_NAVIGATION_ORDER.paused}
@@ -2686,8 +2696,7 @@ export default function Downloads() {
                 )}
               >
                 <Typography className="downloads-page__empty-copy">
-                  Downloads you pause manually will stay here until you move
-                  them.
+                  {l("O que você pausar fica aqui até você mover.")}
                 </Typography>
               </div>
             ) : null}
@@ -2706,7 +2715,7 @@ export default function Downloads() {
                 progressLabel={item.progressLabel}
                 onOpen={() => handleOpen(item.href)}
                 onPrimaryAction={() => sendToQueue(item.game)}
-                primaryActionLabel="Resume"
+                primaryActionLabel={l("Continuar")}
                 primaryActionDisabled={interactionsLocked}
                 onOpenOptions={(event) => {
                   openDownloadMenu(
@@ -2745,7 +2754,7 @@ export default function Downloads() {
 
         {completedDownloads.length > 0 ? (
           <Section
-            title="Downloads Completed"
+            title={l("Downloads terminados")}
             count={completedDownloads.length}
           >
             <VerticalFocusGroup
@@ -2795,7 +2804,7 @@ export default function Downloads() {
         ) : null}
 
         <ContextMenu
-          ariaLabel="Download options"
+          ariaLabel={l("Opções do download")}
           items={downloadMenuItems}
           position={menuState.position}
           restoreFocusId={menuState.restoreFocusId}

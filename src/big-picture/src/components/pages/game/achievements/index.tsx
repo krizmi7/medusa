@@ -1,3 +1,4 @@
+import { l } from "@shared/l";
 import type { GameShop, UserAchievement } from "@types";
 import cn from "classnames";
 import { EyeIcon } from "@phosphor-icons/react/dist/ssr";
@@ -38,10 +39,10 @@ export function AchievementsBox({
       <Link
         to={achievementsPath}
         className="game-page__sidebar-section game-page__achievements"
-        aria-label="Achievements"
+        aria-label={l("Conquistas")}
       >
         <div className="game-page__achievements-title">
-          <Typography>Achievements</Typography>
+          <Typography>{l("Conquistas")}</Typography>
 
           <Typography className="game-page__achievements-progress">
             {unlockedCount} / {achievements.length}
@@ -81,11 +82,11 @@ export function AchievementsBox({
           <div className="game-page__achievement-view-all-content">
             <div className="game-page__achievement-view-all-copy">
               <Typography className="game-page__achievement-view-all-title">
-                View All Achievements
+                {l("Ver todas as conquistas")}
               </Typography>
 
               <Typography className="game-page__achievement-view-all-description">
-                Time to platinum!
+                {l("Hora de platinar!")}
               </Typography>
             </div>
 

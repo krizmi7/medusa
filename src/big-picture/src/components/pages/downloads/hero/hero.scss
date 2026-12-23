@@ -136,8 +136,8 @@
 
 .downloads-hero__logo-fallback {
   max-width: 100%;
-  color: var(--primary);
-  font-size: 56px;
+  color: var(--text-strong);
+  font-size: calc(56 * var(--px));
   font-weight: 700;
   line-height: 1;
 }

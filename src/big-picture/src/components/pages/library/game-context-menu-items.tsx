@@ -1,3 +1,4 @@
+import { l } from "@shared/l";
 import type { LibraryGame, ShopAssets } from "@types";
 import {
   BookmarkSimpleIcon,
@@ -41,7 +42,7 @@ export function buildLibraryGameContextMenuItems(
   const nextItems: ContextMenuItem[] = [
     {
       id: "launch-or-download",
-      label: game.executablePath ? "Launch Game" : "Download Game",
+      label: game.executablePath ? l("Jogar") : l("Baixar o jogo"),
       icon: game.executablePath ? (
         <PlayIcon size={18} weight="fill" />
       ) : (
@@ -51,7 +52,9 @@ export function buildLibraryGameContextMenuItems(
     },
     {
       id: "favorite",
-      label: game.favorite ? "Remove from Favorites" : "Mark as Favorite",
+      label: game.favorite
+        ? l("Tirar dos favoritos")
+        : l("Adicionar aos favoritos"),
       icon: <HeartIcon size={18} weight={game.favorite ? "fill" : "regular"} />,
       disabled: isFavoriteLoading,
       onSelect: () => onToggleFavorite(game),
@@ -61,7 +64,7 @@ export function buildLibraryGameContextMenuItems(
   if (onViewAchievements) {
     nextItems.push({
       id: "view-achievements",
-      label: "View Achievements",
+      label: l("Ver conquistas"),
       icon: <TrophyIcon size={18} />,
       onSelect: () => onViewAchievements(game),
     });
@@ -70,7 +73,7 @@ export function buildLibraryGameContextMenuItems(
   if (onShare) {
     nextItems.push({
       id: "share",
-      label: "Share",
+      label: l("Abrir na loja da Steam"),
       icon: <ExportIcon size={18} />,
       onSelect: () => onShare(game),
     });
@@ -79,7 +82,7 @@ export function buildLibraryGameContextMenuItems(
   if (onOptions) {
     nextItems.push({
       id: "options",
-      label: "Options",
+      label: l("Opções"),
       icon: <GearIcon size={18} />,
       onSelect: () => onOptions(game),
     });
@@ -88,7 +91,7 @@ export function buildLibraryGameContextMenuItems(
   if (onUninstall && game.download?.downloadPath) {
     nextItems.push({
       id: "uninstall",
-      label: "Uninstall",
+      label: l("Apagar arquivos baixados"),
       icon: <TrashIcon size={18} />,
       danger: true,
       restoreFocusOnClose: false,
@@ -99,7 +102,7 @@ export function buildLibraryGameContextMenuItems(
   if (onRemoveFromLibrary) {
     nextItems.push({
       id: "remove-from-library",
-      label: "Remove from Library",
+      label: l("Remover da biblioteca"),
       icon: <XCircleIcon size={18} />,
       danger: true,
       restoreFocusOnClose: false,
@@ -137,7 +140,7 @@ export function buildCatalogGameContextMenuItems(
   if (canAddToLibrary) {
     nextItems.push({
       id: "download-options",
-      label: "Download Options",
+      label: l("Opções de download"),
       icon: <DownloadSimpleIcon aria-hidden size={18} weight="regular" />,
       restoreFocusOnClose: false,
       onSelect: onOpenDownloadOptions,
@@ -145,7 +148,7 @@ export function buildCatalogGameContextMenuItems(
 
     nextItems.push({
       id: "add-to-library",
-      label: "Add to Library",
+      label: l("Adicionar à biblioteca"),
       icon: <BookmarkSimpleIcon aria-hidden size={18} weight="regular" />,
       disabled: isAddingToLibrary,
       restoreFocusOnClose: false,
@@ -156,13 +159,13 @@ export function buildCatalogGameContextMenuItems(
   nextItems.push(
     {
       id: "view-achievements",
-      label: "View Achievements",
+      label: l("Ver conquistas"),
       icon: <TrophyIcon aria-hidden size={18} />,
       onSelect: onViewAchievements,
     },
     {
       id: "share",
-      label: "Share",
+      label: l("Abrir na loja da Steam"),
       icon: <ExportIcon aria-hidden size={18} />,
       onSelect: onShare,
     }

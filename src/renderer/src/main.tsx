@@ -38,6 +38,7 @@ import BigPictureApp from "../../big-picture/src/app";
 import BigPictureCatalogue from "../../big-picture/src/pages/catalogue/catalogue";
 import BigPictureComponentLab from "../../big-picture/src/pages/component-lab/component-lab";
 import BigPictureDownloads from "../../big-picture/src/pages/downloads/downloads";
+import BigPictureGames from "../../big-picture/src/pages/games/games";
 import BigPictureHome from "../../big-picture/src/pages/home/home";
 import BigPictureSettings from "../../big-picture/src/pages/settings/settings";
 import BigPictureLibrary from "../../big-picture/src/pages/library/page";
@@ -108,7 +109,8 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
           <Route path="/theme-editor" element={<ThemeEditor />} />
 
           <Route path="/big-picture" element={<BigPictureApp />}>
-            <Route index element={<BigPictureHome />} />
+            <Route index element={<BigPictureGames />} />
+            <Route path="discover" element={<BigPictureHome />} />
             <Route path="catalogue" element={<BigPictureCatalogue />} />
             <Route path="component-lab" element={<BigPictureComponentLab />} />
             <Route path="downloads" element={<BigPictureDownloads />} />

@@ -1,3 +1,4 @@
+import { l } from "@shared/l";
 import { useEffect } from "react";
 import { useNavigation } from "../../../hooks";
 import {
@@ -73,7 +74,7 @@ export function ConfirmationModal({
             disabled={loading}
             onClick={onClose}
           >
-            Cancel
+            {l("Cancelar")}
           </Button>
 
           <Button

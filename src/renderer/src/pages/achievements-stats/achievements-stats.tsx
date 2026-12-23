@@ -55,7 +55,7 @@ interface OverviewGame {
 
 /** Origem das conquistas (mesmos textos do painel do jogo). */
 const ORIGIN_LABEL: Record<AchievementOrigin, { label: string; hint: string }> = {
-  "medusa-local": { label: msg("Local do Medusa"), hint: msg("Comprovadas pelo save do jogo. Não são da Steam nem do Goldberg.") },
+  "medusa-local": { label: msg("Local da Medusa"), hint: msg("Comprovadas pelo save do jogo. Não são da Steam nem do Goldberg.") },
   goldberg: { label: "Goldberg", hint: msg("Gravadas pelo emulador Goldberg/GSE. Não vão para a sua conta Steam.") },
   emulador: { label: msg("Emulador"), hint: msg("Arquivo de conquistas de um emulador. Não vão para a sua conta Steam.") },
   "steam-importado": { label: msg("Steam (cópia local)"), hint: msg("Cópia do que o cliente da Steam guarda no PC.") },

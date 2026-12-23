@@ -1,102 +1,195 @@
-import type { GameShop } from "@types";
+import type { GameShop, UserAchievement } from "@types";
+import { l } from "@shared/l";
+import cn from "classnames";
 import { useMemo } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import { VerticalFocusGroup } from "../../components";
+import { useParams } from "react-router-dom";
 import {
-  AchievementRow,
-  AvailablePointsBar,
+  AchievementImage,
+  FocusItem,
+  HorizontalFocusGroup,
+  VerticalFocusGroup,
+} from "../../components";
+import {
   GAME_ACHIEVEMENTS_LIST_REGION_ID,
   GAME_ACHIEVEMENTS_PAGE_REGION_ID,
-  GameAchievementsHero,
-  UserAchievementsSummary,
+  getAchievementRowId,
 } from "../../components/pages/game-achievements";
 import {
+  ACHIEVEMENT_ORIGINS,
+  getPercentText,
+  getRarityText,
+  getUnlockText,
+  isSecret,
+  resolveImageSource,
+  sortAchievements,
+} from "../../helpers";
+import {
+  useButtonHints,
   useGameDetails,
-  useHeaderTitle,
-  useNavigationScreenActions,
+  useNavigationActions,
 } from "../../hooks";
-import "./styles.scss";
+import { useNavigationStore } from "../../stores";
+import "./game-achievements.scss";
 
+const getDescription = (achievement: UserAchievement) =>
+  isSecret(achievement)
+    ? l("Conquista oculta. Continue jogando para revelar.")
+    : achievement.description;
+
+/** Conquistas de um jogo: lista à esquerda, a escolhida à direita. */
 export default function GameAchievements() {
   const { shop, objectId } = useParams<{ shop: GameShop; objectId: string }>();
-  const navigate = useNavigate();
-  const { shopDetails, achievements, isLoading } = useGameDetails(
+  const { setFocus } = useNavigationActions();
+  const { shopDetails, game, achievements, isLoading } = useGameDetails(
     objectId!,
     shop!
   );
-
-  const unlockedCount = useMemo(
-    () => achievements.filter((a) => a.unlocked).length,
-    [achievements]
+  const currentFocusId = useNavigationStore((state) => state.currentFocusId);
+  const sorted = useMemo(() => sortAchievements(achievements), [achievements]);
+  const selected =
+    sorted.find((item) => getAchievementRowId(item.name) === currentFocusId) ??
+    sorted[0];
+  const unlocked = sorted.filter((item) => item.unlocked).length;
+  const title = game?.title ?? shopDetails?.assets?.title ?? "";
+  const cover = resolveImageSource(
+    game?.customHeroImageUrl ||
+      shopDetails?.assets?.libraryHeroImageUrl ||
+      game?.libraryHeroImageUrl ||
+      game?.libraryImageUrl
   );
+  const origin = selected?.origin && ACHIEVEMENT_ORIGINS[selected.origin];
+  const percent = getPercentText(selected?.percent);
+  const unlockText = getUnlockText(selected?.unlockTime);
 
-  const totalPoints = useMemo(
-    () => achievements.reduce((sum, a) => sum + (a.points ?? 0), 0),
-    [achievements]
-  );
-
-  const earnedPoints = useMemo(
-    () =>
-      achievements.reduce(
-        (sum, a) => sum + (a.unlocked ? (a.points ?? 0) : 0),
-        0
-      ),
-    [achievements]
-  );
-
-  useHeaderTitle(shopDetails?.assets?.title);
-
-  useNavigationScreenActions({
-    press: {
-      b: () => {
-        navigate(-1);
-      },
-    },
-  });
-
-  if (isLoading || !shopDetails) {
-    return (
-      <VerticalFocusGroup regionId={GAME_ACHIEVEMENTS_PAGE_REGION_ID} asChild>
-        <div className="game-achievements-page">
-          <p style={{ color: "white", padding: 24 }}>Loading...</p>
-        </div>
-      </VerticalFocusGroup>
-    );
-  }
+  useButtonHints([{ button: "b", label: l("Voltar") }]);
 
   return (
-    <VerticalFocusGroup regionId={GAME_ACHIEVEMENTS_PAGE_REGION_ID} asChild>
-      <div className="game-achievements-page">
-        <GameAchievementsHero shopDetails={shopDetails} />
+    <HorizontalFocusGroup regionId={GAME_ACHIEVEMENTS_PAGE_REGION_ID} asChild>
+      <section className="split-page">
+        <div className="split-page__side">
+          <div className="split-page__head">
+            <strong>{title}</strong>
+            {sorted.length > 0 && (
+              <span>
+                {l("{{done}} de {{total}}", {
+                  done: unlocked,
+                  total: sorted.length,
+                })}
+              </span>
+            )}
+            <div className="split-page__bar">
+              <div
+                style={{
+                  width: `${sorted.length ? (unlocked / sorted.length) * 100 : 0}%`,
+                }}
+              />
+            </div>
+          </div>
 
-        <div className="game-achievements-page__content">
-          <UserAchievementsSummary
-            unlockedCount={unlockedCount}
-            totalCount={achievements.length}
-          />
+          <VerticalFocusGroup
+            regionId={GAME_ACHIEVEMENTS_LIST_REGION_ID}
+            asChild
+          >
+            <div className="split-page__list">
+              {sorted.map((achievement) => {
+                const focusId = getAchievementRowId(achievement.name);
 
-          <section className="game-achievements-page__list-section">
-            <AvailablePointsBar
-              earnedPoints={earnedPoints}
-              totalPoints={totalPoints}
-            />
-
-            <VerticalFocusGroup
-              regionId={GAME_ACHIEVEMENTS_LIST_REGION_ID}
-              asChild
-            >
-              <ul className="game-achievements-page__list">
-                {achievements.map((achievement) => (
-                  <AchievementRow
+                return (
+                  <FocusItem
                     key={achievement.name}
-                    achievement={achievement}
-                  />
-                ))}
-              </ul>
-            </VerticalFocusGroup>
-          </section>
+                    id={focusId}
+                    actions={{ primary: "off" }}
+                    asChild
+                  >
+                    <button
+                      type="button"
+                      className="split-row"
+                      data-selected={achievement === selected || undefined}
+                      onClick={() => setFocus(focusId)}
+                    >
+                      <AchievementImage
+                        src={
+                          achievement.unlocked
+                            ? achievement.icon
+                            : achievement.icongray || achievement.icon
+                        }
+                        locked={!achievement.unlocked}
+                      />
+                      <span className="split-row__text">
+                        <strong>{achievement.displayName}</strong>
+                        <small>
+                          {achievement.unlocked
+                            ? getRarityText(achievement.percent) ||
+                              l("Desbloqueada")
+                            : l("Bloqueada")}
+                        </small>
+                      </span>
+                    </button>
+                  </FocusItem>
+                );
+              })}
+
+              {!isLoading && sorted.length === 0 && (
+                <p className="split-page__nothing">
+                  {l("Este jogo não tem conquistas conhecidas.")}
+                </p>
+              )}
+            </div>
+          </VerticalFocusGroup>
         </div>
-      </div>
-    </VerticalFocusGroup>
+
+        {selected && (
+          <article className="split-page__card">
+            <div className="split-page__cover">
+              {cover && <img src={cover} alt="" />}
+            </div>
+            <div className="split-page__body">
+              <AchievementImage
+                className="split-page__icon"
+                src={
+                  selected.unlocked
+                    ? selected.icon
+                    : selected.icongray || selected.icon
+                }
+                locked={!selected.unlocked}
+              />
+              <h1>{selected.displayName}</h1>
+              {getDescription(selected) && <p>{getDescription(selected)}</p>}
+
+              <dl className="split-page__facts">
+                <div>
+                  <dt>
+                    {selected.unlocked
+                      ? unlockText || l("Desbloqueada")
+                      : l("Bloqueada")}
+                  </dt>
+                  <dd>
+                    {selected.unlocked
+                      ? unlockText
+                        ? l("desbloqueada")
+                        : l("sem data registrada")
+                      : l("ainda não conquistada")}
+                  </dd>
+                </div>
+                {percent && (
+                  <div>
+                    <dt>{percent}</dt>
+                    <dd>{l("dos jogadores têm")}</dd>
+                  </div>
+                )}
+                {selected.unlocked && origin && (
+                  <div
+                    className={cn("origin-text", `origin-text--${origin.tone}`)}
+                  >
+                    <dt>{l(origin.label)}</dt>
+                    <dd>{l(origin.hint)}</dd>
+                  </div>
+                )}
+              </dl>
+            </div>
+          </article>
+        )}
+      </section>
+    </HorizontalFocusGroup>
   );
 }

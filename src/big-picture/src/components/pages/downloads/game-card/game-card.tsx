@@ -1,3 +1,4 @@
+import { l } from "@shared/l";
 import {
   DotsThreeVerticalIcon,
   PauseIcon,
@@ -64,7 +65,7 @@ export function DownloadsGameCard({
   onPrimaryAction,
   primaryActionLabel,
   onOpenOptions,
-  optionsLabel = "Options",
+  optionsLabel = l("Opções"),
   primaryActionDisabled = false,
   optionsDisabled = false,
   primaryActionFocusId,

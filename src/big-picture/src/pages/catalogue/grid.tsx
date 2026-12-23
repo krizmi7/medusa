@@ -1,3 +1,4 @@
+import { l } from "@shared/l";
 import { FocusItem, GridFocusGroup, Typography } from "../../components";
 import {
   CATALOGUE_EMPTY_STATE_ID,
@@ -40,7 +41,9 @@ export function CatalogueGrid({ search, pageSize }: Readonly<GridProps>) {
       {search.isLoading ? (
         <>
           <div className="catalogue-grid__status catalogue-grid__status--loading">
-            <Typography variant="label">Loading catalogue…</Typography>
+            <Typography variant="label">
+              {l("Carregando o catálogo…")}
+            </Typography>
           </div>
 
           {Array.from({ length: pageSize }, (_, index) => (
@@ -69,7 +72,7 @@ export function CatalogueGrid({ search, pageSize }: Readonly<GridProps>) {
           asChild
         >
           <div className="catalogue-grid__status">
-            <Typography variant="label">No results found</Typography>
+            <Typography variant="label">{l("Nada encontrado")}</Typography>
           </div>
         </FocusItem>
       ) : null}
@@ -84,7 +87,8 @@ export function CatalogueGrid({ search, pageSize }: Readonly<GridProps>) {
         >
           <div className="catalogue-grid__status">
             <Typography variant="label">
-              {search.error?.message ?? "Failed to load catalogue"}
+              {search.error?.message ??
+                l("Não foi possível carregar o catálogo")}
             </Typography>
           </div>
         </FocusItem>

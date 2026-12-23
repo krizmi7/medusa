@@ -24,7 +24,7 @@
 
   .source-anchor__title {
     color: var(--primary-hover);
-    font-size: 12px;
+    font-size: calc(12 * var(--px));
     font-style: normal;
     font-weight: 400;
   }

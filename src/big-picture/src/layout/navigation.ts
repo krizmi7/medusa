@@ -1,42 +1,43 @@
-import type { FocusOverrideTarget } from "../services";
+import { msg } from "@shared/l";
+import { IS_DESKTOP } from "../constants";
+import { GAME_ACHIEVEMENTS_LIST_REGION_ID } from "../components/pages/game-achievements/navigation";
+import { GAMES_LIST_REGION_ID } from "../pages/games/navigation";
 import { DOWNLOADS_PAGE_REGION_ID } from "../components/pages/downloads/navigation";
 import { GAME_PAGE_REGION_ID } from "../components/pages/game/navigation";
 import { CATALOGUE_GRID_REGION_ID } from "../pages/catalogue/navigation";
 import { HOME_PAGE_REGION_ID } from "../pages/home/navigation";
 import { SETTINGS_PAGE_REGION_ID } from "../pages/settings/navigation";
 import { LIBRARY_PAGE_REGION_ID } from "../components/pages/library/navigation";
-import { ACHIEVEMENTS_STATS_PAGE_REGION_ID } from "../pages/achievements-stats/navigation";
+import { ACHIEVEMENTS_STATS_LIST_REGION_ID } from "../pages/achievements-stats/navigation";
 
 export const BIG_PICTURE_APP_LAYER_ID = "big-picture-app-layer";
 export const BIG_PICTURE_SHELL_REGION_ID = "big-picture-shell";
-export const BIG_PICTURE_SIDEBAR_REGION_ID = "big-picture-sidebar";
 export const BIG_PICTURE_CONTENT_REGION_ID = "big-picture-content";
 export const BIG_PICTURE_HEADER_REGION_ID = "header";
 
-export const BIG_PICTURE_SIDEBAR_ITEM_IDS = {
-  home: "big-picture-sidebar-home",
-  catalogue: "big-picture-sidebar-catalogue",
-  library: "big-picture-sidebar-library",
-  achievementsStats: "big-picture-sidebar-achievements-stats",
-  downloads: "big-picture-sidebar-downloads",
-  settings: "big-picture-sidebar-settings",
-  componentLab: "big-picture-sidebar-component-lab",
-} as const;
+/** Abas do topo, na ordem em que LB e RB passam por elas. */
+export const BIG_PICTURE_TABS = [
+  { key: "games", path: "/", label: msg("Jogos") },
+  {
+    key: "achievements",
+    path: "/achievements-stats",
+    label: msg("Conquistas"),
+  },
+  { key: "downloads", path: "/downloads", label: msg("Downloads") },
+  { key: "catalogue", path: "/catalogue", label: msg("Catálogo") },
+] as const;
 
-export const BIG_PICTURE_SIDEBAR_EXIT_ID = "big-picture-sidebar-exit";
+export type BigPictureTabKey = (typeof BIG_PICTURE_TABS)[number]["key"];
 
-export type BigPictureSidebarRouteKey =
-  keyof typeof BIG_PICTURE_SIDEBAR_ITEM_IDS;
+export const getBigPictureTabFocusId = (key: BigPictureTabKey) =>
+  `big-picture-tab-${key}`;
+
+export const getBigPicturePath = (path: string) =>
+  `${IS_DESKTOP ? "/big-picture" : ""}${path === "/" ? "" : path}` || "/";
 
 export interface BigPictureGameRouteMatch {
   shop: string;
   objectId: string;
-}
-
-export function getBigPictureSidebarLibraryGameFocusId(
-  game: BigPictureGameRouteMatch
-) {
-  return `big-picture-sidebar-library-game:${game.shop}:${game.objectId}`;
 }
 
 export function normalizeBigPicturePathname(pathname: string) {
@@ -67,41 +68,19 @@ export function getBigPictureGameRouteMatch(
   };
 }
 
-export function getBigPictureSidebarItemIdFromPathname(pathname: string) {
-  const normalizedPathname = normalizeBigPicturePathname(pathname);
-  const isDev = import.meta.env.DEV;
+/** Aba da tela atual, ou null nas telas que não têm aba (Ajustes, Biblioteca…). */
+export function getBigPictureTabFromPathname(
+  pathname: string
+): BigPictureTabKey | null {
+  const current = normalizeBigPicturePathname(pathname);
 
-  if (getBigPictureGameRouteMatch(normalizedPathname)) {
-    return null;
+  if (/^\/game\/[^/]+\/[^/]+\/achievements$/.test(current)) {
+    return "achievements";
   }
 
-  if (normalizedPathname.startsWith("/component-lab")) {
-    return isDev
-      ? BIG_PICTURE_SIDEBAR_ITEM_IDS.componentLab
-      : BIG_PICTURE_SIDEBAR_ITEM_IDS.home;
-  }
+  if (current.startsWith("/game/")) return "games";
 
-  if (normalizedPathname.startsWith("/catalogue")) {
-    return BIG_PICTURE_SIDEBAR_ITEM_IDS.catalogue;
-  }
-
-  if (normalizedPathname.startsWith("/downloads")) {
-    return BIG_PICTURE_SIDEBAR_ITEM_IDS.downloads;
-  }
-
-  if (normalizedPathname.startsWith("/settings")) {
-    return BIG_PICTURE_SIDEBAR_ITEM_IDS.settings;
-  }
-
-  if (normalizedPathname.startsWith("/achievements-stats")) {
-    return BIG_PICTURE_SIDEBAR_ITEM_IDS.achievementsStats;
-  }
-
-  if (normalizedPathname.startsWith("/library")) {
-    return BIG_PICTURE_SIDEBAR_ITEM_IDS.library;
-  }
-
-  return BIG_PICTURE_SIDEBAR_ITEM_IDS.home;
+  return BIG_PICTURE_TABS.find((tab) => tab.path === current)?.key ?? null;
 }
 
 export function getBigPictureContentEntryRegionIdFromPathname(
@@ -110,6 +89,10 @@ export function getBigPictureContentEntryRegionIdFromPathname(
   const normalizedPathname = normalizeBigPicturePathname(pathname);
 
   if (normalizedPathname === "/") {
+    return GAMES_LIST_REGION_ID;
+  }
+
+  if (normalizedPathname.startsWith("/discover")) {
     return HOME_PAGE_REGION_ID;
   }
 
@@ -118,7 +101,7 @@ export function getBigPictureContentEntryRegionIdFromPathname(
   }
 
   if (normalizedPathname.startsWith("/achievements-stats")) {
-    return ACHIEVEMENTS_STATS_PAGE_REGION_ID;
+    return ACHIEVEMENTS_STATS_LIST_REGION_ID;
   }
 
   if (normalizedPathname.startsWith("/library")) {
@@ -137,25 +120,9 @@ export function getBigPictureContentEntryRegionIdFromPathname(
     return GAME_PAGE_REGION_ID;
   }
 
-  return null;
-}
-
-export function getBigPictureContentSidebarReturnTargetFromPathname(
-  pathname: string
-): FocusOverrideTarget {
-  const regionId = getBigPictureContentEntryRegionIdFromPathname(pathname);
-
-  if (!regionId) {
-    return {
-      type: "region",
-      regionId: BIG_PICTURE_CONTENT_REGION_ID,
-      entryDirection: "right",
-    };
+  if (normalizedPathname.startsWith("/game/")) {
+    return GAME_ACHIEVEMENTS_LIST_REGION_ID;
   }
 
-  return {
-    type: "region",
-    regionId,
-    entryDirection: "right",
-  };
+  return null;
 }

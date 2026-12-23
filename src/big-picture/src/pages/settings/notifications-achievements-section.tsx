@@ -1,3 +1,4 @@
+import { l } from "@shared/l";
 import "./notifications-achievements-section.scss";
 
 import type { AchievementCustomNotificationPosition } from "@types";
@@ -95,7 +96,7 @@ export function NotificationsAchievementsSection({
         id: "achievement-notifications-enabled",
         focusId:
           NOTIFICATIONS_ACHIEVEMENTS_ITEM_FOCUS_IDS.achievementNotificationsEnabled,
-        label: "Enable achievement notifications",
+        label: l("Avisar quando desbloquear uma conquista"),
         checked: form.achievementNotificationsEnabled,
         disabled: false,
         onChange: (checked: boolean) => {
@@ -111,7 +112,7 @@ export function NotificationsAchievementsSection({
         id: "achievement-custom-notifications-enabled",
         focusId:
           NOTIFICATIONS_ACHIEVEMENTS_ITEM_FOCUS_IDS.achievementCustomNotificationsEnabled,
-        label: "Enable custom achievement notifications",
+        label: l("Usar o aviso da Medusa"),
         checked: form.achievementCustomNotificationsEnabled,
         disabled: !form.achievementNotificationsEnabled,
         onChange: (checked: boolean) => {
@@ -211,8 +212,8 @@ export function NotificationsAchievementsSection({
 
   return (
     <SettingsSection
-      title="Achievements"
-      description="Control achievement popups and custom notification behavior."
+      title={l("Conquistas")}
+      description={l("Como os avisos de conquista aparecem.")}
       className={className}
     >
       <VerticalFocusGroup
@@ -248,7 +249,7 @@ export function NotificationsAchievementsSection({
                 <div className="notifications-achievements-section__actions-item">
                   <DropdownSelect
                     className="notifications-achievements-section__select"
-                    label="Achievement notification position"
+                    label={l("Lugar do aviso na tela")}
                     value={form.achievementCustomNotificationPosition}
                     options={positionOptions}
                     focusId={NOTIFICATIONS_ACHIEVEMENTS_POSITION_SELECT_ID}
@@ -291,18 +292,19 @@ export function NotificationsAchievementsSection({
                       void globalThis.window.electron
                         .showAchievementTestNotification()
                         .then(() => {
-                          showSuccessToast("Achievement unlocked");
+                          showSuccessToast(l("Conquista desbloqueada"));
                         })
                         .catch(() => {
-                          showErrorToast("Notification failed", {
+                          showErrorToast(l("O aviso falhou"), {
                             ...SETTINGS_TOAST_OPTIONS,
-                            message:
-                              "Medusa could not show the achievement preview.",
+                            message: l(
+                              "A Medusa não conseguiu mostrar o aviso de teste."
+                            ),
                           });
                         });
                     }}
                   >
-                    Test Notification
+                    {l("Testar o aviso")}
                   </Button>
                 </div>
               </div>

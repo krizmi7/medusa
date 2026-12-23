@@ -17,7 +17,7 @@
   padding: calc(var(--spacing-unit) * 2) calc(var(--spacing-unit) * 4);
   border-radius: var(--spacing-unit);
   white-space: nowrap;
-  font-size: 14px;
+  font-size: calc(14 * var(--px));
   font-style: normal;
   font-weight: 400;
   line-height: normal;

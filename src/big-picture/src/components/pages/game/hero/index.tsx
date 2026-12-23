@@ -1,3 +1,4 @@
+import { l } from "@shared/l";
 import { sanitizeRichHtml } from "@shared";
 import {
   DownloadSimpleIcon,
@@ -8,13 +9,12 @@ import {
 } from "@phosphor-icons/react";
 import type { LibraryGame, ShopDetailsWithAssets } from "@types";
 import { motion } from "framer-motion";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { resolveImageSource } from "../../../../helpers";
 import {
   FocusOverrides,
   FocusOverrideTarget,
 } from "src/big-picture/src/services/navigation.service";
-import { useDominantColor } from "../../../../hooks";
-import { BIG_PICTURE_SIDEBAR_ITEM_IDS } from "../../../../layout";
 import {
   Button,
   Divider,
@@ -61,9 +61,6 @@ export function Hero({
   downNavigationTarget,
   sidebarEntryTarget,
 }: Readonly<HeroProps>) {
-  const dominantColor = useDominantColor(
-    game?.libraryHeroImageUrl ?? shopDetails.assets?.libraryHeroImageUrl ?? null
-  );
   const heroDownNavigationTarget = useMemo<FocusOverrideTarget>(
     () => downNavigationTarget ?? { type: "block" },
     [downNavigationTarget]
@@ -84,13 +81,12 @@ export function Hero({
       ? GAME_HERO_DOWNLOAD_OPTIONS_ID
       : hasPrimaryAction
         ? GAME_HERO_PRIMARY_ACTION_ID
-        : BIG_PICTURE_SIDEBAR_ITEM_IDS.home;
+        : null;
 
   const toggleFavoriteNavigationOverrides: FocusOverrides = {
-    left: {
-      type: "item",
-      itemId: favoriteLeftTargetId,
-    },
+    left: favoriteLeftTargetId
+      ? { type: "item", itemId: favoriteLeftTargetId }
+      : { type: "block" },
     right: lastActionRightTarget,
     down: heroDownNavigationTarget,
   };
@@ -108,10 +104,7 @@ export function Hero({
           }
         : lastActionRightTarget;
     const primaryActionNavigationOverrides: FocusOverrides = {
-      left: {
-        type: "item",
-        itemId: BIG_PICTURE_SIDEBAR_ITEM_IDS.home,
-      },
+      left: { type: "block" },
       right: primaryActionRightTarget,
       down: heroDownNavigationTarget,
     };
@@ -139,7 +132,7 @@ export function Hero({
             icon={<XCircleIcon size={24} />}
             onClick={onClose}
           >
-            Close Game
+            {l("Fechar o jogo")}
           </Button>
         ),
         downloadOptionsButton: null,
@@ -153,12 +146,11 @@ export function Hero({
             focusId={GAME_HERO_PRIMARY_ACTION_ID}
             focusNavigationOverrides={primaryActionNavigationOverrides}
             variant="primary"
-            color={dominantColor ?? undefined}
             iconPosition="right"
             icon={<PlayIcon size={24} weight="fill" />}
             onClick={onPlay}
           >
-            Launch Game
+            {l("Jogar")}
           </Button>
         ),
         downloadOptionsButton: null,
@@ -172,11 +164,10 @@ export function Hero({
             focusId={GAME_HERO_PRIMARY_ACTION_ID}
             focusNavigationOverrides={primaryActionNavigationOverrides}
             variant="primary"
-            color={dominantColor ?? undefined}
             icon={<DownloadSimpleIcon size={24} />}
             onClick={onDownload}
           >
-            Download Game
+            {l("Baixar o jogo")}
           </Button>
         ),
         downloadOptionsButton: null,
@@ -196,12 +187,11 @@ export function Hero({
           focusId={GAME_HERO_PRIMARY_ACTION_ID}
           focusNavigationOverrides={primaryActionNavigationOverrides}
           variant="primary"
-          color={dominantColor ?? undefined}
           icon={<PlusCircleIcon size={24} />}
           onClick={onAddToLibrary}
           loading={isAddingToLibrary}
         >
-          Add to Library
+          {l("Adicionar à biblioteca")}
         </Button>
       ),
       downloadOptionsButton: (
@@ -212,13 +202,12 @@ export function Hero({
           icon={<DownloadSimpleIcon size={24} />}
           onClick={onOpenDownloadOptions}
         >
-          Download Game
+          {l("Baixar o jogo")}
         </Button>
       ),
     };
   }, [
     canAddToLibrary,
-    dominantColor,
     game,
     heroDownNavigationTarget,
     isAddingToLibrary,
@@ -232,6 +221,12 @@ export function Hero({
     shouldShowFavoriteButton,
     lastActionRightTarget,
   ]);
+
+  const heroImage = resolveImageSource(shopDetails.assets?.libraryHeroImageUrl);
+  const logo = resolveImageSource(shopDetails.assets?.logoImageUrl);
+  const [hasLogoFailed, setHasLogoFailed] = useState(false);
+
+  useEffect(() => setHasLogoFailed(false), [logo]);
 
   return (
     <section className="game-page__hero-shell">
@@ -250,16 +245,25 @@ export function Hero({
         }}
         className="game-page__hero"
         style={{
-          backgroundImage: `url(${shopDetails.assets?.libraryHeroImageUrl})`,
+          backgroundImage: heroImage
+            ? `url(${JSON.stringify(heroImage)})`
+            : undefined,
         }}
       />
 
       <div className="game-page__hero-overlay">
-        <img
-          src={shopDetails.assets?.logoImageUrl || ""}
-          alt={shopDetails.assets?.title || ""}
-          className="game-page__hero-logo"
-        />
+        {logo && !hasLogoFailed ? (
+          <img
+            src={logo}
+            alt={shopDetails.assets?.title || ""}
+            className="game-page__hero-logo"
+            onError={() => setHasLogoFailed(true)}
+          />
+        ) : (
+          <h1 className="game-page__hero-title">
+            {shopDetails.assets?.title ?? shopDetails.name}
+          </h1>
+        )}
 
         <Typography
           className="game-page__hero-description"
@@ -286,7 +290,9 @@ export function Hero({
               variant="secondary"
               size="icon"
               aria-label={
-                isFavorite ? "Remove from favorites" : "Add to favorites"
+                isFavorite
+                  ? l("Tirar dos favoritos")
+                  : l("Adicionar aos favoritos")
               }
               onClick={() => toggleFavorite()}
               focusId={GAME_HERO_TOGGLE_FAVORITE_ID}

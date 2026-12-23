@@ -1,5 +1,4 @@
 import type { FocusOverrides } from "../../services";
-import { BIG_PICTURE_SIDEBAR_ITEM_IDS } from "../../layout";
 import { useEffect, useState } from "react";
 import { useNavigationStore } from "../../stores";
 import {
@@ -99,10 +98,7 @@ function buildFocusOverridesForGridItem(
           type: "item",
           itemId: leftItem.id,
         }
-      : {
-          type: "item",
-          itemId: BIG_PICTURE_SIDEBAR_ITEM_IDS.catalogue,
-        },
+      : { type: "block" },
     right: rightItem
       ? {
           type: "item",

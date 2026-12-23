@@ -1,3 +1,5 @@
 export * from "./navigation";
-export * from "./sidebar";
-export * from "./header";
+export * from "./hint-bar";
+export * from "./quick-menu";
+export * from "./shell-actions";
+export * from "./top-bar";

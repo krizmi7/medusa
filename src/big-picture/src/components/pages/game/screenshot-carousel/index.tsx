@@ -1,10 +1,10 @@
+import { l } from "@shared/l";
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 import type { SteamMovie, SteamScreenshot } from "@types";
 import useEmblaCarousel from "embla-carousel-react";
 import type { FocusOverrideTarget } from "../../../../services";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getItemFocusTarget } from "../../../../helpers";
-import { BIG_PICTURE_SIDEBAR_ITEM_IDS } from "../../../../layout";
 import { FocusItem, HorizontalFocusGroup } from "../../../common";
 import { useNavigationIsFocused, useNavigationStore } from "../../../../stores";
 import { NavigationService } from "../../../../services";
@@ -83,7 +83,7 @@ function ScreenshotCarouselSlide({
           type="button"
           className="game-page__media-carousel-surface"
           onClick={() => onSelectItem(index)}
-          aria-label={`Media item ${index + 1}`}
+          aria-label={l("Mídia {{n}}", { n: index + 1 })}
         >
           {item.type === "video" ? (
             <VideoPlayer
@@ -107,7 +107,7 @@ function ScreenshotCarouselSlide({
           ) : (
             <img
               src={item.src}
-              alt={`Screenshot ${index + 1}`}
+              alt={l("Imagem {{n}}", { n: index + 1 })}
               loading="lazy"
               className="game-page__media-carousel-image"
             />
@@ -320,7 +320,7 @@ export function ScreenshotCarousel({
                 setVideoRef={setVideoRef}
                 leftNavigationTarget={
                   index === 0
-                    ? getItemFocusTarget(BIG_PICTURE_SIDEBAR_ITEM_IDS.home)
+                    ? { type: "block" }
                     : getItemFocusTarget(mediaItems[index - 1].focusId)
                 }
                 downNavigationTarget={nextContentEntryTarget}
@@ -341,7 +341,7 @@ export function ScreenshotCarousel({
           onClick={scrollPrev}
           onFocus={scrollIntoView}
           className="game-page__media-carousel-arrow"
-          aria-label="Previous slide"
+          aria-label={l("Imagem anterior")}
           tabIndex={-1}
         >
           <CaretLeftIcon size={24} color="#fff" />
@@ -353,7 +353,7 @@ export function ScreenshotCarousel({
               key={`dot-${item.id}`}
               type="button"
               onClick={() => emblaApi?.scrollTo(index)}
-              aria-label={`Go to slide ${index + 1}`}
+              aria-label={l("Ir para a imagem {{n}}", { n: index + 1 })}
               className="game-page__media-carousel-dot"
               data-active={index === selectedIndex || undefined}
               tabIndex={-1}
@@ -366,7 +366,7 @@ export function ScreenshotCarousel({
           onClick={scrollNext}
           onFocus={scrollIntoView}
           className="game-page__media-carousel-arrow"
-          aria-label="Next slide"
+          aria-label={l("Próxima imagem")}
           tabIndex={-1}
         >
           <CaretRightIcon size={24} color="#fff" />

@@ -25,8 +25,8 @@
   &__helper {
     margin: 0;
     color: rgba(255, 255, 255, 0.72);
-    font-family: var(--font-space-grotesk), sans-serif;
-    font-size: 14px;
+    font-family: var(--font-body);
+    font-size: calc(14 * var(--px));
     line-height: 1.4;
 
     a {

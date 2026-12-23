@@ -37,7 +37,7 @@
 
     .typography {
       color: var(--text-secondary);
-      font-size: 16px;
+      font-size: calc(16 * var(--px));
       font-weight: 400;
       line-height: 1;
       letter-spacing: 0.01em;
@@ -65,7 +65,7 @@
 
   &__how-long-to-beat-value {
     color: var(--text);
-    font-size: 32px;
+    font-size: calc(32 * var(--px));
     font-weight: 700;
     line-height: 1;
     text-align: center;
@@ -169,7 +169,7 @@
 
     .typography {
       color: var(--text-secondary);
-      font-size: 16px;
+      font-size: calc(16 * var(--px));
       font-weight: 400;
       line-height: 1;
       letter-spacing: 0.01em;
@@ -210,7 +210,7 @@
   &__metadata-label,
   &__protondb-label {
     color: var(--text-secondary);
-    font-size: 16px;
+    font-size: calc(16 * var(--px));
     font-weight: 400;
   }
 
@@ -218,7 +218,7 @@
   &__metadata-value,
   &__protondb-value {
     color: var(--text);
-    font-size: 16px;
+    font-size: calc(16 * var(--px));
     font-weight: 500;
     text-align: right;
   }
@@ -236,11 +236,11 @@
   }
 
   &__metadata-value {
-    font-size: 16px;
+    font-size: calc(16 * var(--px));
   }
 
   &__protondb-value--text {
-    font-size: 16px;
+    font-size: calc(16 * var(--px));
   }
 
   &__protondb-meta {
@@ -277,7 +277,7 @@
 
   &__how-long-to-beat-label {
     color: var(--text-secondary);
-    font-size: 16px;
+    font-size: calc(16 * var(--px));
     font-weight: 400;
     line-height: 1;
     text-align: center;
@@ -303,7 +303,7 @@
 
   &__playtime-bar-title {
     color: var(--text-secondary);
-    font-size: 16px;
+    font-size: calc(16 * var(--px));
     font-weight: 400;
     line-height: 1.2;
   }
@@ -315,7 +315,7 @@
 
   &__playtime-bar-subtitle {
     color: var(--text-secondary);
-    font-size: 16px;
+    font-size: calc(16 * var(--px));
     font-weight: 400;
     line-height: 1.2;
   }
@@ -481,12 +481,12 @@
     background:
       linear-gradient(
         90deg,
-        #080808 0%,
-        rgba(8, 8, 8, 0) 25%,
-        rgba(8, 8, 8, 0) 75%,
-        #080808 99.53%
+        #090c0b 0%,
+        rgba(9, 12, 11, 0) 25%,
+        rgba(9, 12, 11, 0) 75%,
+        #090c0b 99.53%
       ),
-      linear-gradient(180deg, rgba(8, 8, 8, 0) 0%, #080808 97%);
+      linear-gradient(180deg, rgba(9, 12, 11, 0) 0%, #090c0b 97%);
     padding: calc(
         var(--big-picture-header-height) + calc(var(--spacing-unit) * 12)
       )
@@ -499,6 +499,13 @@
     max-width: 50%;
     height: auto;
     object-fit: contain;
+  }
+
+  &__hero-title {
+    max-width: 60%;
+    color: var(--text-strong);
+    font-size: calc(56 * var(--px));
+    line-height: 1.06;
   }
 
   &__hero-description {
@@ -525,7 +532,7 @@
 
     .typography {
       color: var(--text-secondary);
-      font-size: 16px;
+      font-size: calc(16 * var(--px));
       font-weight: 400;
       line-height: 1;
     }
@@ -533,7 +540,7 @@
 
   &__achievements-progress {
     color: var(--text) !important;
-    font-size: 16px !important;
+    font-size: calc(16 * var(--px)) !important;
     font-weight: 500 !important;
     text-align: right;
   }
@@ -543,7 +550,7 @@
     align-items: center;
     justify-content: center;
     padding: 16px;
-    background-color: rgba(8, 8, 8, 1);
+    background-color: rgba(9, 12, 11, 1);
     border-radius: 8px;
 
     svg {
@@ -577,21 +584,21 @@
 
   &__achievement-view-all-title {
     color: var(--text);
-    font-size: 16px;
+    font-size: calc(16 * var(--px));
     font-weight: 500;
     line-height: 1.2;
   }
 
   &__achievement-view-all-description {
     color: var(--text-secondary);
-    font-size: 14px;
+    font-size: calc(14 * var(--px));
     font-weight: 400;
     line-height: 1.25;
   }
 
   &__achievement-view-all-count {
     color: var(--text-secondary);
-    font-size: 16px;
+    font-size: calc(16 * var(--px));
     font-weight: 400;
     line-height: 1.2;
   }
@@ -626,14 +633,14 @@
 
   &__achievement-name {
     color: var(--text);
-    font-size: 16px;
+    font-size: calc(16 * var(--px));
     font-weight: 500;
     line-height: 1.2;
   }
 
   &__achievement-description {
     color: var(--text-secondary);
-    font-size: 14px;
+    font-size: calc(14 * var(--px));
     font-weight: 400;
     line-height: 1.25;
   }
@@ -661,7 +668,7 @@
     }
 
     p {
-      font-size: 16px;
+      font-size: calc(16 * var(--px));
       margin-top: 12px;
       margin-bottom: 12px;
     }
@@ -774,7 +781,7 @@
 
     .typography {
       color: var(--text-secondary);
-      font-size: 16px;
+      font-size: calc(16 * var(--px));
       font-weight: 400;
       line-height: 1;
     }
@@ -785,7 +792,7 @@
     align-items: center;
     gap: 0;
     padding: 4px;
-    background-color: rgba(8, 8, 8, 1);
+    background-color: rgba(9, 12, 11, 1);
     border-radius: 12px;
     flex-shrink: 0;
   }
@@ -795,8 +802,8 @@
     border: none;
     background-color: transparent;
     color: var(--text-secondary);
-    font-family: var(--font-space-grotesk);
-    font-size: 14px;
+    font-family: var(--font-heading);
+    font-size: calc(14 * var(--px));
     font-weight: 500;
     line-height: 1;
     padding: 12px 16px;
@@ -835,7 +842,7 @@
 
   &__requirements-to-play-row-label {
     color: var(--text-secondary);
-    font-size: 16px;
+    font-size: calc(16 * var(--px));
     font-weight: 400;
     line-height: 1.25;
     flex: 0 0 auto;
@@ -843,7 +850,7 @@
 
   &__requirements-to-play-row-value {
     color: var(--text);
-    font-size: 16px;
+    font-size: calc(16 * var(--px));
     font-weight: 500;
     line-height: 1.25;
     text-align: right;
@@ -869,7 +876,7 @@
 
     .typography:first-child {
       color: var(--text-secondary);
-      font-size: 16px;
+      font-size: calc(16 * var(--px));
       font-weight: 400;
       line-height: 1;
     }
@@ -888,7 +895,7 @@
     justify-content: center;
     width: 72px;
     color: var(--text-secondary);
-    font-size: 14px;
+    font-size: calc(14 * var(--px));
     font-weight: 400;
     line-height: 1;
   }
@@ -910,7 +917,7 @@
     display: flex;
     align-items: center;
     color: var(--text);
-    font-size: 16px;
+    font-size: calc(16 * var(--px));
     font-weight: 500;
     line-height: 1.25;
 
@@ -956,14 +963,14 @@
 
   &__comments-title {
     color: var(--text);
-    font-size: 24px;
+    font-size: calc(24 * var(--px));
     font-weight: 600;
     line-height: 1;
   }
 
   &__comments-count {
     color: var(--text-secondary);
-    font-size: 18px;
+    font-size: calc(18 * var(--px));
     font-weight: 600;
     line-height: 1;
   }
@@ -973,7 +980,7 @@
 
     .typography {
       color: var(--text-secondary);
-      font-size: 16px;
+      font-size: calc(16 * var(--px));
       font-weight: 400;
       line-height: 1.5;
       text-align: center;
@@ -1064,7 +1071,7 @@
 
   &__comment-display-name {
     color: var(--text);
-    font-size: 16px;
+    font-size: calc(16 * var(--px));
     font-weight: 600;
     line-height: 1.1;
     min-width: 0;
@@ -1072,7 +1079,7 @@
 
   &__comment-date {
     color: var(--text-secondary);
-    font-size: 16px;
+    font-size: calc(16 * var(--px));
     font-weight: 500;
     line-height: 1.1;
     margin-left: auto;
@@ -1081,7 +1088,7 @@
 
   &__comment-body {
     color: var(--text);
-    font-size: 16px;
+    font-size: calc(16 * var(--px));
     font-weight: 400;
     line-height: 1.5;
     word-break: break-word;
@@ -1133,7 +1140,7 @@
 
     .typography {
       color: inherit;
-      font-size: 16px;
+      font-size: calc(16 * var(--px));
       font-weight: 500;
       line-height: 1;
     }
@@ -1178,7 +1185,7 @@
     align-items: center;
     gap: 6px;
     color: var(--text-secondary);
-    font-size: 15px;
+    font-size: calc(15 * var(--px));
     font-weight: 400;
     min-width: 0;
 
@@ -1205,6 +1212,6 @@
   &__legal-notice {
     margin: 0;
     color: rgba(255, 255, 255, 0.5);
-    font-size: 12px;
+    font-size: calc(12 * var(--px));
   }
 }

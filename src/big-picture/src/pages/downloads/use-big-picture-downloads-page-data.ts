@@ -1,7 +1,8 @@
+import { l, locale } from "@shared/l";
 import { Downloader, formatBytes, formatBytesToMbps } from "@shared";
 import type { LibraryGame, UserPreferences } from "../../../../types";
 import { getBigPictureDownloadView } from "../../../../types";
-import { addMilliseconds, format } from "date-fns";
+import { addMilliseconds } from "date-fns";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { DOWNLOADER_NAME, IS_DESKTOP } from "../../constants";
 import {
@@ -135,20 +136,20 @@ function formatSpeed(
 function getDownloadSize(download: LibraryGame["download"]) {
   return download?.fileSize != null
     ? formatBytes(download.fileSize)
-    : "Unknown";
+    : l("Desconhecido");
 }
 
 function getDownloadMetaLabel(game: LibraryGame) {
   const download = game.download;
 
-  if (!download) return "Not downloaded";
+  if (!download) return l("Não baixado");
 
   return DOWNLOADER_NAME[download.downloader];
 }
 
 function getErrorStatusLabel(download: LibraryGame["download"]) {
   if (!download) return "Error";
-  return download.status === "error" ? "Error" : "Paused";
+  return download.status === "error" ? "Error" : l("Pausado");
 }
 
 function formatTransfer(
@@ -184,13 +185,18 @@ function getEtaLabel(
 
 function getFinishedAtLabel(timestamp: number | null | undefined) {
   if (timestamp == null || !Number.isFinite(timestamp)) {
-    return "Finished";
+    return l("Terminado");
   }
 
   try {
-    return `Finished at ${format(new Date(timestamp), "h:mm a")}`;
+    return l("Termina às {{time}}", {
+      time: new Date(timestamp).toLocaleTimeString(locale(), {
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
+    });
   } catch {
-    return "Finished";
+    return l("Terminado");
   }
 }
 
@@ -328,7 +334,7 @@ export function useBigPictureDownloadsPageData() {
         ? getEtaLabel(lastPacket?.timeRemaining, formatDistance)
         : null;
 
-    let statusLabel = "Active";
+    let statusLabel = l("Ativo");
     let statusTone: DownloadTone = "active";
     let speedLabel = "0 B/s";
     let pauseOrResumeAction: "pause" | "resume" = "pause";
@@ -337,26 +343,26 @@ export function useBigPictureDownloadsPageData() {
     if (download.status === "error") {
       statusLabel = "Error";
       statusTone = "error";
-      speedLabel = "Retry available";
+      speedLabel = l("Dá para tentar de novo");
       pauseOrResumeAction = "resume";
     } else if (isPausedHero) {
-      statusLabel = "Paused";
+      statusLabel = l("Pausado");
       statusTone = "paused";
-      speedLabel = "Paused";
+      speedLabel = l("Pausado");
       pauseOrResumeAction = "resume";
     } else if (isExtracting) {
-      statusLabel = "Extracting";
+      statusLabel = l("Extraindo");
     } else if (lastPacket?.isCheckingFiles) {
-      statusLabel = "Checking files";
+      statusLabel = l("Conferindo os arquivos");
     } else if (lastPacket?.isDownloadingMetadata) {
-      statusLabel = "Downloading metadata";
+      statusLabel = l("Buscando os dados do torrent");
     } else {
-      statusLabel = "In progress";
+      statusLabel = l("Em andamento");
     }
 
     if (!isPausedHero && download.status !== "error") {
       speedLabel = isExtracting
-        ? "Preparing files"
+        ? l("Preparando os arquivos")
         : formatSpeed(lastPacket?.downloadSpeed ?? 0, userPreferences);
     }
 
@@ -375,7 +381,8 @@ export function useBigPictureDownloadsPageData() {
         formatBytes(bytesDownloaded),
       speedLabel,
       etaLabel: eta,
-      sizeLabel: sizeInBytes != null ? formatBytes(sizeInBytes) : "Unknown",
+      sizeLabel:
+        sizeInBytes != null ? formatBytes(sizeInBytes) : l("Desconhecido"),
       pauseOrResumeAction,
       canPauseOrResume,
       canMoveFromHero: !isExtracting,
@@ -401,7 +408,7 @@ export function useBigPictureDownloadsPageData() {
         href: getBigPictureGameDetailsPath(game),
         coverImageUrl: getDownloadCoverImageUrl(game),
         metaLabel: getDownloadMetaLabel(game),
-        statusLabel: "Queued",
+        statusLabel: l("Na fila"),
         statusTone: "default",
         progress: download?.progress ?? 0,
         trailingLabel: getDownloadSize(download),
@@ -436,7 +443,7 @@ export function useBigPictureDownloadsPageData() {
         href: getBigPictureGameDetailsPath(game),
         coverImageUrl: getDownloadCoverImageUrl(game),
         metaLabel: getDownloadMetaLabel(game),
-        statusLabel: isError ? getErrorStatusLabel(download) : "Paused",
+        statusLabel: isError ? getErrorStatusLabel(download) : l("Pausado"),
         statusTone: isError ? "error" : "paused",
         progress: download?.progress ?? 0,
         trailingLabel: formatProgress(download?.progress ?? 0),
@@ -466,7 +473,7 @@ export function useBigPictureDownloadsPageData() {
       );
       const download = game.download;
 
-      let statusLabel = "Completed";
+      let statusLabel = l("Terminado");
       let statusTone: DownloadTone = "success";
       let trailingLabel = getDownloadSize(download);
       let rightStatusLabel = getFinishedAtLabel(download?.timestamp);
@@ -476,7 +483,7 @@ export function useBigPictureDownloadsPageData() {
         download?.status === "seeding" ||
         seedingStatus?.status === "seeding"
       ) {
-        statusLabel = "Seeding";
+        statusLabel = l("Semeando");
         statusTone = "active";
         trailingLabel = formatSpeed(
           seedingStatus?.uploadSpeed ?? 0,

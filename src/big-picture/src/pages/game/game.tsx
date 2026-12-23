@@ -1,10 +1,13 @@
+import { l } from "@shared/l";
 import { sanitizeRichHtml } from "@shared";
-import { StarIcon } from "@phosphor-icons/react";
-import { formatNumber } from "@renderer/helpers";
 import type { GameShop, ShopAssets } from "@types";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
-import { buildLibraryToastOptions, getItemFocusTarget } from "../../helpers";
+import {
+  buildLibraryToastOptions,
+  formatRelativeDate,
+  getItemFocusTarget,
+} from "../../helpers";
 import { Typography, VerticalFocusGroup, FocusItem } from "../../components";
 import { DownloadGameModal } from "../../components/modals";
 import {
@@ -24,10 +27,6 @@ import {
   useNavigationScreenActions,
 } from "../../hooks";
 import {
-  BIG_PICTURE_SIDEBAR_ITEM_IDS,
-  BIG_PICTURE_SIDEBAR_REGION_ID,
-} from "../../layout";
-import {
   GAME_COMMENTS_ACTION_ROWS_REGION_ID,
   GAME_DESCRIPTION_BOTTOM_ENTRY_ID,
   GAME_DESCRIPTION_BODY_ID,
@@ -46,6 +45,7 @@ import {
 } from "../../components/pages/game/navigation";
 import { NavigationService, type FocusOverrideTarget } from "../../services";
 import { useNavigationStore } from "../../stores";
+import { getPlaytimeText } from "../games/game-text";
 import "./game.scss";
 
 const DESCRIPTION_HEADING_SELECTOR = "h1, h2, h3, h4, h5, h6";
@@ -314,17 +314,13 @@ export default function Game() {
         return false;
       }
 
-      return (
-        !isRegionWithinTree(regionId, GAME_SIDEBAR_REGION_ID) &&
-        !isRegionWithinTree(regionId, BIG_PICTURE_SIDEBAR_REGION_ID)
-      );
+      return !isRegionWithinTree(regionId, GAME_SIDEBAR_REGION_ID);
     },
     [isRegionWithinTree, navigationNodesById]
   );
   const {
     shopDetails,
     game,
-    stats,
     isGameRunning,
     isLoading,
     howLongToBeat,
@@ -337,7 +333,7 @@ export default function Game() {
   } = useGameDetails(objectId!, shop!);
   const canAddToLibrary = shop !== "custom";
   const resolvedGameTitle =
-    shopDetails?.assets?.title ?? game?.title ?? "Download Game";
+    shopDetails?.assets?.title ?? game?.title ?? l("Baixar o jogo");
   const gameToastSource = useMemo<ShopAssets>(
     () => ({
       objectId: objectId ?? "",
@@ -742,7 +738,7 @@ export default function Game() {
               focusNavigationTarget(commentsEntryTarget);
             },
             left: () => {
-              navigation.setFocus(BIG_PICTURE_SIDEBAR_ITEM_IDS.home);
+              // Nada à esquerda: o texto continua em foco.
             },
             right: () => {
               focusNavigationTarget(bodyRightNavigationTarget);
@@ -818,11 +814,7 @@ export default function Game() {
       previousRegionId,
       GAME_SIDEBAR_REGION_ID
     );
-    const enteredFromGlobalSidebar = isRegionWithinTree(
-      previousRegionId,
-      BIG_PICTURE_SIDEBAR_REGION_ID
-    );
-    if (enteredFromSidebar || enteredFromGlobalSidebar) {
+    if (enteredFromSidebar) {
       previousFocusIdRef.current = currentFocusId;
       return;
     }
@@ -831,7 +823,9 @@ export default function Game() {
       ? bounds.descriptionBottom -
         bounds.pageClientHeight +
         DESCRIPTION_FOCUS_ENTRY_MARGIN
-      : bounds.descriptionTop - DESCRIPTION_FOCUS_ENTRY_MARGIN;
+      : bounds.descriptionTop -
+        DESCRIPTION_FOCUS_ENTRY_MARGIN -
+        (document.querySelector(".top-bar")?.clientHeight ?? 0);
     const nextScrollTop = Math.min(
       Math.max(0, targetScrollTop),
       bounds.maxScrollTop
@@ -939,11 +933,33 @@ export default function Game() {
     };
   }, [descriptionBlocks]);
 
+  // Só números que este PC conhece de verdade.
+  const unlockedCount = achievements.filter((item) => item.unlocked).length;
+  const statRows = [
+    {
+      label: l("Tempo de jogo"),
+      value: getPlaytimeText(game?.playTimeInMilliseconds) || "–",
+    },
+    {
+      label: l("Última vez"),
+      value: formatRelativeDate(game?.lastTimePlayed, { fallback: "–" }),
+    },
+    {
+      label: l("Conquistas"),
+      value: achievements.length
+        ? l("{{done}} de {{total}}", {
+            done: unlockedCount,
+            total: achievements.length,
+          })
+        : "–",
+    },
+  ];
+
   if (isLoading || !shopDetails) {
     return (
       <VerticalFocusGroup regionId={GAME_PAGE_REGION_ID} asChild>
         <div className="game-page">
-          <p style={{ color: "white" }}>Loading...</p>
+          <p style={{ color: "white" }}>{l("Carregando…")}</p>
         </div>
       </VerticalFocusGroup>
     );
@@ -992,9 +1008,7 @@ export default function Game() {
                   <FocusItem
                     id={GAME_DESCRIPTION_BODY_ID}
                     navigationOverrides={{
-                      left: getItemFocusTarget(
-                        BIG_PICTURE_SIDEBAR_ITEM_IDS.home
-                      ),
+                      left: { type: "block" },
                       right: bodyRightNavigationTarget,
                       up: { type: "block" },
                       down: { type: "block" },
@@ -1025,9 +1039,7 @@ export default function Game() {
                   <FocusItem
                     id={GAME_DESCRIPTION_BOTTOM_ENTRY_ID}
                     navigationOverrides={{
-                      left: getItemFocusTarget(
-                        BIG_PICTURE_SIDEBAR_ITEM_IDS.home
-                      ),
+                      left: { type: "block" },
                       right: bodyRightNavigationTarget,
                       up: { type: "block" },
                       down: { type: "block" },
@@ -1054,46 +1066,22 @@ export default function Game() {
                 >
                   <section
                     className="game-page__sidebar-section game-page__stats"
-                    aria-label="Game stats"
+                    aria-label={l("Números do jogo")}
                   >
                     <div className="game-page__stats-title">
-                      <Typography>Game Stats</Typography>
+                      <Typography>{l("Números do jogo")}</Typography>
                     </div>
 
-                    <div className="game-page__stats-row">
-                      <Typography className="game-page__stats-label">
-                        Rating
-                      </Typography>
-                      <div className="game-page__stats-rating-value">
-                        <StarIcon
-                          size={16}
-                          weight="fill"
-                          aria-hidden="true"
-                          className="game-page__stats-rating-icon"
-                        />
+                    {statRows.map((row) => (
+                      <div key={row.label} className="game-page__stats-row">
+                        <Typography className="game-page__stats-label">
+                          {row.label}
+                        </Typography>
                         <Typography className="game-page__stats-value">
-                          {formatNumber(stats?.averageScore ?? 0)}
+                          {row.value}
                         </Typography>
                       </div>
-                    </div>
-
-                    <div className="game-page__stats-row">
-                      <Typography className="game-page__stats-label">
-                        Downloads
-                      </Typography>
-                      <Typography className="game-page__stats-value">
-                        {formatNumber(stats?.downloadCount ?? 0)}
-                      </Typography>
-                    </div>
-
-                    <div className="game-page__stats-row">
-                      <Typography className="game-page__stats-label">
-                        Playing now
-                      </Typography>
-                      <Typography className="game-page__stats-value">
-                        {formatNumber(stats?.playerCount ?? 0)}
-                      </Typography>
-                    </div>
+                    ))}
                   </section>
                 </FocusItem>
 
@@ -1130,12 +1118,12 @@ export default function Game() {
                 >
                   <section
                     className="game-page__sidebar-section game-page__metadata"
-                    aria-label="Game info"
+                    aria-label={l("Sobre o jogo")}
                   >
                     {shopDetails.developers[0] && (
                       <div className="game-page__metadata-row">
                         <Typography className="game-page__metadata-label">
-                          Developed by
+                          {l("Desenvolvido por")}
                         </Typography>
                         <Typography className="game-page__metadata-value">
                           {shopDetails.developers[0]}
@@ -1146,7 +1134,7 @@ export default function Game() {
                     {shopDetails.publishers[0] && (
                       <div className="game-page__metadata-row">
                         <Typography className="game-page__metadata-label">
-                          Published by
+                          {l("Distribuído por")}
                         </Typography>
                         <Typography className="game-page__metadata-value">
                           {shopDetails.publishers[0]}
@@ -1156,7 +1144,7 @@ export default function Game() {
 
                     <div className="game-page__metadata-row">
                       <Typography className="game-page__metadata-label">
-                        Release Date
+                        {l("Lançamento")}
                       </Typography>
                       <Typography className="game-page__metadata-value">
                         {shopDetails.release_date.date}
@@ -1189,7 +1177,8 @@ export default function Game() {
           game={{
             objectId: objectId!,
             shop: shop!,
-            title: shopDetails.assets?.title ?? game?.title ?? "Download Game",
+            title:
+              shopDetails.assets?.title ?? game?.title ?? l("Baixar o jogo"),
             iconUrl: shopDetails.assets?.iconUrl ?? game?.iconUrl ?? null,
             libraryHeroImageUrl:
               shopDetails.assets?.libraryHeroImageUrl ??

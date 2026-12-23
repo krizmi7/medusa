@@ -1,3 +1,4 @@
+import { l } from "@shared/l";
 import { ShopDetails } from "@types";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { normalizeRequirementsHtml } from "../../../../helpers";
@@ -87,7 +88,7 @@ export function RequirementsToPlay({
 
   useEffect(() => {
     const removeLeftBumper = onButtonPressed(
-      GamepadButtonType.LEFT_BUMPER,
+      GamepadButtonType.LEFT_TRIGGER,
       (event) => {
         if (
           !isFocused ||
@@ -102,7 +103,7 @@ export function RequirementsToPlay({
     );
 
     const removeRightBumper = onButtonPressed(
-      GamepadButtonType.RIGHT_BUMPER,
+      GamepadButtonType.RIGHT_TRIGGER,
       (event) => {
         if (
           !isFocused ||
@@ -137,12 +138,12 @@ export function RequirementsToPlay({
     >
       <section
         className="game-page__sidebar-section game-page__requirements-to-play"
-        aria-label="System Requirements"
+        aria-label={l("Requisitos do sistema")}
         data-empty={requirementRows.length === 0}
       >
         <div className="game-page__requirements-to-play-header">
           <div className="game-page__requirements-to-play-title">
-            <Typography>System Requirements</Typography>
+            <Typography>{l("Requisitos do sistema")}</Typography>
           </div>
 
           <div className="game-page__requirements-to-play-tabs">
@@ -154,7 +155,7 @@ export function RequirementsToPlay({
               className="game-page__requirements-to-play-tab"
               data-active={activeRequirement === "minimum"}
             >
-              Minimum
+              {l("Mínimos")}
             </button>
 
             <button
@@ -165,7 +166,7 @@ export function RequirementsToPlay({
               className="game-page__requirements-to-play-tab"
               data-active={activeRequirement === "recommended"}
             >
-              Recommended
+              {l("Recomendados")}
             </button>
           </div>
         </div>

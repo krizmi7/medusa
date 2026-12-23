@@ -1,3 +1,4 @@
+import { l, msg } from "@shared/l";
 import "./filters.scss";
 
 import type { GameCollection, LibraryGame } from "@types";
@@ -24,7 +25,6 @@ import {
   SquaresFourIcon,
 } from "@phosphor-icons/react";
 import type { FocusOverrides } from "../../../../services";
-import { BIG_PICTURE_SIDEBAR_ITEM_IDS } from "../../../../layout";
 import {
   getLibraryFiltersTabFocusId,
   LIBRARY_FILTERS_FILTER_SELECT_ID,
@@ -47,27 +47,24 @@ import {
 } from "../library-data";
 
 const SORT_OPTIONS = [
-  { value: "last_played", label: "Last Played" },
-  { value: "playtime", label: "Most Played" },
-  { value: "title_asc", label: "Alphabetical (A-Z)" },
-  { value: "title_desc", label: "Alphabetical (Z-A)" },
-  { value: "added_desc", label: "Newest Added" },
-  { value: "added_asc", label: "Oldest Added" },
+  { value: "last_played", label: msg("Jogados por último") },
+  { value: "playtime", label: msg("Mais jogados") },
+  { value: "title_asc", label: msg("Nome (A–Z)") },
+  { value: "title_desc", label: msg("Nome (Z–A)") },
+  { value: "added_desc", label: msg("Adicionados por último") },
+  { value: "added_asc", label: msg("Adicionados primeiro") },
 ] satisfies Array<DropdownSelectOption<LibrarySortOption>>;
 
 const FILTER_OPTIONS = [
-  { value: "all_games", label: "All Games" },
-  { value: "installed", label: "Installed" },
-  { value: "not_installed", label: "Not Installed" },
-  { value: "never_played", label: "Never Played" },
+  { value: "all_games", label: msg("Todos os jogos") },
+  { value: "installed", label: msg("Instalados") },
+  { value: "not_installed", label: msg("Não instalados") },
+  { value: "never_played", label: msg("Nunca jogados") },
 ] satisfies Array<DropdownSelectOption<LibrarySecondaryFilter>>;
 
 const TITLE_COMPARE_COLLECTIONS = { sensitivity: "base" } as const;
 
-const SIDEBAR_LIBRARY_OVERRIDE = {
-  type: "item" as const,
-  itemId: BIG_PICTURE_SIDEBAR_ITEM_IDS.library,
-};
+const SIDEBAR_LIBRARY_OVERRIDE = { type: "block" as const };
 
 const TAB_UP_FROM_TOOLBAR_OVERRIDE = {
   type: "region" as const,
@@ -134,17 +131,17 @@ export function LibraryFilters({
       {
         id: getLibraryFiltersTabFocusId("all"),
         value: "all",
-        label: `All (${counts.all})`,
+        label: l("Todos ({{count}})", { count: counts.all }),
       },
       {
         id: getLibraryFiltersTabFocusId("favorites"),
         value: "favorites",
-        label: `Favorites (${counts.favorites})`,
+        label: l("Favoritos ({{count}})", { count: counts.favorites }),
       },
       {
         id: getLibraryFiltersTabFocusId("completed"),
         value: "completed",
-        label: `Completed (${counts.completed})`,
+        label: l("Completos ({{count}})", { count: counts.completed }),
       },
     ];
 
@@ -289,7 +286,7 @@ export function LibraryFilters({
   return (
     <div className="library-filters">
       <div className="library-filters__header">
-        <h2 className="library-filters__title">Your Library</h2>
+        <h2 className="library-filters__title">{l("Sua biblioteca")}</h2>
       </div>
 
       <HorizontalFocusGroup
@@ -303,7 +300,7 @@ export function LibraryFilters({
               focusId={LIBRARY_FILTERS_SEARCH_INPUT_ID}
               focusNavigationOverrides={searchNavigationOverrides}
               type="text"
-              placeholder="Search library"
+              placeholder={l("Procurar na biblioteca")}
               iconLeft={<MagnifyingGlassIcon size={24} />}
               value={search}
               onChange={(e) => onSearchChange(e.target.value)}
@@ -318,11 +315,14 @@ export function LibraryFilters({
             className="library-filters__select"
             hideLabel
             leadingIcon={<SortAscendingIcon size={22} />}
-            ariaLabel="Sort library by"
+            ariaLabel={l("Ordenar a biblioteca")}
             focusId={LIBRARY_FILTERS_SORT_SELECT_ID}
             focusNavigationOverrides={sortNavigationOverrides}
             value={sortBy}
-            options={SORT_OPTIONS}
+            options={SORT_OPTIONS.map((option) => ({
+              ...option,
+              label: l(option.label),
+            }))}
             onValueChange={onSortByChange}
           />
 
@@ -330,11 +330,14 @@ export function LibraryFilters({
             className="library-filters__select"
             hideLabel
             leadingIcon={<FunnelIcon size={20} />}
-            ariaLabel="Filter library games"
+            ariaLabel={l("Filtrar os jogos")}
             focusId={LIBRARY_FILTERS_FILTER_SELECT_ID}
             focusNavigationOverrides={filterNavigationOverrides}
             value={filterBy}
-            options={FILTER_OPTIONS}
+            options={FILTER_OPTIONS.map((option) => ({
+              ...option,
+              label: l(option.label),
+            }))}
             onValueChange={onFilterByChange}
           />
         </div>
@@ -346,7 +349,7 @@ export function LibraryFilters({
             className="library-filters__view-button library-filters__view-button--list"
             variant={viewMode === "list" ? "primary" : "secondary"}
             size="icon"
-            aria-label="List view"
+            aria-label={l("Ver em lista")}
             aria-pressed={viewMode === "list"}
             onClick={() => onViewModeChange("list")}
           >
@@ -362,7 +365,7 @@ export function LibraryFilters({
             className="library-filters__view-button library-filters__view-button--grid"
             variant={viewMode === "grid" ? "primary" : "secondary"}
             size="icon"
-            aria-label="Grid view"
+            aria-label={l("Ver em grade")}
             aria-pressed={viewMode === "grid"}
             onClick={() => onViewModeChange("grid")}
           >
@@ -382,7 +385,7 @@ export function LibraryFilters({
           onValueChange={onSelectedTabChange}
           regionId={LIBRARY_FILTERS_TABS_REGION_ID}
           navigationOverrides={tabsNavigationOverrides}
-          ariaLabel="Library filters"
+          ariaLabel={l("Filtros da biblioteca")}
           afterTabs={
             <FocusItem
               id={LIBRARY_FILTERS_NEW_FOLDER_BUTTON_ID}
@@ -392,7 +395,7 @@ export function LibraryFilters({
               <button
                 type="button"
                 className="tabs__tab"
-                aria-label="New Folder"
+                aria-label={l("Nova coleção")}
                 onClick={() => {
                   logger.log("library new folder clicked");
                 }}
@@ -403,7 +406,7 @@ export function LibraryFilters({
                     size={16}
                     aria-hidden="true"
                   />
-                  <span>New Folder</span>
+                  <span>{l("Nova coleção")}</span>
                 </span>
               </button>
             </FocusItem>

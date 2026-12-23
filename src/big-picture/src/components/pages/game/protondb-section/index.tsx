@@ -1,3 +1,4 @@
+import { l, msg } from "@shared/l";
 import { StarIcon } from "@phosphor-icons/react";
 import type { ProtonDBData } from "@types";
 import type { FocusOverrides } from "../../../../services";
@@ -5,18 +6,18 @@ import { FocusItem, Typography } from "../../../common";
 import ProtonDBLogo from "../../../../assets/protondb-logo.svg?url";
 
 const protonTierLabels: Record<string, string> = {
-  borked: "Borked",
-  bronze: "Bronze",
-  silver: "Silver",
-  gold: "Gold",
-  platinum: "Platinum",
+  borked: msg("Não funciona"),
+  bronze: msg("Bronze"),
+  silver: msg("Prata"),
+  gold: msg("Ouro"),
+  platinum: msg("Platina"),
 };
 
 const deckCompatibilityLabels: Record<string, string> = {
-  verified: "Verified",
-  playable: "Playable",
-  unsupported: "Unsupported",
-  unknown: "Unknown",
+  verified: msg("Verificado"),
+  playable: msg("Jogável"),
+  unsupported: msg("Sem suporte"),
+  unknown: msg("Desconhecido"),
 };
 
 export interface ProtonDBSectionProps {
@@ -35,10 +36,14 @@ export function ProtonDBSection({
   if (!protonDBData) return null;
 
   const tier = protonDBData.tier?.toLowerCase().trim() ?? null;
-  const tierLabel = tier ? (protonTierLabels[tier] ?? "-") : "-";
+  const tierLabel =
+    tier && protonTierLabels[tier] ? l(protonTierLabels[tier]) : "-";
 
   const deckLabel = protonDBData.deckCompatibility
-    ? (deckCompatibilityLabels[protonDBData.deckCompatibility] ?? "Unknown")
+    ? l(
+        deckCompatibilityLabels[protonDBData.deckCompatibility] ??
+          deckCompatibilityLabels.unknown
+      )
     : null;
 
   const scoreLabel =
@@ -70,7 +75,7 @@ export function ProtonDBSection({
               className="game-page__protondb-logo"
             />
             <Typography className="game-page__protondb-label">
-              Compatibility Tier
+              {l("Nível de compatibilidade")}
             </Typography>
           </div>
 
@@ -100,7 +105,7 @@ export function ProtonDBSection({
           </div>
 
           <Typography className="game-page__protondb-value game-page__protondb-value--text">
-            {deckLabel ?? "Unknown"}
+            {deckLabel ?? l("Desconhecido")}
           </Typography>
         </div>
 
@@ -112,7 +117,9 @@ export function ProtonDBSection({
               aria-hidden="true"
               className="game-page__protondb-icon"
             />
-            <Typography className="game-page__protondb-label">Score</Typography>
+            <Typography className="game-page__protondb-label">
+              {l("Nota")}
+            </Typography>
           </div>
 
           <Typography className="game-page__protondb-value">

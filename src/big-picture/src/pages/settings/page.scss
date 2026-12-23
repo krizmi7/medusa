@@ -14,8 +14,8 @@
   background: var(--background);
   color: var(--text);
   box-sizing: border-box;
-  padding: calc(var(--spacing-unit) * 24) calc(var(--spacing-unit) * 16)
-    calc(var(--spacing-unit) * 12);
+  padding: calc(var(--big-picture-header-height) + var(--spacing-unit) * 7)
+    calc(var(--spacing-unit) * 16) calc(var(--spacing-unit) * 12);
 
   &::-webkit-scrollbar {
     display: none;
@@ -54,7 +54,7 @@
   border-radius: calc(var(--spacing-unit) * 1.5);
   background: var(--primary);
   color: var(--background);
-  font-size: 11px;
+  font-size: calc(11 * var(--px));
   font-weight: 700;
   letter-spacing: 0.04em;
 }
@@ -73,6 +73,6 @@
   width: 100%;
   max-width: 100%;
   color: var(--text-secondary);
-  font-size: 14px;
+  font-size: calc(14 * var(--px));
   line-height: 1.4;
 }

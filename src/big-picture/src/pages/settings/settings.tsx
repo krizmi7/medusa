@@ -1,8 +1,9 @@
+import { l, msg } from "@shared/l";
 import { AnimatePresence, motion } from "framer-motion";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { Tabs, type TabsItem, VerticalFocusGroup } from "../../components";
-import { useGamepad, useNavigation } from "../../hooks";
+import { useButtonGlyphs, useGamepad, useNavigation } from "../../hooks";
 import { GamepadButtonType } from "../../types";
 import { useVirtualKeyboardStore } from "../../stores";
 import { CompatibilitySettingsSection } from "./compatibility";
@@ -25,12 +26,12 @@ import {
 import "./page.scss";
 
 const ALL_SETTINGS_TABS = [
-  { id: "general", label: "General" },
-  { id: "downloads", label: "Downloads" },
-  { id: "notifications", label: "Notifications" },
-  { id: "content", label: "Content" },
-  { id: "integrations", label: "Integrations" },
-  { id: "compatibility", label: "Compatibility" },
+  { id: "general", label: msg("Geral") },
+  { id: "downloads", label: msg("Downloads") },
+  { id: "notifications", label: msg("Avisos") },
+  { id: "content", label: msg("Conteúdo") },
+  { id: "integrations", label: msg("Integrações") },
+  { id: "compatibility", label: msg("Compatibilidade") },
 ] as const;
 
 const SETTINGS_PAGE_FADE_TRANSITION = {
@@ -48,8 +49,9 @@ type SettingsSectionComponentProps = {
   className?: string;
 };
 
-function SettingsBumper({ label }: Readonly<{ label: "LB" | "RB" }>) {
-  return <div className="settings-page__bumper">{label}</div>;
+function SettingsTrigger({ button }: Readonly<{ button: "lt" | "rt" }>) {
+  const { glyphs } = useButtonGlyphs();
+  return <div className="settings-page__bumper">{glyphs[button]}</div>;
 }
 
 const SETTINGS_TAB_CONTENT: Record<
@@ -140,8 +142,8 @@ export default function Settings() {
   );
 
   useEffect(() => {
-    const removeLeftBumper = onButtonPressed(
-      GamepadButtonType.LEFT_BUMPER,
+    const removeLeftTrigger = onButtonPressed(
+      GamepadButtonType.LEFT_TRIGGER,
       (event) => {
         if (
           virtualKeyboardTarget ||
@@ -155,8 +157,8 @@ export default function Settings() {
       }
     );
 
-    const removeRightBumper = onButtonPressed(
-      GamepadButtonType.RIGHT_BUMPER,
+    const removeRightTrigger = onButtonPressed(
+      GamepadButtonType.RIGHT_TRIGGER,
       (event) => {
         if (
           virtualKeyboardTarget ||
@@ -170,9 +172,20 @@ export default function Settings() {
       }
     );
 
+    // Sem controle: Z e C fazem o papel dos gatilhos.
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.repeat || event.ctrlKey) return;
+      if (document.activeElement instanceof HTMLInputElement) return;
+      const key = event.key.toLowerCase();
+      if (key === "z") selectTabByIndex(selectedTabIndex - 1);
+      if (key === "c") selectTabByIndex(selectedTabIndex + 1);
+    };
+    globalThis.addEventListener("keydown", onKeyDown);
+
     return () => {
-      removeLeftBumper();
-      removeRightBumper();
+      globalThis.removeEventListener("keydown", onKeyDown);
+      removeLeftTrigger();
+      removeRightTrigger();
     };
   }, [
     isActiveGamepadEvent,
@@ -187,7 +200,7 @@ export default function Settings() {
     return visibleTabs.map(
       (tab): TabsItem<SettingsTabId> => ({
         value: tab.id,
-        label: tab.label,
+        label: l(tab.label),
       })
     );
   }, [visibleTabs]);
@@ -231,9 +244,9 @@ export default function Settings() {
               value={selectedTab}
               onValueChange={setSelectedTab}
               variant="settings"
-              ariaLabel="Settings categories"
-              beforeTabs={<SettingsBumper label="LB" />}
-              afterTabs={<SettingsBumper label="RB" />}
+              ariaLabel={l("Partes dos Ajustes")}
+              beforeTabs={<SettingsTrigger button="lt" />}
+              afterTabs={<SettingsTrigger button="rt" />}
             />
           </div>
 

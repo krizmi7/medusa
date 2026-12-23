@@ -1,3 +1,4 @@
+import { l } from "@shared/l";
 import type { ShopAssets } from "@types";
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 import useEmblaCarousel from "embla-carousel-react";
@@ -549,7 +550,7 @@ function FocusCarouselSlide({
             ? {
                 primary: () => onActivate(game),
                 press: {
-                  y:
+                  x:
                     onCarouselItemOpenContextMenu != null
                       ? () => {
                           const element = document.getElementById(itemId);
@@ -728,7 +729,7 @@ export function FocusCarousel({
             <button
               type="button"
               className="focus-carousel__header-button"
-              aria-label="Previous"
+              aria-label={l("Anterior")}
               disabled={!canScrollPrev}
               onClick={() => emblaApi?.scrollPrev()}
             >
@@ -737,7 +738,7 @@ export function FocusCarousel({
             <button
               type="button"
               className="focus-carousel__header-button"
-              aria-label="Next"
+              aria-label={l("Próximo")}
               disabled={!canScrollNext}
               onClick={() => emblaApi?.scrollNext()}
             >

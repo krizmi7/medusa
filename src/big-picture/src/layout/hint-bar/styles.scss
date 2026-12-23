@@ -1,0 +1,62 @@
+.hint-bar {
+  position: relative;
+  z-index: 60;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(32 * var(--u));
+  height: calc(64 * var(--u));
+  padding: 0 var(--page-x);
+  border-top: 1px solid var(--secondary-border);
+  background: var(--background-2);
+  color: var(--text);
+  font-size: calc(19 * var(--u));
+}
+
+.hint-bar__group {
+  display: flex;
+  align-items: center;
+  gap: calc(32 * var(--u));
+}
+
+.hint-bar__item {
+  display: flex;
+  align-items: center;
+  gap: calc(10 * var(--u));
+  white-space: nowrap;
+}
+
+.hint-bar__menu {
+  cursor: pointer;
+  outline: none;
+  font-size: inherit;
+
+  &:hover {
+    color: var(--text-strong);
+  }
+}
+
+.hint-bar__key {
+  display: grid;
+  place-items: center;
+  min-width: calc(30 * var(--u));
+  height: calc(30 * var(--u));
+  padding: 0 calc(9 * var(--u));
+  border-radius: calc(7 * var(--u));
+  background: var(--surface-3);
+  color: var(--text-strong);
+  font-family: inherit;
+  font-size: calc(15 * var(--u));
+  font-weight: 700;
+
+  &--round {
+    padding: 0;
+    border-radius: 50%;
+  }
+
+  &--main {
+    background: var(--primary);
+    color: var(--on-primary);
+  }
+}

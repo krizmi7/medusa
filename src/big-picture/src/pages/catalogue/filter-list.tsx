@@ -1,3 +1,4 @@
+import { l } from "@shared/l";
 import List, { type ListRef } from "rc-virtual-list";
 import {
   forwardRef,
@@ -213,7 +214,7 @@ export const CatalogueFilterList = forwardRef<
       <div ref={viewportRef} className="catalogue-filter-list__viewport">
         <div className="filter-section__empty">
           <Typography variant="label" className="filter-section__empty__text">
-            No results found
+            {l("Nada encontrado")}
           </Typography>
         </div>
       </div>

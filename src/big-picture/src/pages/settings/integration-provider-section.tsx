@@ -1,3 +1,4 @@
+import { l } from "@shared/l";
 import "./integration-provider-section.scss";
 
 import type { UserPreferences } from "@types";
@@ -52,10 +53,13 @@ export interface IntegrationProviderConfig<TUser> {
 
 function getSuccessMessage(title: string, identity: string | null) {
   if (!identity) {
-    return `${title} is connected.`;
+    return l("{{name}} conectado.", { name: title });
   }
 
-  return `${title} is connected as ${identity}.`;
+  return l("{{name}} conectado como {{user}}.", {
+    name: title,
+    user: identity,
+  });
 }
 
 const SETTINGS_TOAST_OPTIONS = {
@@ -214,7 +218,7 @@ export function IntegrationProviderSection<TUser>({
           kind: "error",
           message: validationMessage,
         });
-        showErrorToast("Invalid API token", {
+        showErrorToast(l("Token da API inválido"), {
           ...SETTINGS_TOAST_OPTIONS,
           message: validationMessage,
         });
@@ -231,9 +235,12 @@ export function IntegrationProviderSection<TUser>({
       const successToastMessage =
         getSuccessToastMessage?.(user) ??
         (identity
-          ? `${title} is connected as ${identity}.`
-          : `${title} is connected.`);
-      showSuccessToast(`${title} connected`, {
+          ? l("{{name}} conectado como {{user}}.", {
+              name: title,
+              user: identity,
+            })
+          : l("{{name}} conectado.", { name: title }));
+      showSuccessToast(l("{{name}} conectado", { name: title }), {
         ...SETTINGS_TOAST_OPTIONS,
         celebration: "confetti",
         message: successToastMessage,
@@ -241,9 +248,9 @@ export function IntegrationProviderSection<TUser>({
     } catch {
       setStatus({
         kind: "error",
-        message: "Invalid API Token.",
+        message: l("Token da API inválido."),
       });
-      showErrorToast("Invalid API token", SETTINGS_TOAST_OPTIONS);
+      showErrorToast(l("Token da API inválido"), SETTINGS_TOAST_OPTIONS);
     } finally {
       setIsLoading(false);
     }
@@ -256,9 +263,9 @@ export function IntegrationProviderSection<TUser>({
       getSuccessMessage(title, status.identity)
     ) : (
       <>
-        You can find your API Token{" "}
+        {l("Você encontra o seu token da API")}{" "}
         <a href={tokenUrl} target="_blank" rel="noreferrer">
-          here
+          {l("aqui")}
         </a>
         .
       </>
@@ -267,7 +274,7 @@ export function IntegrationProviderSection<TUser>({
   return (
     <SettingsSection
       title={title}
-      description={description}
+      description={l(description)}
       className="integration-provider-section"
     >
       <VerticalFocusGroup regionId={getIntegrationProviderRegionId(id)} asChild>
@@ -277,7 +284,7 @@ export function IntegrationProviderSection<TUser>({
         >
           <Checkbox
             id={`${id}-enabled`}
-            label={checkboxLabel}
+            label={l(checkboxLabel)}
             checked={form.enabled}
             focusId={checkboxFocusId}
             navigationOverrides={checkboxNavigationOverrides}
@@ -289,9 +296,9 @@ export function IntegrationProviderSection<TUser>({
             <Input
               id={`${id}-token`}
               className="integration-provider-section__input"
-              label="API Token"
+              label={l("Token da API")}
               type={isTokenVisible ? "text" : "password"}
-              placeholder="API Token"
+              placeholder={l("Token da API")}
               value={form.token ?? ""}
               disabled={isTokenInputDisabled}
               focusId={inputFocusId}
@@ -307,7 +314,9 @@ export function IntegrationProviderSection<TUser>({
                   type="button"
                   className="integration-provider-section__visibility-toggle"
                   aria-label={
-                    isTokenVisible ? "Hide API Token" : "Show API Token"
+                    isTokenVisible
+                      ? l("Esconder o token")
+                      : l("Mostrar o token")
                   }
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() =>
@@ -334,7 +343,7 @@ export function IntegrationProviderSection<TUser>({
               focusId={saveButtonFocusId}
               focusNavigationOverrides={saveButtonNavigationOverrides}
             >
-              Save
+              {l("Salvar")}
             </Button>
           </div>
 

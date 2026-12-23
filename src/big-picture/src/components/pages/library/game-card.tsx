@@ -1,3 +1,4 @@
+import { l } from "@shared/l";
 import type { LibraryGame } from "@types";
 import { DotsThreeVerticalIcon } from "@phosphor-icons/react";
 import type { MouseEvent as ReactMouseEvent, RefObject } from "react";
@@ -105,7 +106,7 @@ function useLibraryGameCardPresentation(
     dominantColor,
     handleCoverImageError,
     playtimeLabel: formatPlayedTime(game.playTimeInMilliseconds, {
-      zeroFallback: "Never played",
+      zeroFallback: l("Nunca jogado"),
     }),
   };
 }
@@ -126,7 +127,7 @@ function LibraryGameCardAction({
       ref={buttonRef}
       type="button"
       className="library-game-card__action-button button button--secondary button--icon"
-      aria-label={`Open context menu for ${gameTitle}`}
+      aria-label={l("Opções de {{title}}", { title: gameTitle })}
       tabIndex={-1}
       onClick={onClick}
       onMouseDown={(event) => {
@@ -179,7 +180,7 @@ export function VerticalLibraryGameCard({
       actions={{
         primary: () => navigate(gameDetailsPath),
         press: {
-          y: onOpenContextMenu
+          x: onOpenContextMenu
             ? () => {
                 const buttonRect =
                   menuButtonRef.current?.getBoundingClientRect() ?? null;
@@ -275,7 +276,7 @@ export function HorizontalLibraryGameListCard({
       actions={{
         primary: () => navigate(gameDetailsPath),
         press: {
-          y: onOpenContextMenu
+          x: onOpenContextMenu
             ? () => {
                 const buttonRect =
                   menuButtonRef.current?.getBoundingClientRect() ?? null;

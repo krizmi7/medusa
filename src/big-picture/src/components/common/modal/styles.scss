@@ -69,12 +69,12 @@
 
       z-index: 1;
       opacity: 0.8;
-      font-size: 1rem;
+      font-size: calc(16 * var(--px));
       text-shadow: 0 0 20px var(--background);
     }
 
     &-description {
-      font-size: 0.875rem;
+      font-size: calc(14 * var(--px));
       color: var(--text-secondary);
       margin: 0;
       z-index: 1;

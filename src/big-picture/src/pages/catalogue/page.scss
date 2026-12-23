@@ -17,7 +17,7 @@
   flex-direction: column;
   gap: calc(var(--spacing-unit) * 8);
   padding: calc(var(--spacing-unit) * 8) calc(var(--spacing-unit) * 16);
-  margin-top: calc(var(--spacing-unit) * 18);
+  margin-top: calc(var(--big-picture-header-height) - 16 * var(--u));
   min-height: fit-content;
 
   @media (min-width: 1440px) {
@@ -40,12 +40,8 @@
     min-width: 0;
   }
 
-  &__search-term-text {
-    color: rgba(255, 255, 255, 0.8);
-    font-size: 18px;
-    font-style: normal;
-    font-weight: 500;
-    line-height: normal;
+  &__search-term {
+    width: min(100%, calc(560 * var(--px)));
   }
 
   &__filters-container {
@@ -66,7 +62,7 @@
     }
 
     &[data-focus-visible="true"] {
-      outline: 1px solid var(--primary);
+      outline: 3px solid var(--primary);
       outline-offset: 2px;
     }
 
@@ -290,7 +286,7 @@
 
       &:focus-visible,
       &[data-focus-visible="true"] {
-        outline: 1px solid var(--primary);
+        outline: 3px solid var(--primary);
         outline-offset: 2px;
       }
     }
@@ -339,7 +335,7 @@
     }
 
     &[data-focus-visible="true"] {
-      outline: 2px solid var(--primary);
+      outline: 3px solid var(--primary);
     }
 
     &__image {
@@ -417,7 +413,7 @@
         text-overflow: ellipsis;
         overflow: hidden;
         white-space: nowrap;
-        font-size: 14px;
+        font-size: calc(14 * var(--px));
         font-style: normal;
         font-weight: 700;
         line-height: normal;
@@ -428,7 +424,7 @@
         overflow: hidden;
         white-space: nowrap;
         color: var(--text-secondary);
-        font-size: 14px;
+        font-size: calc(14 * var(--px));
         font-style: normal;
         font-weight: 400;
         line-height: normal;

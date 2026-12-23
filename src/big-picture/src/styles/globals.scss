@@ -6,33 +6,48 @@
 
 :root {
   --font-space-grotesk: "Space Grotesk";
-  --primary: rgba(255, 255, 255, 1);
-  --secondary: rgba(20, 20, 20, 1);
-  --tertiary: rgba(185, 2, 2, 1);
-  --success: rgba(138, 235, 19, 1);
-  --alert: rgba(243, 198, 17, 1);
-  --error: rgba(225, 29, 72, 1);
-  --sucess-secondary: rgba(138, 235, 19, 0.5);
-  --alert-secondary: rgba(243, 198, 17, 0.5);
-  --error-secondary: rgba(225, 29, 72, 0.5);
-  --sucess-background: rgba(138, 235, 19, 0.05);
-  --alert-background: rgba(243, 198, 17, 0.05);
-  --error-background: rgba(225, 29, 72, 0.05);
-  --background: rgba(8, 8, 8, 1);
-  --surface: rgba(14, 14, 14, 1);
-  --text: rgba(206, 206, 206, 1);
-  --text-secondary: rgba(131, 131, 131, 1);
-  --text-error: rgba(225, 29, 72, 1);
-  --border: rgba(8, 8, 8, 0.1);
+  --font-heading: "Space Grotesk", "Noto Sans", sans-serif;
+  --font-body: "Noto Sans", "Segoe UI", sans-serif;
+
+  /* Mesmas cores da Medusa normal (scss/medusa.scss). */
+  --primary: rgba(47, 211, 154, 1);
+  --on-primary: rgba(4, 18, 13, 1);
+  --accent-strong: rgba(95, 240, 189, 1);
+  --text-strong: rgba(232, 239, 236, 1);
+  --background-2: rgba(12, 16, 15, 1);
+  --surface-3: rgba(28, 37, 33, 1);
+  --secondary: rgba(22, 29, 26, 1);
+  --tertiary: rgba(240, 86, 106, 1);
+  --success: rgba(47, 211, 154, 1);
+  --alert: rgba(242, 184, 75, 1);
+  --error: rgba(240, 86, 106, 1);
+  --sucess-secondary: rgba(47, 211, 154, 0.5);
+  --alert-secondary: rgba(242, 184, 75, 0.5);
+  --error-secondary: rgba(240, 86, 106, 0.5);
+  --sucess-background: rgba(47, 211, 154, 0.08);
+  --alert-background: rgba(242, 184, 75, 0.08);
+  --error-background: rgba(240, 86, 106, 0.08);
+  --background: rgba(9, 12, 11, 1);
+  --surface: rgba(17, 22, 20, 1);
+  --text: rgba(182, 195, 190, 1);
+  --text-secondary: rgba(130, 145, 139, 1);
+  --text-error: rgba(240, 86, 106, 1);
+  --border: rgba(9, 12, 11, 0.1);
   --secondary-border: rgba(255, 255, 255, 0.1);
-  --tertiary-border: rgba(185, 2, 2, 0.1);
-  --error-border: rgba(225, 29, 72, 0.1);
-  --primary-hover: rgba(255, 255, 255, 0.8);
-  --secondary-hover: rgba(255, 255, 255, 0.15);
-  --tertiary-hover: rgba(185, 2, 2, 0.5);
-  --error-hover: rgba(225, 29, 72, 0.2);
+  --tertiary-border: rgba(240, 86, 106, 0.1);
+  --error-border: rgba(240, 86, 106, 0.2);
+  --primary-hover: rgba(95, 240, 189, 1);
+  --secondary-hover: rgba(255, 255, 255, 0.12);
+  --tertiary-hover: rgba(240, 86, 106, 0.5);
+  --error-hover: rgba(240, 86, 106, 0.2);
   --spacing-unit: 0.25rem;
-  --big-picture-header-height: 56px;
+
+  /* 1 px do desenho em 1920x1080: a tela cresce junto na TV e não some em telas pequenas. */
+  --u: clamp(0.62px, min(100vw / 1920, 100vh / 1080), 3px);
+  /* Textos das telas herdadas: um pouco maiores em telas grandes. */
+  --px: clamp(1px, 0.07vw, 2.6px);
+  --page-x: calc(64 * var(--u));
+  --big-picture-header-height: calc(112 * var(--u));
 }
 
 * {
@@ -77,12 +92,19 @@ body {
   flex-direction: column;
   position: relative;
   overflow: hidden;
-  font-family: var(--font-space-grotesk), sans-serif;
+  background: var(--background);
+  color: var(--text);
+  font-family: var(--font-body);
+}
+
+#big-picture :is(h1, h2, h3, h4, h5, h6) {
+  font-family: var(--font-heading);
 }
 
 .big-picture__app {
   position: relative;
   display: flex;
+  flex-direction: column;
   flex: 1 1 0;
   width: 100%;
   min-width: 0;

@@ -1,3 +1,4 @@
+import { l } from "@shared/l";
 import "./styles.scss";
 
 import { MinusCircleIcon } from "@phosphor-icons/react";
@@ -46,7 +47,7 @@ export function DownloadSourceCard({
       <div className="download-source-card__field-row">
         <div className="download-source-card__field">
           <p className="download-source-card__field-label">
-            Download source URL
+            {l("Endereço da fonte")}
           </p>
 
           <div className="download-source-card__field-value">{url}</div>
@@ -62,7 +63,7 @@ export function DownloadSourceCard({
           disabled={removeDisabled}
           onClick={onRemove}
         >
-          Remove
+          {l("Remover")}
         </Button>
       </div>
     </article>

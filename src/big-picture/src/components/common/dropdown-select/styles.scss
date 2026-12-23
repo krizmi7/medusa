@@ -7,7 +7,7 @@
   gap: calc(var(--spacing-unit) * 2);
   min-width: 220px;
 
-  font-family: var(--font-space-grotesk), sans-serif;
+  font-family: var(--font-body);
   color: var(--text);
 
   &,
@@ -24,7 +24,7 @@
 
 .dropdown-select__label {
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: calc(12 * var(--px));
   line-height: normal;
 }
 
@@ -54,8 +54,8 @@
   align-items: center;
   justify-content: space-between;
   gap: calc(var(--spacing-unit) * 3);
-  font-family: var(--font-space-grotesk), sans-serif;
-  font-size: 14px;
+  font-family: var(--font-body);
+  font-size: calc(14 * var(--px));
   line-height: 16.59px;
   text-align: left;
   transition:
@@ -170,8 +170,8 @@
   align-items: center;
   justify-content: space-between;
   gap: calc(var(--spacing-unit) * 3);
-  font-family: var(--font-space-grotesk), sans-serif;
-  font-size: 14px;
+  font-family: var(--font-body);
+  font-size: calc(14 * var(--px));
   line-height: 16.59px;
   text-align: left;
   transition: background-color 0.18s ease;
@@ -202,5 +202,5 @@
 
 .dropdown-select__option-check {
   flex-shrink: 0;
-  color: var(--primary);
+  color: var(--text-strong);
 }

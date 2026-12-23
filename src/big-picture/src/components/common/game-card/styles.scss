@@ -33,7 +33,7 @@
 
   &__title {
     color: var(--text);
-    font-size: 13px;
+    font-size: calc(13 * var(--px));
     font-weight: 500;
     line-height: 1.3;
     overflow: hidden;

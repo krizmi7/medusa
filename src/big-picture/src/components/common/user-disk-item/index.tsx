@@ -1,3 +1,4 @@
+import { l } from "@shared/l";
 import "./styles.scss";
 
 import cn from "classnames";
@@ -157,12 +158,12 @@ export function UserDiskItem({
         <div className="user-disk-item__metrics">
           <p className="user-disk-item__metric">
             <span>{formatBytes(safeFreeBytes)}</span>
-            <span>Free</span>
+            <span>{l("Livre")}</span>
           </p>
 
           <p className="user-disk-item__metric user-disk-item__metric--secondary">
             <span>{formatBytes(safeTotalBytes)}</span>
-            <span>Total</span>
+            <span>{l("Total")}</span>
           </p>
         </div>
       </div>

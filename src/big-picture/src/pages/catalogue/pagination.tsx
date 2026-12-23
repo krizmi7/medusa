@@ -1,3 +1,4 @@
+import { l } from "@shared/l";
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 import {
   type ChangeEvent,
@@ -177,7 +178,7 @@ export function CataloguePagination({
         type="text"
         inputMode="numeric"
         pattern="[0-9]*"
-        aria-label="Go to page"
+        aria-label={l("Ir para a página")}
         className="catalogue-pagination__input"
         value={jumpValue}
         onChange={handleJumpValueChange}
@@ -189,7 +190,7 @@ export function CataloguePagination({
         type="button"
         variant="secondary"
         size="icon"
-        aria-label="Go to page"
+        aria-label={l("Ir para a página")}
         className="catalogue-pagination__button"
         focusable={false}
         onClick={() => setIsJumpOpen(true)}
@@ -204,13 +205,13 @@ export function CataloguePagination({
       className="catalogue-pagination"
       asChild
     >
-      <nav aria-label="Catalogue pages">
+      <nav aria-label={l("Páginas do catálogo")}>
         {range.start > 1 ? (
           <Button
             type="button"
             variant="secondary"
             size="icon"
-            aria-label="Go to first page"
+            aria-label={l("Ir para a primeira página")}
             className="catalogue-pagination__button"
             focusId={CATALOGUE_PAGINATION_FIRST_ID}
             focusNavigationOverrides={
@@ -226,7 +227,7 @@ export function CataloguePagination({
           type="button"
           variant="secondary"
           size="icon"
-          aria-label="Go to previous page"
+          aria-label={l("Ir para a página anterior")}
           className="catalogue-pagination__button"
           focusId={CATALOGUE_PAGINATION_PREVIOUS_ID}
           focusNavigationOverrides={
@@ -244,7 +245,7 @@ export function CataloguePagination({
               type="button"
               variant="secondary"
               size="icon"
-              aria-label="Go to page 1"
+              aria-label={l("Ir para a página 1")}
               className="catalogue-pagination__button"
               focusId={getCataloguePaginationPageFocusId(1)}
               focusNavigationOverrides={
@@ -264,7 +265,7 @@ export function CataloguePagination({
             type="button"
             variant={page === pageNumber ? "primary" : "secondary"}
             size="icon"
-            aria-label={`Go to page ${pageNumber}`}
+            aria-label={l("Ir para a página {{page}}", { page: pageNumber })}
             className="catalogue-pagination__button"
             focusId={getCataloguePaginationPageFocusId(pageNumber)}
             focusNavigationOverrides={
@@ -285,7 +286,7 @@ export function CataloguePagination({
               type="button"
               variant="secondary"
               size="icon"
-              aria-label={`Go to page ${totalPages}`}
+              aria-label={l("Ir para a página {{page}}", { page: totalPages })}
               className="catalogue-pagination__button"
               focusId={getCataloguePaginationPageFocusId(totalPages)}
               focusNavigationOverrides={
@@ -304,7 +305,7 @@ export function CataloguePagination({
           type="button"
           variant="secondary"
           size="icon"
-          aria-label="Go to next page"
+          aria-label={l("Ir para a próxima página")}
           className="catalogue-pagination__button"
           focusId={CATALOGUE_PAGINATION_NEXT_ID}
           focusNavigationOverrides={
@@ -321,7 +322,7 @@ export function CataloguePagination({
             type="button"
             variant="secondary"
             size="icon"
-            aria-label="Go to last page"
+            aria-label={l("Ir para a última página")}
             className="catalogue-pagination__button"
             focusId={CATALOGUE_PAGINATION_LAST_ID}
             focusNavigationOverrides={

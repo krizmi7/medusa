@@ -1,3 +1,4 @@
+import { l } from "@shared/l";
 import "./styles.scss";
 
 import { SourceAnchor } from "../source-anchor";
@@ -27,7 +28,7 @@ export function ListCard({
         <div className="list-card__image">
           <img
             src={image}
-            alt="Game List Card"
+            alt={l("Capa do jogo")}
             width={200}
             height={100}
             draggable={false}

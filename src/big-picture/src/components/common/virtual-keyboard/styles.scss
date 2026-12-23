@@ -62,7 +62,7 @@
   padding-inline: calc(var(--spacing-unit) * 2);
   border: none;
   border-radius: var(--spacing-unit);
-  font-size: 16px;
+  font-size: calc(16 * var(--px));
 
   &[data-active="true"] {
     background-color: var(--secondary-hover);
@@ -96,7 +96,7 @@
   padding-inline: calc(var(--spacing-unit) * 1.5);
   border-radius: 999px;
   color: var(--text-secondary);
-  font-size: 10px;
+  font-size: calc(10 * var(--px));
   font-weight: 700;
   line-height: 20px;
   letter-spacing: 0;
@@ -120,14 +120,14 @@
 
   .virtual-keyboard__key {
     min-height: 60px;
-    font-size: 14px;
+    font-size: calc(14 * var(--px));
   }
 
   .virtual-keyboard__key-shortcut {
     min-width: 18px;
     height: 18px;
     padding-inline: var(--spacing-unit);
-    font-size: 9px;
+    font-size: calc(9 * var(--px));
     line-height: 18px;
   }
 }

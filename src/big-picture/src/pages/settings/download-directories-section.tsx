@@ -1,3 +1,4 @@
+import { l } from "@shared/l";
 import "./download-directories-section.scss";
 
 import type { DiskUsage, UserPreferences } from "@types";
@@ -502,7 +503,7 @@ export function DownloadDirectoriesSection({
     return [
       {
         id: `remove-${directoryMenu.path}`,
-        label: "Remove",
+        label: l("Remover"),
         icon: <TrashIcon size={18} />,
         danger: true,
         onSelect: async () => {
@@ -514,8 +515,10 @@ export function DownloadDirectoriesSection({
 
   return (
     <SettingsSection
-      title="Downloads Directories"
-      description="Choose the default download location and add new directories for future game downloads."
+      title={l("Pastas de download")}
+      description={l(
+        "Escolha a pasta padrão e adicione outras para os próximos downloads."
+      )}
       className={className}
     >
       <VerticalFocusGroup regionId={DOWNLOAD_DIRECTORIES_REGION_ID}>
@@ -530,7 +533,7 @@ export function DownloadDirectoriesSection({
             value={selectedDefaultPath}
             options={directoryOptions}
             onValueChange={handleDefaultDirectoryChange}
-            ariaLabel="Default download directory"
+            ariaLabel={l("Pasta padrão dos downloads")}
             focusId={DOWNLOAD_DIRECTORIES_DEFAULT_SELECT_ID}
             focusNavigationOverrides={{
               up: SETTINGS_HEADER_RETURN_TARGET,
@@ -559,7 +562,7 @@ export function DownloadDirectoriesSection({
               void handleAddDirectory();
             }}
           >
-            Add Directory
+            {l("Adicionar pasta")}
           </Button>
         </HorizontalFocusGroup>
 
@@ -611,7 +614,9 @@ export function DownloadDirectoriesSection({
                       size="icon"
                       className="download-directories-section__disk-action"
                       icon={<DotsThreeVerticalIcon size={18} weight="bold" />}
-                      aria-label={`Open actions for ${directory.title}`}
+                      aria-label={l("Opções de {{title}}", {
+                        title: directory.title,
+                      })}
                       focusable={false}
                       onClick={(
                         event: ReactMouseEvent<HTMLButtonElement, MouseEvent>
@@ -637,8 +642,8 @@ export function DownloadDirectoriesSection({
       <ContextMenu
         ariaLabel={
           directoryMenu
-            ? `Directory actions for ${directoryMenu.title}`
-            : "Directory actions"
+            ? l("Opções de {{title}}", { title: directoryMenu.title })
+            : l("Opções da pasta")
         }
         items={menuItems}
         visible={directoryMenu?.visible ?? false}

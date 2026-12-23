@@ -1,3 +1,4 @@
+import { l } from "@shared/l";
 import {
   useCallback,
   useEffect,
@@ -8,7 +9,6 @@ import {
 } from "react";
 import confetti from "canvas-confetti";
 import { DownloadSimpleIcon, GearIcon, XIcon } from "@phosphor-icons/react";
-import { useTranslation } from "react-i18next";
 import cn from "classnames";
 import { AnimatePresence, motion } from "framer-motion";
 import { Button } from "../button";
@@ -41,8 +41,10 @@ interface BigPictureToastProps extends BigPictureToastCardProps {
 }
 
 const INITIAL_PROGRESS = 100;
-const hydraIconUrl = new URL("../../../assets/hydra-icon.svg", import.meta.url)
-  .href;
+const medusaIconUrl = new URL(
+  "../../../assets/medusa-icon.png",
+  import.meta.url
+).href;
 const DEFAULT_FALLBACK_VISUAL: BigPictureToastFallbackVisual = "hydra";
 
 function fireToastConfetti(
@@ -109,7 +111,6 @@ export function BigPictureToastCard({
   closeOnAction = true,
   announce = true,
 }: Readonly<BigPictureToastCardProps>) {
-  const { t } = useTranslation();
   const [imageFailed, setImageFailed] = useState(false);
 
   useEffect(() => {
@@ -135,7 +136,7 @@ export function BigPictureToastCard({
       />
     ) : (
       <img
-        src={hydraIconUrl}
+        src={medusaIconUrl}
         alt=""
         className="big-picture-toast__fallback-image"
       />
@@ -196,7 +197,7 @@ export function BigPictureToastCard({
           type="button"
           className="big-picture-toast__close"
           onClick={onClose}
-          aria-label={t("catalogue.close", { defaultValue: "Close" })}
+          aria-label={l("Fechar")}
           tabIndex={-1}
         >
           <XIcon size={18} />

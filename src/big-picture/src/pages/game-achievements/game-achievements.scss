@@ -1,0 +1,215 @@
+/* Lista à esquerda e detalhes à direita (Conquistas). */
+.split-page {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.split-page__side {
+  position: absolute;
+  top: calc(20 * var(--u));
+  bottom: 0;
+  left: calc(44 * var(--u));
+  display: flex;
+  flex-direction: column;
+  gap: calc(20 * var(--u));
+  width: calc(712 * var(--u));
+}
+
+.split-page__head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: calc(14 * var(--u)) calc(20 * var(--u));
+  padding: 0 calc(20 * var(--u));
+  font-size: calc(21 * var(--u));
+
+  strong {
+    overflow: hidden;
+    color: var(--text-strong);
+    font-family: var(--font-heading);
+    font-size: calc(26 * var(--u));
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.split-page__bar {
+  grid-column: 1 / -1;
+  height: calc(8 * var(--u));
+  overflow: hidden;
+  border-radius: calc(4 * var(--u));
+  background: rgba(255, 255, 255, 0.16);
+
+  div {
+    height: 100%;
+    border-radius: inherit;
+    background: var(--primary);
+  }
+}
+
+.split-page__list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: calc(8 * var(--u));
+  box-sizing: border-box;
+  min-height: 0;
+  padding: calc(6 * var(--u)) calc(6 * var(--u)) calc(40 * var(--u));
+  overflow-y: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.split-page__nothing {
+  padding: calc(16 * var(--u)) calc(20 * var(--u));
+  font-size: calc(22 * var(--u));
+}
+
+.split-row {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: calc(22 * var(--u));
+  height: calc(104 * var(--u));
+  padding: 0 calc(24 * var(--u)) 0 calc(16 * var(--u));
+  border-radius: calc(16 * var(--u));
+  outline: none;
+  color: var(--text-strong);
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.05);
+  }
+
+  &[data-selected] {
+    background: var(--surface-3);
+  }
+
+  &[data-focus-visible] {
+    background: var(--primary);
+    color: var(--on-primary);
+
+    small {
+      color: inherit;
+    }
+  }
+}
+
+.split-row__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: calc(4 * var(--u));
+  min-width: 0;
+
+  strong {
+    overflow: hidden;
+    font-family: var(--font-heading);
+    font-size: calc(25 * var(--u));
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  small {
+    color: var(--text);
+    font-size: calc(19 * var(--u));
+  }
+}
+
+.split-page__card {
+  position: absolute;
+  top: calc(20 * var(--u));
+  right: var(--page-x);
+  bottom: calc(40 * var(--u));
+  left: calc(860 * var(--u));
+  overflow: hidden;
+  border: 1px solid var(--secondary-border);
+  border-radius: calc(20 * var(--u));
+  background: var(--surface);
+}
+
+.split-page__cover {
+  height: 38%;
+  background: var(--surface-3);
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 30%;
+  }
+}
+
+.split-page__body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(24 * var(--u));
+  margin-top: calc(-72 * var(--u));
+  padding: 0 calc(56 * var(--u));
+
+  h1 {
+    display: -webkit-box;
+    overflow: hidden;
+    padding-bottom: 0.08em;
+    color: var(--text-strong);
+    font-size: calc(56 * var(--u));
+    font-weight: 700;
+    line-height: 1.06;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  > p {
+    color: #d5dfda;
+    font-size: calc(25 * var(--u));
+    line-height: 1.45;
+  }
+}
+
+.split-page__icon {
+  width: calc(152 * var(--u));
+  height: calc(152 * var(--u));
+  border-radius: calc(26 * var(--u));
+  box-shadow: 0 0 0 calc(8 * var(--u)) var(--surface);
+}
+
+.split-page__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(20 * var(--u)) calc(64 * var(--u));
+  margin: 0;
+
+  dt {
+    color: var(--text-strong);
+    font-size: calc(25 * var(--u));
+    font-weight: 700;
+  }
+
+  dd {
+    margin: calc(6 * var(--u)) 0 0;
+    font-size: calc(19 * var(--u));
+  }
+}
+
+/* Cada origem com a sua cor. */
+.origin-text--medusa dt {
+  color: var(--accent-strong);
+}
+
+.origin-text--emulator dt {
+  color: var(--alert);
+}
+
+.origin-text--steam dt {
+  color: #7ab2ff;
+}

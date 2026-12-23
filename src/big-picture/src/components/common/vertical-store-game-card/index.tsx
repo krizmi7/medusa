@@ -1,3 +1,4 @@
+import { ln } from "@shared/l";
 import "./styles.scss";
 
 import cn from "classnames";
@@ -16,9 +17,12 @@ export interface VerticalStoreGameCardProps {
 
 function getDownloadSourcesLabel(downloadSourceCount: number) {
   const normalizedCount = Math.max(0, downloadSourceCount);
-  const suffix = normalizedCount === 1 ? "source" : "sources";
 
-  return `${normalizedCount} download ${suffix}`;
+  return ln(
+    normalizedCount,
+    "{{count}} fonte de download",
+    "{{count}} fontes de download"
+  );
 }
 
 export function VerticalStoreGameCard({

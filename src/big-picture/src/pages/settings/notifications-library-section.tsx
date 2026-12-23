@@ -1,3 +1,4 @@
+import { l } from "@shared/l";
 import "./notifications-library-section.scss";
 
 import { useEffect, useMemo, useState } from "react";
@@ -68,7 +69,7 @@ export function NotificationsLibrarySection({
         id: "download-notifications-enabled",
         focusId:
           NOTIFICATIONS_LIBRARY_ITEM_FOCUS_IDS.downloadNotificationsEnabled,
-        label: "Enable download notifications",
+        label: l("Avisar quando um download terminar"),
         checked: form.downloadNotificationsEnabled,
         onChange: (checked: boolean) =>
           void updateUserPreferences({ downloadNotificationsEnabled: checked }),
@@ -77,7 +78,7 @@ export function NotificationsLibrarySection({
         id: "repack-updates-notifications-enabled",
         focusId:
           NOTIFICATIONS_LIBRARY_ITEM_FOCUS_IDS.repackUpdatesNotificationsEnabled,
-        label: "Enable repack update notifications",
+        label: l("Avisar quando sair uma versão nova nas fontes"),
         checked: form.repackUpdatesNotificationsEnabled,
         onChange: (checked: boolean) =>
           void updateUserPreferences({
@@ -118,8 +119,8 @@ export function NotificationsLibrarySection({
 
   return (
     <SettingsSection
-      title="Library"
-      description="Choose which library activity notifications Medusa should show."
+      title={l("Biblioteca")}
+      description={l("Quais avisos da biblioteca aparecem.")}
       className={className}
     >
       <VerticalFocusGroup

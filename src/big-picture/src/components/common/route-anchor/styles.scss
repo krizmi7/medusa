@@ -14,7 +14,7 @@
   }
 
   &--active {
-    color: var(--primary);
+    color: var(--text-strong);
     background-color: var(--secondary-hover);
   }
 
@@ -57,7 +57,7 @@
   }
 
   &__label {
-    font-size: 14px;
+    font-size: calc(14 * var(--px));
     font-style: normal;
     font-weight: 400;
     line-height: normal;
@@ -105,7 +105,7 @@
   }
 
   &__label {
-    font-size: 14px;
+    font-size: calc(14 * var(--px));
     font-style: normal;
     font-weight: 400;
     line-height: normal;

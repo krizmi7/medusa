@@ -1,3 +1,4 @@
+import { l } from "@shared/l";
 import "./behavior-section.scss";
 
 import { useEffect, useMemo, useState } from "react";
@@ -107,7 +108,7 @@ export function BehaviorSection({ className }: Readonly<BehaviorSectionProps>) {
       {
         id: "prefer-quit-instead-of-hiding",
         focusId: BEHAVIOR_ITEM_FOCUS_IDS.preferQuitInsteadOfHiding,
-        label: "Quit app instead of hiding",
+        label: l("Fechar de vez em vez de esconder"),
         checked: form.preferQuitInsteadOfHiding,
         disabled: false,
         onChange: (checked: boolean) =>
@@ -116,7 +117,7 @@ export function BehaviorSection({ className }: Readonly<BehaviorSectionProps>) {
       {
         id: "hide-to-tray-on-game-start",
         focusId: BEHAVIOR_ITEM_FOCUS_IDS.hideToTrayOnGameStart,
-        label: "Hide to tray on game start",
+        label: l("Esconder ao abrir um jogo"),
         checked: form.hideToTrayOnGameStart,
         disabled: false,
         onChange: (checked: boolean) =>
@@ -127,7 +128,7 @@ export function BehaviorSection({ className }: Readonly<BehaviorSectionProps>) {
             {
               id: "launch-with-system",
               focusId: BEHAVIOR_ITEM_FOCUS_IDS.runAtStartup,
-              label: "Launch with system",
+              label: l("Abrir junto com o sistema"),
               checked: form.runAtStartup,
               disabled: false,
               onChange: (checked: boolean) =>
@@ -142,7 +143,7 @@ export function BehaviorSection({ className }: Readonly<BehaviorSectionProps>) {
             {
               id: "launch-minimized",
               focusId: BEHAVIOR_ITEM_FOCUS_IDS.startMinimized,
-              label: "Launch minimized",
+              label: l("Abrir minimizada"),
               checked: form.runAtStartup && form.startMinimized,
               disabled: !form.runAtStartup,
               onChange: (checked: boolean) =>
@@ -159,7 +160,7 @@ export function BehaviorSection({ className }: Readonly<BehaviorSectionProps>) {
       {
         id: "launch-to-library-page",
         focusId: BEHAVIOR_ITEM_FOCUS_IDS.launchToLibraryPage,
-        label: "Launch Medusa in library page",
+        label: l("Abrir a Medusa na Biblioteca"),
         checked: form.launchToLibraryPage,
         disabled: false,
         onChange: (checked: boolean) =>
@@ -168,7 +169,7 @@ export function BehaviorSection({ className }: Readonly<BehaviorSectionProps>) {
       {
         id: "launch-in-big-picture",
         focusId: BEHAVIOR_ITEM_FOCUS_IDS.launchInBigPicture,
-        label: "Launch Medusa in Big Picture",
+        label: l("Abrir a Medusa no Big Picture"),
         checked: form.launchInBigPicture,
         disabled: false,
         onChange: (checked: boolean) =>
@@ -179,7 +180,7 @@ export function BehaviorSection({ className }: Readonly<BehaviorSectionProps>) {
             {
               id: "enable-auto-install",
               focusId: BEHAVIOR_ITEM_FOCUS_IDS.enableAutoInstall,
-              label: "Enable auto install",
+              label: l("Instalar sozinha o que baixar"),
               checked: form.enableAutoInstall,
               disabled: false,
               onChange: (checked: boolean) =>
@@ -230,8 +231,8 @@ export function BehaviorSection({ className }: Readonly<BehaviorSectionProps>) {
 
   return (
     <SettingsSection
-      title="Behavior"
-      description="Quality of Life stuff to make your experience better."
+      title={l("Comportamento")}
+      description={l("Pequenos ajustes para o dia a dia.")}
       className={className}
     >
       <VerticalFocusGroup regionId={BEHAVIOR_SECTION_REGION_ID} asChild>

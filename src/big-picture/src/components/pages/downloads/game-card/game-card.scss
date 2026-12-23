@@ -29,7 +29,7 @@
   }
 
   &[data-focused="true"] {
-    outline: 2px solid var(--primary);
+    outline: 3px solid var(--primary);
     outline-offset: 2px;
   }
 }
@@ -123,7 +123,7 @@
 
 .downloads-game-card__title {
   color: var(--text);
-  font-size: 16px;
+  font-size: calc(16 * var(--px));
   font-weight: 500;
   line-height: 1.15;
 }
@@ -132,7 +132,7 @@
 .downloads-game-card__progress-label,
 .downloads-game-card__status-meta {
   color: var(--text);
-  font-size: 14px;
+  font-size: calc(14 * var(--px));
   font-weight: 400;
   line-height: 1.15;
 }
@@ -143,7 +143,7 @@
 
 .downloads-game-card__progress-meta {
   color: var(--text);
-  font-size: 14px;
+  font-size: calc(14 * var(--px));
   font-weight: 400;
   line-height: 1.15;
 }
@@ -186,7 +186,7 @@
 .downloads-game-card__status {
   flex-shrink: 0;
   color: var(--text);
-  font-size: 14px;
+  font-size: calc(14 * var(--px));
   font-weight: 400;
   line-height: 1.15;
   text-align: right;

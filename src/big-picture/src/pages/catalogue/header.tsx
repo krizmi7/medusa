@@ -1,16 +1,23 @@
-import { SortAscendingIcon } from "@phosphor-icons/react";
+import { l } from "@shared/l";
+import { MagnifyingGlassIcon, SortAscendingIcon } from "@phosphor-icons/react";
+import { useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import {
   Chip,
   DropdownSelect,
   FocusItem,
   GridFocusGroup,
+  Input,
   Typography,
 } from "../../components";
+import { focusTextInput } from "../../helpers";
 import { useNavigationActions } from "../../hooks";
 import { useNavigationStore } from "../../stores";
 import {
   CATALOGUE_CLEAR_FILTERS_ID,
+  CATALOGUE_GRID_REGION_ID,
   CATALOGUE_HEADER_CONTROLS_REGION_ID,
+  CATALOGUE_SEARCH_INPUT_ID,
   CATALOGUE_SORT_SELECT_ID,
   getCatalogueActiveFilterChipFocusId,
   getCatalogueFilterHeaderFocusId,
@@ -49,7 +56,8 @@ export function CatalogueHeader({
     developers,
     downloadSourceFingerprints,
   } = values;
-  const { setFocus } = useNavigationActions();
+  const { setFocus, setFocusRegion } = useNavigationActions();
+  const location = useLocation();
   const currentFocusId = useNavigationStore((state) => state.currentFocusId);
   const selectedSortOption =
     CATALOGUE_SORT_OPTIONS.find(
@@ -102,13 +110,25 @@ export function CatalogueHeader({
     getCatalogueActiveFilterChipFocusId(filter.type, filter.value)
   );
   const headerFocusIds = [
+    CATALOGUE_SEARCH_INPUT_ID,
     ...chipFocusIds,
     ...(activeFilters.length > 0 ? [CATALOGUE_CLEAR_FILTERS_ID] : []),
     CATALOGUE_SORT_SELECT_ID,
   ];
   const navigationOverridesById = useCatalogueHeaderNavigation(headerFocusIds);
 
-  const hasActiveFilters = Boolean(title) || activeFilters.length > 0;
+  // Y (Buscar) em outra tela abre o catálogo já com o cursor na busca.
+  const wantsSearch = !!(location.state as { search?: boolean } | null)?.search;
+  useEffect(() => {
+    if (wantsSearch) focusTextInput(CATALOGUE_SEARCH_INPUT_ID);
+  }, [wantsSearch]);
+
+  const leaveSearch = (input: HTMLInputElement) => {
+    input.blur();
+    if (!setFocusRegion(CATALOGUE_GRID_REGION_ID, "down")) {
+      setFocus(CATALOGUE_SORT_SELECT_ID);
+    }
+  };
 
   const restoreHeaderFocus = (sourceId: string, targetId: string) => {
     if (currentFocusId !== sourceId) return;
@@ -167,21 +187,26 @@ export function CatalogueHeader({
     >
       <div className="catalogue-header__summary">
         <div className="catalogue-header__search-term">
-          {hasActiveFilters ? (
-            <Typography
-              variant="label"
-              className="catalogue-header__search-term-text"
-            >
-              Showing search results for {title && <q>{title}</q>}
-            </Typography>
-          ) : (
-            <Typography
-              variant="label"
-              className="catalogue-header__search-term-text"
-            >
-              Sorted by: {selectedSortOption.label}
-            </Typography>
-          )}
+          <Input
+            focusId={CATALOGUE_SEARCH_INPUT_ID}
+            focusNavigationOverrides={
+              navigationOverridesById[CATALOGUE_SEARCH_INPUT_ID]
+            }
+            placeholder={l("Procurar no catálogo")}
+            iconLeft={<MagnifyingGlassIcon size={24} />}
+            value={title ?? ""}
+            maxLength={255}
+            spellCheck={false}
+            autoComplete="off"
+            onChange={(event) =>
+              updateSearchParams({ title: event.target.value })
+            }
+            onKeyDown={(event) => {
+              if (!["Escape", "Enter", "ArrowDown"].includes(event.key)) return;
+              event.preventDefault();
+              leaveSearch(event.currentTarget);
+            }}
+          />
         </div>
 
         <div className="catalogue-header__filters">
@@ -222,7 +247,7 @@ export function CatalogueHeader({
                     variant="label"
                     className="catalogue-header__filters__clear-button-text"
                   >
-                    Clear all
+                    {l("Limpar tudo")}
                   </Typography>
                 </button>
               </FocusItem>
@@ -234,10 +259,10 @@ export function CatalogueHeader({
       <div className="catalogue-header__sort">
         <DropdownSelect
           className="catalogue-header__sort-select"
-          label="Sort by"
+          label={l("Ordenar por")}
           hideLabel
           leadingIcon={<SortAscendingIcon size={22} />}
-          ariaLabel="Sort catalogue games"
+          ariaLabel={l("Ordenar os jogos do catálogo")}
           focusId={CATALOGUE_SORT_SELECT_ID}
           focusNavigationOverrides={{
             ...navigationOverridesById[CATALOGUE_SORT_SELECT_ID],
@@ -249,7 +274,7 @@ export function CatalogueHeader({
           value={selectedSortOption.value}
           options={CATALOGUE_SORT_OPTIONS.map(({ value, label }) => ({
             value,
-            label,
+            label: l(label),
           }))}
           onValueChange={handleSortChange}
         />

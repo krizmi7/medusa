@@ -1,3 +1,4 @@
+import { l } from "@shared/l";
 import type { LibraryGame, ShopAssets } from "@types";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { MouseEventHandler } from "react";
@@ -26,12 +27,8 @@ import {
   getBigPictureGameAchievementsPath,
   getBigPictureGameDetailsPath,
   getGameLandscapeImageSource,
-  getItemFocusTarget,
 } from "../../helpers";
-import {
-  BIG_PICTURE_HEADER_REGION_ID,
-  BIG_PICTURE_SIDEBAR_ITEM_IDS,
-} from "../../layout";
+import { BIG_PICTURE_HEADER_REGION_ID } from "../../layout";
 import {
   ChallengeGameCard,
   ContextMenu,
@@ -502,7 +499,7 @@ export default function Home() {
   ): FocusOverrides => ({
     ...(index === 0
       ? {
-          left: getItemFocusTarget(BIG_PICTURE_SIDEBAR_ITEM_IDS.home),
+          left: { type: "block" },
         }
       : {}),
     ...(index === games.length - 1
@@ -531,7 +528,7 @@ export default function Home() {
   ): FocusOverrides => ({
     ...(index === 0
       ? {
-          left: getItemFocusTarget(BIG_PICTURE_SIDEBAR_ITEM_IDS.home),
+          left: { type: "block" },
         }
       : {}),
     ...(index === games.length - 1
@@ -566,7 +563,7 @@ export default function Home() {
           upNavigationTarget={heroUpNavigationTarget}
         />
         <FocusCarousel
-          title="Popular in your sources"
+          title={l("Populares nas suas fontes")}
           cardVariant="vertical"
           games={weeklyGames}
           regionId={HOME_WEEKLY_GAMES_CAROUSEL_REGION_ID}
@@ -579,7 +576,7 @@ export default function Home() {
           showRightFade
         />
         <FocusCarousel
-          title="Trending Right Now"
+          title={l("Em alta agora")}
           cardVariant="horizontal"
           games={hotGames}
           regionId={HOME_TRENDING_GAMES_CAROUSEL_REGION_ID}
@@ -594,7 +591,7 @@ export default function Home() {
         {hardPlatinums.length > 0 ? (
           <section className="home-page__challenge-section">
             <h2 className="home-page__challenge-title">
-              Challenge yourself: Hard platinums
+              {l("Desafio: platinas difíceis")}
             </h2>
             <GridFocusGroup
               className="home-page__challenge-grid"
@@ -640,7 +637,7 @@ export default function Home() {
                         navigate(getBigPictureGameDetailsPath(game));
                       },
                       press: {
-                        y: () => {
+                        x: () => {
                           openChallengeContextMenuSecondary();
                         },
                       },
@@ -668,7 +665,7 @@ export default function Home() {
         ) : null}
 
         <ContextMenu
-          ariaLabel="Game context menu"
+          ariaLabel={l("Opções do jogo")}
           items={menuItems}
           position={menuState.position}
           restoreFocusId={menuState.restoreFocusId}
@@ -693,16 +690,21 @@ export default function Home() {
             visible
             title={
               pendingAction.type === "remove-files"
-                ? "Remove downloaded files?"
-                : "Remove from library?"
+                ? l("Apagar os arquivos baixados?")
+                : l("Remover da biblioteca?")
             }
             description={
               pendingAction.type === "remove-files"
-                ? "This deletes the downloaded game files from disk."
-                : `Remove ${pendingAction.game.title} from your library. Downloaded files will not be deleted.`
+                ? l("Os arquivos deste jogo serão apagados do disco.")
+                : l(
+                    "{{title}} sai da sua biblioteca. Os arquivos baixados continuam no disco.",
+                    { title: pendingAction.game.title }
+                  )
             }
             confirmLabel={
-              pendingAction.type === "remove-files" ? "Remove files" : "Remove"
+              pendingAction.type === "remove-files"
+                ? l("Apagar arquivos")
+                : l("Remover")
             }
             danger
             loading={isSubmittingAction}

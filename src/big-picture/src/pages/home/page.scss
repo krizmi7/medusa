@@ -20,7 +20,7 @@
 .home-page__challenge-title {
   margin: 0;
   color: var(--text);
-  font-size: 24px;
+  font-size: calc(24 * var(--px));
   font-weight: 700;
   line-height: 1.1;
 }

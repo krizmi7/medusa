@@ -1,3 +1,4 @@
+import { l } from "@shared/l";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { HorizontalFocusGroup } from "../../components";
 import {
@@ -19,7 +20,7 @@ import { useCatalogueData } from "./use-catalogue-data";
 import "./page.scss";
 
 export default function Catalogue() {
-  useHeaderTitle("Catalogue");
+  useHeaderTitle(l("Catálogo"));
   const { setFocus } = useNavigationActions();
   const pageRef = useRef<HTMLElement | null>(null);
   const releaseAutoScrollSuppressionTimeoutRef = useRef<ReturnType<

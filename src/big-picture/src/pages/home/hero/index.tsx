@@ -1,3 +1,4 @@
+import { l } from "@shared/l";
 import {
   DownloadSimpleIcon,
   PlayIcon,
@@ -20,12 +21,7 @@ import {
   getBigPictureGameDetailsPath,
   getItemFocusTarget,
 } from "../../../helpers";
-import {
-  useBigPictureToast,
-  useDominantColor,
-  useLibraryGameState,
-} from "../../../hooks";
-import { BIG_PICTURE_SIDEBAR_ITEM_IDS } from "../../../layout";
+import { useBigPictureToast, useLibraryGameState } from "../../../hooks";
 import type { FocusOverrideTarget, FocusOverrides } from "../../../services";
 import {
   HOME_HERO_ACTIONS_REGION_ID,
@@ -62,9 +58,6 @@ export function HomePageHero({
   const [shouldShowLogoFallback, setShouldShowLogoFallback] = useState(false);
   const { backgroundLayers, getLayerEventHandlers } = useHeroBackgroundLayers(
     featuredGame?.libraryHeroImageUrl
-  );
-  const dominantColor = useDominantColor(
-    featuredGame?.libraryHeroImageUrl ?? null
   );
   const isInLibrary = gameState.isInLibrary;
   const secondActionFocusId = isInLibrary
@@ -113,8 +106,7 @@ export function HomePageHero({
 
       const { title, ...toastOptions } = await buildLibraryToastOptions(
         featuredGame,
-        "added",
-        { color: dominantColor }
+        "added"
       );
       showSuccessToast(title, toastOptions);
     } finally {
@@ -155,7 +147,7 @@ export function HomePageHero({
   };
 
   const openGamePageNavigationOverrides: FocusOverrides = {
-    left: getItemFocusTarget(BIG_PICTURE_SIDEBAR_ITEM_IDS.home),
+    left: { type: "block" },
     right: getItemFocusTarget(secondActionFocusId),
     up: heroUpNavigationTarget,
     down: heroDownNavigationTarget,
@@ -173,7 +165,7 @@ export function HomePageHero({
           size="large"
           variant="primary"
         >
-          Launch Game
+          {l("Jogar")}
         </Button>
       );
     } else {
@@ -186,7 +178,7 @@ export function HomePageHero({
           size="large"
           variant="primary"
         >
-          Download Game
+          {l("Baixar o jogo")}
         </Button>
       );
     }
@@ -201,7 +193,7 @@ export function HomePageHero({
         size="large"
         variant="secondary"
       >
-        Add to Library
+        {l("Adicionar à biblioteca")}
       </Button>
     );
   }
@@ -262,12 +254,11 @@ export function HomePageHero({
             <Button
               focusId={HOME_HERO_OPEN_GAME_PAGE_ID}
               focusNavigationOverrides={openGamePageNavigationOverrides}
-              color={dominantColor ?? undefined}
               onClick={openGamePage}
               size="large"
               variant="primary"
             >
-              View Details
+              {l("Página do jogo")}
             </Button>
 
             {heroSecondaryAction}

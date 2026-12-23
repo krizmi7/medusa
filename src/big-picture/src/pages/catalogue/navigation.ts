@@ -5,6 +5,7 @@ export const CATALOGUE_PAGINATION_REGION_ID = "catalogue-pagination";
 export const CATALOGUE_FILTERS_REGION_ID = "catalogue-filters";
 export const CATALOGUE_EMPTY_STATE_ID = "catalogue-empty-state";
 export const CATALOGUE_ERROR_STATE_ID = "catalogue-error-state";
+export const CATALOGUE_SEARCH_INPUT_ID = "catalogue-search-input";
 export const CATALOGUE_SORT_SELECT_ID = "catalogue-sort-select";
 export const CATALOGUE_CLEAR_FILTERS_ID = "catalogue-clear-filters";
 export const CATALOGUE_PAGINATION_FIRST_ID = "catalogue-pagination:first";

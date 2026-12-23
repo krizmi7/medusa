@@ -1,3 +1,4 @@
+import { l } from "@shared/l";
 import "./content.scss";
 
 import { useEffect, useMemo, useState } from "react";
@@ -68,7 +69,7 @@ export function ContentSettingsSection({
       {
         id: "autoplay-game-trailers",
         focusId: CONTENT_ITEM_FOCUS_IDS.autoplayGameTrailers,
-        label: "Autoplay trailers on game page",
+        label: l("Tocar os trailers sozinhos na página do jogo"),
         checked: form.autoplayGameTrailers,
         onChange: (checked: boolean) =>
           void updateUserPreferences({ autoplayGameTrailers: checked }),
@@ -76,7 +77,7 @@ export function ContentSettingsSection({
       {
         id: "disable-nsfw-alert",
         focusId: CONTENT_ITEM_FOCUS_IDS.disableNsfwAlert,
-        label: "Disable NSFW alert",
+        label: l("Desligar o aviso de conteúdo adulto"),
         checked: form.disableNsfwAlert,
         onChange: (checked: boolean) =>
           void updateUserPreferences({ disableNsfwAlert: checked }),
@@ -84,7 +85,7 @@ export function ContentSettingsSection({
       {
         id: "show-hidden-achievements-description",
         focusId: CONTENT_ITEM_FOCUS_IDS.showHiddenAchievementsDescription,
-        label: "Show hidden achievement description",
+        label: l("Mostrar a descrição das conquistas ocultas"),
         checked: form.showHiddenAchievementsDescription,
         onChange: (checked: boolean) =>
           void updateUserPreferences({
@@ -94,7 +95,7 @@ export function ContentSettingsSection({
       {
         id: "enable-steam-achievements",
         focusId: CONTENT_ITEM_FOCUS_IDS.enableSteamAchievements,
-        label: "Enable search for Steam achievements",
+        label: l("Ler também as conquistas da Steam"),
         checked: form.enableSteamAchievements,
         onChange: (checked: boolean) =>
           void updateUserPreferences({ enableSteamAchievements: checked }),
@@ -142,8 +143,10 @@ export function ContentSettingsSection({
       }
     >
       <SettingsSection
-        title="Preferences"
-        description="Choose how Medusa should handle trailers, content warnings, and achievement details."
+        title={l("Preferências")}
+        description={l(
+          "Trailers, avisos de conteúdo e detalhes das conquistas."
+        )}
       >
         <VerticalFocusGroup regionId={CONTENT_SECTION_REGION_ID} asChild>
           <div className="content-settings-section__content">

@@ -29,6 +29,7 @@ export interface DownloadsHeroSnapshot {
   accentImageUrl: string | null;
   accentColor: string | null;
   pauseOrResumeLabel: string;
+  pauseOrResumeAction: "pause" | "resume";
   canPauseOrResume: boolean;
   progressPanel: DownloadsHeroProgressPanelState;
   networkPanel: DownloadsHeroNetworkPanelState;

@@ -1,3 +1,4 @@
+import { l } from "@shared/l";
 import type { LibraryGame } from "@types";
 import { useMemo } from "react";
 
@@ -69,7 +70,7 @@ export function LibraryGameContextMenu({
 
   return (
     <ContextMenu
-      ariaLabel="Game context menu"
+      ariaLabel={l("Opções do jogo")}
       items={items}
       visible={visible}
       position={position}

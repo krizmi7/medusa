@@ -1,3 +1,4 @@
+import { l, ln, locale } from "@shared/l";
 import { isYesterday, parseISO } from "date-fns";
 
 const UTC_SUFFIX = "Z";
@@ -20,16 +21,24 @@ export function formatPlayedTime(
 
   if (totalSeconds < 60) {
     const seconds = Math.max(1, totalSeconds);
-    return `${seconds} ${seconds === 1 ? "second" : "seconds"} played`;
+    return ln(
+      seconds,
+      "{{count}} segundo jogado",
+      "{{count}} segundos jogados"
+    );
   }
 
   const totalMinutes = Math.floor(totalSeconds / 60);
   if (totalMinutes < 60) {
-    return `${totalMinutes} ${totalMinutes === 1 ? "minute" : "minutes"} played`;
+    return ln(
+      totalMinutes,
+      "{{count}} minuto jogado",
+      "{{count}} minutos jogados"
+    );
   }
 
   const totalHours = Math.floor(totalMinutes / 60);
-  return `${totalHours} ${totalHours === 1 ? "hour" : "hours"} played`;
+  return ln(totalHours, "{{count}} hora jogada", "{{count}} horas jogadas");
 }
 
 export function formatRelativeDate(
@@ -68,9 +77,9 @@ export function formatRelativeDate(
   const diffMs = Math.max(0, now.getTime() - date.getTime());
   const diffSec = Math.floor(diffMs / 1000);
 
-  if (diffSec < 60) return "just now";
+  if (diffSec < 60) return l("agora mesmo");
 
-  const rtf = new Intl.RelativeTimeFormat(options?.locale ?? "en", {
+  const rtf = new Intl.RelativeTimeFormat(options?.locale ?? locale(), {
     numeric: "always",
   });
 
@@ -80,7 +89,10 @@ export function formatRelativeDate(
   const hours = Math.floor(minutes / 60);
   if (hours < 24) return rtf.format(-hours, "hour");
 
-  if (isYesterday(date)) return "yesterday";
+  const auto = new Intl.RelativeTimeFormat(options?.locale ?? locale(), {
+    numeric: "auto",
+  });
+  if (isYesterday(date)) return auto.format(-1, "day");
 
   const days = Math.floor(hours / 24);
   if (days < 30) return rtf.format(-days, "day");
@@ -89,7 +101,7 @@ export function formatRelativeDate(
   if (months < 12) return rtf.format(-Math.max(months, 1), "month");
 
   const years = Math.floor(days / 365);
-  if (years === 1) return "last year";
+  if (years === 1) return auto.format(-1, "year");
 
   return rtf.format(-years, "year");
 }

@@ -1,3 +1,4 @@
+import { l, msg } from "@shared/l";
 import "./styles.scss";
 
 import { AnimatePresence, motion } from "framer-motion";
@@ -17,7 +18,11 @@ import {
   useNavigationActions,
   useNavigationScreenActions,
 } from "../../../hooks";
-import { useNavigationStore, useVirtualKeyboardStore } from "../../../stores";
+import {
+  useGamepadStore,
+  useNavigationStore,
+  useVirtualKeyboardStore,
+} from "../../../stores";
 import { GamepadButtonType } from "../../../types";
 
 type EditableTarget = HTMLInputElement | HTMLTextAreaElement | HTMLElement;
@@ -85,7 +90,7 @@ const ALPHABETIC_KEY_LAYOUT: VirtualKeyboardLayoutKey[] = [
     row: 2,
     column: index + 1,
   })),
-  { type: "clear", label: "Clear", row: 2, column: 11 },
+  { type: "clear", label: msg("Limpar"), row: 2, column: 11 },
   ..."asdfghjkl/".split("").map((value, index) => ({
     type: "character" as const,
     label: value,
@@ -103,7 +108,7 @@ const ALPHABETIC_KEY_LAYOUT: VirtualKeyboardLayoutKey[] = [
     column: index + 2,
   })),
   { type: "toggle-layer", label: "123#", row: 5, column: 1, columnSpan: 2 },
-  { type: "space", label: "Space", row: 5, column: 3, columnSpan: 7 },
+  { type: "space", label: msg("Espaço"), row: 5, column: 3, columnSpan: 7 },
   { type: "cursor-left", label: "←", row: 5, column: 10 },
   { type: "cursor-right", label: "→", row: 5, column: 11 },
 ];
@@ -123,7 +128,7 @@ const SYMBOLS_KEY_LAYOUT: VirtualKeyboardLayoutKey[] = [
     row: 2,
     column: index + 1,
   })),
-  { type: "clear", label: "Clear", row: 2, column: 11 },
+  { type: "clear", label: msg("Limpar"), row: 2, column: 11 },
   ...["!", "?", ":", ";", "'", '"', "/", "\\", "_", "="].map(
     (value, index) => ({
       type: "character" as const,
@@ -142,7 +147,7 @@ const SYMBOLS_KEY_LAYOUT: VirtualKeyboardLayoutKey[] = [
     column: index + 1,
   })),
   { type: "toggle-layer", label: "ABC", row: 5, column: 1, columnSpan: 2 },
-  { type: "space", label: "Space", row: 5, column: 3, columnSpan: 7 },
+  { type: "space", label: msg("Espaço"), row: 5, column: 3, columnSpan: 7 },
   { type: "cursor-left", label: "←", row: 5, column: 10 },
   { type: "cursor-right", label: "→", row: 5, column: 11 },
 ];
@@ -694,7 +699,7 @@ export function VirtualKeyboardProvider() {
   }, [pulseKey, toggleLayer]);
 
   const hotkeySpace = useCallback(() => {
-    pulseKey(getKeyId({ type: "space", label: "Space" }));
+    pulseKey(getKeyId({ type: "space", label: l("Espaço") }));
     insertText(" ");
   }, [insertText, pulseKey]);
 
@@ -916,6 +921,9 @@ export function VirtualKeyboardProvider() {
 
       if (!isEditableTarget(nextTarget)) return;
 
+      // Sem controle ligado, quem escreve tem teclado de verdade.
+      if (!useGamepadStore.getState().hasGamepadConnected) return;
+
       if (suppressedTargetRef.current === nextTarget) return;
 
       const isNewTarget = activeTargetRef.current !== nextTarget;
@@ -1100,7 +1108,7 @@ export function VirtualKeyboardProvider() {
                 ref={keyboardRef}
                 className="virtual-keyboard"
                 role="dialog"
-                aria-label="Virtual keyboard"
+                aria-label={l("Teclado na tela")}
                 initial={{ y: 32, scale: 0.98 }}
                 animate={{ y: 0, scale: 1 }}
                 exit={{ y: 24, scale: 0.98 }}
@@ -1123,8 +1131,8 @@ export function VirtualKeyboardProvider() {
                       key.type === "character" &&
                       layer === "alphabetic" &&
                       isShiftActive
-                        ? key.label.toUpperCase()
-                        : key.label;
+                        ? l(key.label).toUpperCase()
+                        : l(key.label);
                     const shortcutLabel = getKeyShortcutLabel(key, layer);
 
                     return (

@@ -1,0 +1,27 @@
+.achievement-image {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: calc(72 * var(--u));
+  height: calc(72 * var(--u));
+  overflow: hidden;
+  border-radius: calc(14 * var(--u));
+  background: var(--surface-3);
+  color: var(--text-secondary);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  svg {
+    width: 48%;
+    height: 48%;
+  }
+
+  &--locked img {
+    filter: grayscale(1);
+    opacity: 0.6;
+  }
+}

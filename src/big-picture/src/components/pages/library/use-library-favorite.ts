@@ -1,3 +1,4 @@
+import { l } from "@shared/l";
 import type { LibraryGame } from "@types";
 import { useCallback, useState } from "react";
 import { IS_DESKTOP } from "../../../constants";
@@ -34,9 +35,11 @@ export function useLibraryFavorite(updateLibrary: () => Promise<void>) {
         showSuccessToast(title, toastOptions);
       } catch {
         const toastOptions = await buildGameToastVisualOptions(game);
-        showErrorToast("Failed to update favorites", {
+        showErrorToast(l("Não foi possível mudar os favoritos"), {
           ...toastOptions,
-          message: `${game.title} couldn't be updated right now.`,
+          message: l("{{title}} não pôde ser atualizado agora.", {
+            title: game.title,
+          }),
         });
       } finally {
         setFavoriteLoadingGameId(null);

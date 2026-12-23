@@ -1,4 +1,4 @@
-import type { LibraryGame } from "@types";
+import { l } from "@shared/l";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   useCallback,
@@ -9,20 +9,20 @@ import {
 } from "react";
 import { useSearchParams } from "react-router-dom";
 import { IS_DESKTOP } from "../../constants";
-import { buildLibraryToastOptions } from "../../helpers";
+import { focusTextInput } from "../../helpers";
 import {
-  useBigPictureToast,
+  useButtonHints,
   useGameCollections,
   useLibrary,
-  useNavigation,
+  useNavigationScreenActions,
 } from "../../hooks";
+import { isShellActive } from "../../layout";
 import {
   isBuiltinLibraryTab,
   type LibraryViewMode,
   LibraryFocusGrid,
   LibraryFilters,
   LibraryFocusList,
-  LibraryGameContextMenu,
   LibraryHero,
   VerticalFocusGroup,
   LIBRARY_SECONDARY_FILTER_STORAGE_KEY,
@@ -34,33 +34,15 @@ import {
   type LibrarySortOption,
   isLibrarySecondaryFilter,
   isLibrarySortOption,
-  useLibraryFavorite,
-  useLibraryLaunchGame,
+  useLibraryGameMenu,
   useLibraryPageData,
 } from "../../components";
-import { ConfirmationModal, DownloadGameModal } from "../../components/modals";
 import {
   LIBRARY_FILTERS_SEARCH_INPUT_ID,
   LIBRARY_PAGE_REGION_ID,
 } from "../../components/pages/library/navigation";
-import { logger } from "@renderer/logger";
 
 import "./page.scss";
-
-interface GameContextMenuState {
-  game: LibraryGame | null;
-  visible: boolean;
-  position: { x: number; y: number };
-  restoreFocusId: string | null;
-}
-
-interface PendingLibraryAction {
-  type: "remove-files" | "remove-from-library";
-  game: LibraryGame;
-  restoreFocusId: string | null;
-}
-
-const DEFAULT_MENU_POSITION = { x: 0, y: 0 };
 
 function getInitialLibraryViewMode(): LibraryViewMode {
   return getInitialLibraryStoredValue(
@@ -106,9 +88,6 @@ function getInitialLibraryStoredValue<TValue extends string>(
 
 export default function LibraryPage() {
   const hasMountedContentRef = useRef(false);
-  const downloadModalRestoreFocusIdRef = useRef<string | null>(null);
-  const { setFocus } = useNavigation();
-  const { showSuccessToast } = useBigPictureToast();
   const { library, updateLibrary } = useLibrary();
   const { collections, loadCollections } = useGameCollections();
   const [searchParams] = useSearchParams();
@@ -125,18 +104,6 @@ export default function LibraryPage() {
     getInitialLibrarySecondaryFilter
   );
   const [search, setSearch] = useState("");
-  const [contextMenuState, setContextMenuState] =
-    useState<GameContextMenuState>({
-      game: null,
-      visible: false,
-      position: DEFAULT_MENU_POSITION,
-      restoreFocusId: null,
-    });
-  const [pendingAction, setPendingAction] =
-    useState<PendingLibraryAction | null>(null);
-  const [isSubmittingAction, setIsSubmittingAction] = useState(false);
-  const { favoriteLoadingGameId, toggleFavorite } =
-    useLibraryFavorite(updateLibrary);
   const {
     filteredLibrary,
     filterCounts,
@@ -161,166 +128,30 @@ export default function LibraryPage() {
     globalThis.window.dispatchEvent(new Event("library-update"));
   }, [loadCollections, updateLibrary]);
 
-  const handleOpenGameContextMenu = useCallback(
-    (
-      game: LibraryGame,
-      position: { x: number; y: number },
-      restoreFocusId: string
-    ) => {
-      setContextMenuState({
-        game,
-        visible: true,
-        position,
-        restoreFocusId,
-      });
-    },
-    []
-  );
+  const {
+    elements: gameMenuElements,
+    favoriteLoadingGameId,
+    menuGameId,
+    openMenu,
+    toggleFavorite,
+  } = useLibraryGameMenu({
+    onLibraryChanged: refreshLibraryData,
+    fallbackFocusId: LIBRARY_FILTERS_SEARCH_INPUT_ID,
+  });
 
-  const handleCloseGameContextMenu = useCallback(() => {
-    setContextMenuState((currentState) => ({
-      ...currentState,
-      visible: false,
-    }));
-  }, []);
-
-  const [downloadModalGame, setDownloadModalGame] =
-    useState<LibraryGame | null>(null);
-
-  const openDownloadModalFromContextMenu = useCallback(
-    (game: LibraryGame) => {
-      const restoreFocusId = contextMenuState.restoreFocusId;
-      downloadModalRestoreFocusIdRef.current = restoreFocusId;
-
-      globalThis.window.requestAnimationFrame(() => {
-        setDownloadModalGame(game);
-      });
-    },
-    [contextMenuState.restoreFocusId]
-  );
-
-  const handleCloseDownloadModal = useCallback(() => {
-    const restoreFocusId = downloadModalRestoreFocusIdRef.current;
-
-    downloadModalRestoreFocusIdRef.current = null;
-    setDownloadModalGame(null);
-
-    if (!restoreFocusId) return;
-
-    globalThis.window.requestAnimationFrame(() => {
-      setFocus(restoreFocusId);
-    });
-  }, [setFocus]);
-
-  const handleLaunchOrDownload = useLibraryLaunchGame(
-    useCallback(
-      (game: LibraryGame) => {
-        openDownloadModalFromContextMenu(game);
+  useNavigationScreenActions({
+    press: {
+      y: () => {
+        if (isShellActive()) focusTextInput(LIBRARY_FILTERS_SEARCH_INPUT_ID);
       },
-      [openDownloadModalFromContextMenu]
-    )
-  );
-
-  const handleRequestRemoveFiles = useCallback(
-    (game: LibraryGame) => {
-      setPendingAction({
-        type: "remove-files",
-        game,
-        restoreFocusId: contextMenuState.restoreFocusId,
-      });
     },
-    [contextMenuState.restoreFocusId]
-  );
-
-  const handleRequestRemoveFromLibrary = useCallback(
-    (game: LibraryGame) => {
-      setPendingAction({
-        type: "remove-from-library",
-        game,
-        restoreFocusId: contextMenuState.restoreFocusId,
-      });
-    },
-    [contextMenuState.restoreFocusId]
-  );
-
-  const handleClosePendingAction = useCallback(() => {
-    const restoreFocusId = pendingAction?.restoreFocusId ?? null;
-
-    setPendingAction(null);
-    setIsSubmittingAction(false);
-
-    if (!restoreFocusId) return;
-
-    globalThis.window.requestAnimationFrame(() => {
-      setFocus(restoreFocusId);
-    });
-  }, [pendingAction?.restoreFocusId, setFocus]);
-
-  const handleConfirmPendingAction = useCallback(async () => {
-    const currentAction = pendingAction;
-
-    if (!currentAction || !IS_DESKTOP) return;
-
-    setIsSubmittingAction(true);
-
-    try {
-      const { game } = currentAction;
-
-      if (
-        game.download?.status === "active" ||
-        game.download?.status === "extracting" ||
-        game.download?.extracting
-      ) {
-        await globalThis.window.electron.cancelGameDownload(
-          game.shop,
-          game.objectId
-        );
-      } else if (currentAction.type === "remove-files") {
-        if (game.download?.status === "seeding") {
-          await globalThis.window.electron.pauseGameSeed(
-            game.shop,
-            game.objectId
-          );
-        }
-      }
-
-      if (currentAction.type === "remove-files") {
-        await globalThis.window.electron.deleteGameFolder(
-          game.shop,
-          game.objectId
-        );
-      } else {
-        await globalThis.window.electron.removeGameFromLibrary(
-          game.shop,
-          game.objectId
-        );
-      }
-
-      await refreshLibraryData();
-
-      if (currentAction.type === "remove-from-library") {
-        const { title, ...toastOptions } = await buildLibraryToastOptions(
-          game,
-          "removed"
-        );
-        showSuccessToast(title, toastOptions);
-      }
-
-      setPendingAction(null);
-      setIsSubmittingAction(false);
-
-      globalThis.window.requestAnimationFrame(() => {
-        setFocus(
-          currentAction.type === "remove-from-library"
-            ? LIBRARY_FILTERS_SEARCH_INPUT_ID
-            : (currentAction.restoreFocusId ?? LIBRARY_FILTERS_SEARCH_INPUT_ID)
-        );
-      });
-    } catch (error) {
-      logger.error("Failed to execute library action", error);
-      setIsSubmittingAction(false);
-    }
-  }, [pendingAction, refreshLibraryData, setFocus, showSuccessToast]);
+  });
+  useButtonHints([
+    { button: "a", label: l("Selecionar") },
+    { button: "x", label: l("Opções") },
+    { button: "y", label: l("Buscar") },
+    { button: "b", label: l("Voltar") },
+  ]);
 
   useEffect(() => {
     updateLibrary();
@@ -398,7 +229,7 @@ export default function LibraryPage() {
       <section className="library-page">
         <VerticalFocusGroup regionId={LIBRARY_PAGE_REGION_ID}>
           <div className="library-page__empty">
-            <p>No games in library</p>
+            <p>{l("Nenhum jogo na biblioteca")}</p>
           </div>
         </VerticalFocusGroup>
       </section>
@@ -457,22 +288,14 @@ export default function LibraryPage() {
               {viewMode === "list" ? (
                 <LibraryFocusList
                   games={filteredLibrary}
-                  contextMenuGameId={
-                    contextMenuState.visible
-                      ? (contextMenuState.game?.id ?? null)
-                      : null
-                  }
-                  onOpenContextMenu={handleOpenGameContextMenu}
+                  contextMenuGameId={menuGameId}
+                  onOpenContextMenu={openMenu}
                 />
               ) : (
                 <LibraryFocusGrid
                   games={filteredLibrary}
-                  contextMenuGameId={
-                    contextMenuState.visible
-                      ? (contextMenuState.game?.id ?? null)
-                      : null
-                  }
-                  onOpenContextMenu={handleOpenGameContextMenu}
+                  contextMenuGameId={menuGameId}
+                  onOpenContextMenu={openMenu}
                 />
               )}
             </motion.div>
@@ -480,50 +303,7 @@ export default function LibraryPage() {
         </VerticalFocusGroup>
       </section>
 
-      <LibraryGameContextMenu
-        game={contextMenuState.game}
-        visible={contextMenuState.visible}
-        position={contextMenuState.position}
-        restoreFocusId={contextMenuState.restoreFocusId}
-        isFavoriteLoading={favoriteLoadingGameId === contextMenuState.game?.id}
-        onClose={handleCloseGameContextMenu}
-        onLaunchOrDownload={handleLaunchOrDownload}
-        onToggleFavorite={toggleFavorite}
-        onUninstall={handleRequestRemoveFiles}
-        onRemoveFromLibrary={handleRequestRemoveFromLibrary}
-      />
-
-      {pendingAction ? (
-        <ConfirmationModal
-          visible
-          title={
-            pendingAction.type === "remove-files"
-              ? "Remove downloaded files?"
-              : "Remove from library?"
-          }
-          description={
-            pendingAction.type === "remove-files"
-              ? "This deletes the downloaded game files from disk."
-              : `Remove ${pendingAction.game.title} from your library. Downloaded files will not be deleted.`
-          }
-          confirmLabel={
-            pendingAction.type === "remove-files" ? "Remove files" : "Remove"
-          }
-          danger
-          loading={isSubmittingAction}
-          onClose={handleClosePendingAction}
-          onConfirm={handleConfirmPendingAction}
-        />
-      ) : null}
-
-      {downloadModalGame ? (
-        <DownloadGameModal
-          key={downloadModalGame.id}
-          visible
-          onClose={handleCloseDownloadModal}
-          game={downloadModalGame}
-        />
-      ) : null}
+      {gameMenuElements}
     </>
   );
 }

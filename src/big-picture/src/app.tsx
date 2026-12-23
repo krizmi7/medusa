@@ -1,21 +1,20 @@
 import { Fragment, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Outlet, useLocation } from "react-router-dom";
 import {
   BIG_PICTURE_APP_LAYER_ID,
   BIG_PICTURE_CONTENT_REGION_ID,
   BIG_PICTURE_SHELL_REGION_ID,
   getBigPictureContentEntryRegionIdFromPathname,
-  BIG_PICTURE_SIDEBAR_ITEM_IDS,
-  getBigPictureGameRouteMatch,
-  getBigPictureSidebarLibraryGameFocusId,
-  getBigPictureSidebarItemIdFromPathname,
-  Header,
-  Sidebar,
+  HintBar,
+  normalizeBigPicturePathname,
+  QuickMenu,
+  ShellActions,
+  TopBar,
 } from "./layout";
 import { IS_DESKTOP } from "./constants";
 import { useNavigation } from "./hooks";
 import {
-  HorizontalFocusGroup,
   NavigationHistoryBridge,
   NavigationLayer,
   NavigationAutoScrollBridge,
@@ -26,26 +25,17 @@ import {
   BigPictureToastHost,
   VirtualKeyboardProvider,
 } from "./components";
-import { getItemFocusTarget } from "./helpers";
-import type { FocusOverrides } from "./services";
 
 import "./styles/globals.scss";
 
 export default function App() {
-  const { pathname } = useLocation();
+  const { pathname, state } = useLocation();
+  const opensInSearch = !!(state as { search?: boolean } | null)?.search;
+  const { i18n } = useTranslation();
   const { nodes, regions, setFocusRegion } = useNavigation();
   const [pendingRouteFocusPathname, setPendingRouteFocusPathname] = useState<
     string | null
   >(pathname);
-  const activeSidebarItemId = getBigPictureSidebarItemIdFromPathname(pathname);
-  const activeGameRoute = getBigPictureGameRouteMatch(pathname);
-  const leftSidebarTargetId = activeGameRoute
-    ? getBigPictureSidebarLibraryGameFocusId(activeGameRoute)
-    : (activeSidebarItemId ?? BIG_PICTURE_SIDEBAR_ITEM_IDS.library);
-  const contentNavigationOverrides: FocusOverrides = {
-    left: getItemFocusTarget(leftSidebarTargetId),
-  };
-
   useEffect(() => {
     if (!IS_DESKTOP) {
       document.documentElement.style.colorScheme = "dark";
@@ -53,7 +43,9 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    setPendingRouteFocusPathname(pathname);
+    // Quem abriu a tela pela busca já está com o cursor no campo.
+    setPendingRouteFocusPathname(opensInSearch ? null : pathname);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
 
   useEffect(() => {
@@ -66,21 +58,17 @@ export default function App() {
     const hasRegion = regions.some((region) => region.id === entryRegionId);
     if (!hasRegion) return;
 
+    // Nas listas, voltar para a tela devolve o foco ao item de antes.
+    const normalized = normalizeBigPicturePathname(pathname);
     const focusedId = setFocusRegion(entryRegionId, "right", {
-      preferRememberedFocus: false,
+      preferRememberedFocus:
+        normalized === "/" || normalized === "/achievements-stats",
     });
 
     if (focusedId) {
       setPendingRouteFocusPathname(null);
     }
-  }, [
-    leftSidebarTargetId,
-    nodes,
-    pathname,
-    pendingRouteFocusPathname,
-    regions,
-    setFocusRegion,
-  ]);
+  }, [nodes, pathname, pendingRouteFocusPathname, regions, setFocusRegion]);
 
   return (
     <Fragment>
@@ -95,34 +83,40 @@ export default function App() {
             rootRegionId={BIG_PICTURE_SHELL_REGION_ID}
             initialFocusRegionId={BIG_PICTURE_CONTENT_REGION_ID}
           >
-            <HorizontalFocusGroup
+            <ShellActions />
+
+            <VerticalFocusGroup
               regionId={BIG_PICTURE_SHELL_REGION_ID}
               autoScrollMode="auto"
               asChild
             >
               <div className="big-picture__app">
-                <Sidebar />
+                <TopBar />
 
                 <VerticalFocusGroup
                   regionId={BIG_PICTURE_CONTENT_REGION_ID}
-                  navigationOverrides={contentNavigationOverrides}
                   autoScrollMode="auto"
                   asChild
                 >
                   <div className="big-picture__layout">
-                    <Header />
-
-                    <article className="big-picture__content">
+                    {/* Trocar o idioma refaz a tela inteira no idioma novo. */}
+                    <article
+                      key={i18n.language}
+                      className="big-picture__content"
+                    >
                       <Outlet />
                     </article>
 
                     <VirtualKeyboardProvider />
                   </div>
                 </VerticalFocusGroup>
+
+                <HintBar />
               </div>
-            </HorizontalFocusGroup>
+            </VerticalFocusGroup>
           </NavigationLayer>
 
+          <QuickMenu />
           <NavigationDiagnostics />
           <BigPictureToastHost />
         </div>

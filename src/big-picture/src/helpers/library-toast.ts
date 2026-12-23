@@ -1,3 +1,4 @@
+import { l } from "@shared/l";
 import type { BigPictureToastOptions } from "../stores";
 import { getDominantColorFromImage } from "./color";
 import { resolveImageSource } from "./image";
@@ -46,18 +47,18 @@ async function getCachedDominantColor(
 
 function getToastTitle(title: string, mutation: LibraryToastMutation) {
   if (mutation === "added") {
-    return `${title} was added to your library`;
+    return l("{{title}} entrou na sua biblioteca", { title });
   }
 
-  return `${title} was removed from your library`;
+  return l("{{title}} saiu da sua biblioteca", { title });
 }
 
 function getToastMessage(mutation: LibraryToastMutation) {
   if (mutation === "added") {
-    return "Ready to launch from your collection whenever you want.";
+    return l("Já está pronto na sua biblioteca.");
   }
 
-  return "You can add it back anytime from the catalogue.";
+  return l("Você pode adicionar de novo pelo catálogo quando quiser.");
 }
 
 function getFavoriteToastTitle(
@@ -69,10 +70,10 @@ function getFavoriteToastTitle(
 
 function getFavoriteToastMessage(mutation: FavoriteToastMutation) {
   if (mutation === "added") {
-    return "Was added to your favorites for quicker access.";
+    return l("Entrou nos seus favoritos.");
   }
 
-  return "Was removed from your favorites.";
+  return l("Saiu dos seus favoritos.");
 }
 
 export async function buildGameToastVisualOptions(

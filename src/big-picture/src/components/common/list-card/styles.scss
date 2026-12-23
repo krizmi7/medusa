@@ -44,20 +44,20 @@
       gap: var(--spacing-unit);
 
       &__title {
-        font-size: 14px;
+        font-size: calc(14 * var(--px));
         font-style: normal;
         font-weight: 700;
         line-height: normal;
-        color: var(--primary);
+        color: var(--text-strong);
         opacity: 0.8;
       }
 
       &__description {
-        font-size: 12px;
+        font-size: calc(12 * var(--px));
         font-style: normal;
         font-weight: 400;
         line-height: normal;
-        color: var(--primary);
+        color: var(--text-strong);
         opacity: 0.5;
       }
 

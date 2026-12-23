@@ -1,3 +1,4 @@
+import { l } from "@shared/l";
 import type { LibraryGame } from "@types";
 import {
   ClockIcon,
@@ -15,9 +16,7 @@ import {
   HorizontalFocusGroup,
 } from "../../../common";
 import { formatRelativeDate } from "../../../../helpers";
-import { useDominantColor } from "../../../../hooks";
 import { type FocusOverrides } from "../../../../services";
-import { BIG_PICTURE_SIDEBAR_ITEM_IDS } from "../../../../layout";
 import {
   LIBRARY_FILTERS_SEARCH_INPUT_ID,
   LIBRARY_HERO_ACTIONS_REGION_ID,
@@ -40,10 +39,10 @@ const FEATURED_GAME_INTERVAL = 60000;
 
 function getLastPlayedLabel(lastTimePlayed: Date | string | null | undefined) {
   const relativeDate = formatRelativeDate(lastTimePlayed, {
-    fallback: "recently",
+    fallback: l("há pouco"),
   });
 
-  return `Last played ${relativeDate}`;
+  return l("Última vez {{when}}", { when: relativeDate });
 }
 
 export function LibraryHero({
@@ -60,9 +59,6 @@ export function LibraryHero({
     }, [])
   );
   const getHeroScrollAnchor = useCallback(() => heroRef.current, []);
-  const dominantColor = useDominantColor(
-    featuredGame?.libraryHeroImageUrl ?? null
-  );
   const { backgroundLayers, getLayerEventHandlers } = useHeroBackgroundLayers(
     featuredGame?.libraryHeroImageUrl
   );
@@ -105,10 +101,7 @@ export function LibraryHero({
       itemId: LIBRARY_FILTERS_SEARCH_INPUT_ID,
     },
   };
-  const sidebarLibraryOverride = {
-    type: "item",
-    itemId: BIG_PICTURE_SIDEBAR_ITEM_IDS.library,
-  } as const;
+  const sidebarLibraryOverride = { type: "block" } as const;
   const launchNavigationOverrides: FocusOverrides = {
     left: sidebarLibraryOverride,
     right: { type: "item", itemId: LIBRARY_HERO_FAVORITE_BUTTON_ID },
@@ -163,7 +156,7 @@ export function LibraryHero({
           </div>
 
           <div className="hero__copy">
-            <p className="hero__eyebrow">Continue playing:</p>
+            <p className="hero__eyebrow">{l("Continue jogando:")}</p>
             <p className="hero__description">{lastPlayedLabel}</p>
           </div>
 
@@ -177,25 +170,23 @@ export function LibraryHero({
                 <Button
                   variant="primary"
                   icon={<PlayIcon size={24} weight="fill" />}
-                  color={dominantColor ?? undefined}
                   focusId={LIBRARY_HERO_LAUNCH_BUTTON_ID}
                   focusNavigationOverrides={launchNavigationOverrides}
                   disabled={!featuredGame}
                   onClick={handlePlayOrDownloadClick}
                 >
-                  Launch Game
+                  {l("Jogar")}
                 </Button>
               ) : (
                 <Button
                   variant="primary"
                   icon={<DownloadSimpleIcon size={24} />}
-                  color={dominantColor ?? undefined}
                   focusId={LIBRARY_HERO_LAUNCH_BUTTON_ID}
                   focusNavigationOverrides={launchNavigationOverrides}
                   disabled={!featuredGame}
                   onClick={handlePlayOrDownloadClick}
                 >
-                  Download Game
+                  {l("Baixar o jogo")}
                 </Button>
               )}
 
@@ -210,8 +201,8 @@ export function LibraryHero({
                 focusNavigationOverrides={favoriteNavigationOverrides}
                 aria-label={
                   featuredGame?.favorite
-                    ? "Remove from favorites"
-                    : "Add to favorites"
+                    ? l("Tirar dos favoritos")
+                    : l("Adicionar aos favoritos")
                 }
                 disabled={!featuredGame}
                 loading={isFavoriteLoading}
@@ -238,7 +229,7 @@ export function LibraryHero({
               <span>{achievementCount}</span>
             </div>
 
-            <div className="hero__stat__label">Achievements</div>
+            <div className="hero__stat__label">{l("Conquistas")}</div>
           </div>
 
           <div className="hero__stat hero__stat--playtime">
@@ -246,7 +237,7 @@ export function LibraryHero({
               <ClockIcon size={28} />
               <span>{playtime}</span>
             </div>
-            <div className="hero__stat__label">Hours Played</div>
+            <div className="hero__stat__label">{l("Horas jogadas")}</div>
           </div>
         </div>
       </div>

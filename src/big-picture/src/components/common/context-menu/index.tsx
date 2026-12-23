@@ -1,3 +1,4 @@
+import { l } from "@shared/l";
 import "./styles.scss";
 
 import cn from "classnames";
@@ -59,7 +60,7 @@ export function ContextMenu({
   onClose,
   restoreFocusId = null,
   className,
-  ariaLabel = "Game context menu",
+  ariaLabel = l("Opções do jogo"),
 }: Readonly<ContextMenuProps>) {
   const generatedId = useId();
   const { setFocus } = useNavigation();

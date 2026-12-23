@@ -1,3 +1,4 @@
+import { l } from "@shared/l";
 import "./downloads-behavior-section.scss";
 
 import { useEffect, useMemo, useState } from "react";
@@ -79,7 +80,7 @@ export function DownloadsBehaviorSection({
       {
         id: "seed-after-download-complete",
         focusId: DOWNLOADS_BEHAVIOR_ITEM_FOCUS_IDS.seedAfterDownloadComplete,
-        label: "Seed after download complete",
+        label: l("Semear depois de baixar"),
         checked: form.seedAfterDownloadComplete,
         onChange: (checked: boolean) =>
           void updateUserPreferences({ seedAfterDownloadComplete: checked }),
@@ -87,7 +88,7 @@ export function DownloadsBehaviorSection({
       {
         id: "extract-files-by-default",
         focusId: DOWNLOADS_BEHAVIOR_ITEM_FOCUS_IDS.extractFilesByDefault,
-        label: "Extract files by default",
+        label: l("Extrair os arquivos sozinha"),
         checked: form.extractFilesByDefault,
         onChange: (checked: boolean) =>
           void updateUserPreferences({ extractFilesByDefault: checked }),
@@ -95,7 +96,7 @@ export function DownloadsBehaviorSection({
       {
         id: "show-download-speed-in-megabytes",
         focusId: DOWNLOADS_BEHAVIOR_ITEM_FOCUS_IDS.showDownloadSpeedInMegabytes,
-        label: "Show download speed in megabytes",
+        label: l("Mostrar a velocidade em megabytes"),
         checked: form.showDownloadSpeedInMegabytes,
         onChange: (checked: boolean) =>
           void updateUserPreferences({ showDownloadSpeedInMegabytes: checked }),
@@ -104,7 +105,7 @@ export function DownloadsBehaviorSection({
         id: "delete-archive-files-after-extraction-by-default",
         focusId:
           DOWNLOADS_BEHAVIOR_ITEM_FOCUS_IDS.deleteArchiveFilesAfterExtractionByDefault,
-        label: "Delete archive files after extraction",
+        label: l("Apagar os compactados depois de extrair"),
         checked: form.deleteArchiveFilesAfterExtractionByDefault,
         onChange: (checked: boolean) =>
           void updateUserPreferences({
@@ -117,7 +118,7 @@ export function DownloadsBehaviorSection({
       baseItems.push({
         id: "create-start-menu-shortcut",
         focusId: DOWNLOADS_BEHAVIOR_ITEM_FOCUS_IDS.createStartMenuShortcut,
-        label: "Create shortcuts on download",
+        label: l("Criar atalhos ao baixar"),
         checked: form.createStartMenuShortcut,
         onChange: (checked: boolean) =>
           void updateUserPreferences({ createStartMenuShortcut: checked }),
@@ -160,8 +161,8 @@ export function DownloadsBehaviorSection({
 
   return (
     <SettingsSection
-      title="Behavior"
-      description="Control how downloads behave by default."
+      title={l("Comportamento")}
+      description={l("O que a Medusa faz com cada download.")}
       className={className}
     >
       <VerticalFocusGroup

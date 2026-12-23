@@ -26,7 +26,7 @@
   &__title {
     margin: 0;
     color: var(--text);
-    font-size: 18px;
+    font-size: calc(18 * var(--px));
     font-weight: 500;
     line-height: 1.2;
   }
@@ -34,7 +34,7 @@
   &__count {
     margin: 0;
     color: var(--text-secondary);
-    font-size: 14px;
+    font-size: calc(14 * var(--px));
     line-height: 1.4;
   }
 
@@ -42,7 +42,7 @@
     margin: 0;
     flex-shrink: 0;
     color: var(--text-secondary);
-    font-size: 14px;
+    font-size: calc(14 * var(--px));
     line-height: 1.4;
     text-align: right;
 
@@ -73,7 +73,7 @@
   &__field-label {
     margin: 0;
     color: var(--text-secondary);
-    font-size: 14px;
+    font-size: calc(14 * var(--px));
     line-height: 1.4;
   }
 
@@ -88,7 +88,7 @@
     border-radius: calc(var(--spacing-unit) * 2);
     background: var(--background);
     color: var(--text);
-    font-size: 14px;
+    font-size: calc(14 * var(--px));
     line-height: 1.4;
     white-space: nowrap;
     overflow: hidden;

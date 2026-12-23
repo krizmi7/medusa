@@ -8,7 +8,7 @@
   border-radius: calc(var(--spacing-unit) * 2);
 
   &[data-focus-visible="true"] {
-    outline: 1px solid var(--primary);
+    outline: 3px solid var(--primary);
     outline-offset: 2px;
   }
 
@@ -29,7 +29,7 @@
   padding: var(--spacing-unit);
 
   &__label {
-    font-size: 14px;
+    font-size: calc(14 * var(--px));
     font-style: normal;
     font-weight: 400;
     line-height: normal;
@@ -58,6 +58,6 @@
 
   &:hover {
     background-color: var(--secondary);
-    color: var(--primary);
+    color: var(--text-strong);
   }
 }

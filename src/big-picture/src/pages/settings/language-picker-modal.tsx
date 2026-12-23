@@ -1,3 +1,4 @@
+import { l } from "@shared/l";
 import "./language-picker-modal.scss";
 
 import { CheckCircleIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
@@ -186,15 +187,15 @@ export function LanguagePickerModal({
     <Modal
       visible={visible}
       onClose={onClose}
-      title="Language Selector"
-      description="Choose your preferred system language."
+      title={l("Escolher idioma")}
+      description={l("Escolha o idioma da Medusa.")}
       className="language-picker-modal"
     >
       <VerticalFocusGroup className="language-picker-modal__content">
         <Input
           value={searchTerm}
           onChange={(event) => setSearchTerm(event.target.value)}
-          placeholder="Search language"
+          placeholder={l("Procurar idioma")}
           iconLeft={<MagnifyingGlassIcon size={20} />}
           className="language-picker-modal__search"
           focusId={LANGUAGE_PICKER_SEARCH_INPUT_ID}
@@ -263,7 +264,9 @@ export function LanguagePickerModal({
               })}
             </GridFocusGroup>
           ) : (
-            <p className="language-picker-modal__empty">No languages found.</p>
+            <p className="language-picker-modal__empty">
+              {l("Nenhum idioma encontrado.")}
+            </p>
           )}
         </div>
       </VerticalFocusGroup>

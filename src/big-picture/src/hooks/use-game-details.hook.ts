@@ -1,3 +1,4 @@
+import { l } from "@shared/l";
 import { useCallback, useEffect, useState } from "react";
 import { IS_DESKTOP } from "../constants";
 import type {
@@ -57,7 +58,11 @@ export function useGameDetails(objectId: string, shop: GameShop) {
 
     // Jogo personalizado: detalhes do jogo da Steam com o mesmo nome (ou null), como no modo normal.
     const shopDetailsResult = await globalThis.window.electron
-      .getGameShopDetails(objectId, shop, getSteamLanguage(userPreferences?.language ?? "en"))
+      .getGameShopDetails(
+        objectId,
+        shop,
+        getSteamLanguage(userPreferences?.language ?? "en")
+      )
       .catch(() => null);
 
     if (shopDetailsResult) {
@@ -173,9 +178,11 @@ export function useGameDetails(objectId: string, shop: GameShop) {
       showSuccessToast(title, toastOptions);
     } catch {
       const toastOptions = await buildGameToastVisualOptions(toastSource);
-      showErrorToast("Failed to update favorites", {
+      showErrorToast(l("Não foi possível mudar os favoritos"), {
         ...toastOptions,
-        message: `${toastSource.title} couldn't be updated right now.`,
+        message: l("{{title}} não pôde ser atualizado agora.", {
+          title: toastSource.title,
+        }),
       });
     }
   }, [

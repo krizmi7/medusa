@@ -3,7 +3,7 @@
   align-items: center;
   justify-content: flex-start;
   gap: calc(var(--spacing-unit) * 2);
-  font-size: 14px;
+  font-size: calc(14 * var(--px));
   font-style: normal;
   font-weight: 400;
   line-height: normal;
@@ -12,7 +12,7 @@
   cursor: pointer;
 
   &:has(.checkbox__input[data-focus-visible="true"]) {
-    outline: 1px solid var(--primary);
+    outline: 3px solid var(--primary);
     outline-offset: 2px;
     border-radius: calc(var(--spacing-unit) * 2);
   }
@@ -41,8 +41,8 @@
   }
 
   &__input {
-    width: 16px;
-    height: 16px;
+    width: calc(16 * var(--px));
+    height: calc(16 * var(--px));
     border-radius: 2px;
     border: 1px solid var(--primary);
     background-color: transparent;
@@ -82,16 +82,16 @@
 
   &__label-primary {
     color: var(--text);
-    font-family: var(--font-space-grotesk), sans-serif;
-    font-size: 14px;
+    font-family: var(--font-body);
+    font-size: calc(14 * var(--px));
     line-height: 1.4;
   }
 
   &__label-secondary {
     color: var(--text);
     opacity: 0.5;
-    font-family: var(--font-space-grotesk), sans-serif;
-    font-size: 14px;
+    font-family: var(--font-body);
+    font-size: calc(14 * var(--px));
     line-height: 1.4;
   }
 }

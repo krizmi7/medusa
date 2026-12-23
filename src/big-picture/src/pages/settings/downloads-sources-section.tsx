@@ -1,3 +1,4 @@
+import { l, ln } from "@shared/l";
 import "./downloads-sources-section.scss";
 
 import type { DownloadSource } from "@types";
@@ -13,14 +14,12 @@ import {
   VerticalFocusGroup,
 } from "../../components";
 import { ConfirmationModal } from "../../components/modals";
-import { getItemFocusTarget } from "../../helpers";
 import {
   useBigPictureToast,
   useDate,
   useFormat,
   useNavigation,
 } from "../../hooks";
-import { BIG_PICTURE_SIDEBAR_ITEM_IDS } from "../../layout";
 import type { FocusOverrides } from "../../services";
 import {
   DOWNLOADS_SOURCES_ACTIONS_REGION_ID,
@@ -50,12 +49,12 @@ function isSyncingStatus(status: DownloadSourceStatus) {
 function getStatusLabel(status: DownloadSourceStatus) {
   switch (status) {
     case DownloadSourceStatus.Matched:
-      return "Up to Date";
+      return l("Em dia");
     case DownloadSourceStatus.Failed:
       return "Error";
     case DownloadSourceStatus.PendingMatching:
     case DownloadSourceStatus.Matching:
-      return "Syncing";
+      return l("Sincronizando");
   }
 }
 
@@ -143,7 +142,7 @@ export function DownloadsSourcesSection({
   const syncButtonNavigationOverrides: FocusOverrides = useMemo(
     () => ({
       ...actionNavigationOverrides,
-      left: getItemFocusTarget(BIG_PICTURE_SIDEBAR_ITEM_IDS.settings),
+      left: { type: "block" },
       right: {
         type: "item",
         itemId: DOWNLOADS_SOURCES_DELETE_ALL_BUTTON_ID,
@@ -210,12 +209,17 @@ export function DownloadsSourcesSection({
     try {
       await globalThis.window.electron.syncDownloadSources();
       await refreshDownloadSources();
-      showSuccessToast("Download sources synced successfully", {
+      showSuccessToast(l("Fontes sincronizadas"), {
         ...SETTINGS_TOAST_OPTIONS,
-        message: `Last synced on ${formatDateTime(new Date())}.`,
+        message: l("Última sincronização: {{date}}.", {
+          date: formatDateTime(new Date()),
+        }),
       });
     } catch {
-      showErrorToast("Failed to sync download sources", SETTINGS_TOAST_OPTIONS);
+      showErrorToast(
+        l("Não foi possível sincronizar as fontes"),
+        SETTINGS_TOAST_OPTIONS
+      );
     } finally {
       setIsSyncing(false);
     }
@@ -227,9 +231,11 @@ export function DownloadsSourcesSection({
         (downloadSource) => downloadSource.id === downloadSourceId
       );
       const removedDownloadOptionsLabel = removedSource
-        ? `${formatNumber(removedSource.downloadCount)} download option${
-            removedSource.downloadCount === 1 ? "" : "s"
-          } ${removedSource.downloadCount === 1 ? "is" : "are"} no longer available.`
+        ? ln(
+            removedSource.downloadCount,
+            "{{count}} opção de download saiu da lista.",
+            "{{count}} opções de download saíram da lista."
+          )
         : undefined;
       const currentIndex = downloadSources.findIndex(
         (downloadSource) => downloadSource.id === downloadSourceId
@@ -252,8 +258,8 @@ export function DownloadsSourcesSection({
         await refreshDownloadSources();
         showSuccessToast(
           removedSource
-            ? `${removedSource.name} was removed`
-            : "Download source removed",
+            ? l("{{name}} foi removida", { name: removedSource.name })
+            : l("Fonte removida"),
           removedSource
             ? {
                 ...SETTINGS_TOAST_OPTIONS,
@@ -281,7 +287,7 @@ export function DownloadsSourcesSection({
         });
       } catch {
         showErrorToast(
-          "Failed to remove download source",
+          l("Não foi possível remover a fonte"),
           SETTINGS_TOAST_OPTIONS
         );
       } finally {
@@ -306,14 +312,16 @@ export function DownloadsSourcesSection({
       (total, downloadSource) => total + downloadSource.downloadCount,
       0
     );
-    const removedSourcesLabel = `${removedSourceCount} download source${
-      removedSourceCount === 1 ? " was" : "s were"
-    } removed`;
-    const removedDownloadOptionsLabel = `${formatNumber(
-      removedDownloadOptionCount
-    )} download option${
-      removedDownloadOptionCount === 1 ? "" : "s"
-    } are no longer available.`;
+    const removedSourcesLabel = ln(
+      removedSourceCount,
+      "{{count}} fonte removida",
+      "{{count}} fontes removidas"
+    );
+    const removedDownloadOptionsLabel = ln(
+      removedDownloadOptionCount,
+      "{{count}} opção de download saiu da lista.",
+      "{{count}} opções de download saíram da lista."
+    );
 
     setIsRemoving(true);
 
@@ -327,7 +335,7 @@ export function DownloadsSourcesSection({
       setShowDeleteAllConfirmation(false);
     } catch {
       showErrorToast(
-        "Failed to remove download sources",
+        l("Não foi possível remover as fontes"),
         SETTINGS_TOAST_OPTIONS
       );
     } finally {
@@ -345,8 +353,10 @@ export function DownloadsSourcesSection({
   return (
     <>
       <SettingsSection
-        title="Sources"
-        description="Medusa will fetch the download links from these sources. The source URL must be a direct link to a .json file containing the download the links."
+        title={l("Fontes")}
+        description={l(
+          "A Medusa procura os links de download nestas fontes. Para adicionar uma fonte nova, use os Ajustes da Medusa normal e escolha um arquivo .json."
+        )}
         className={className}
       >
         <VerticalFocusGroup
@@ -371,7 +381,7 @@ export function DownloadsSourcesSection({
                   void handleSync();
                 }}
               >
-                Sync All
+                {l("Sincronizar todas")}
               </Button>
             </div>
 
@@ -387,7 +397,7 @@ export function DownloadsSourcesSection({
                   setShowDeleteAllConfirmation(true);
                 }}
               >
-                Delete All
+                {l("Remover todas")}
               </Button>
             </div>
           </HorizontalFocusGroup>
@@ -395,11 +405,11 @@ export function DownloadsSourcesSection({
           {hasSources ? (
             <div className="downloads-sources-section__list">
               {downloadSources.map((downloadSource) => {
-                const downloadCountLabel = `${formatNumber(
-                  downloadSource.downloadCount
-                )} download option${
-                  downloadSource.downloadCount === 1 ? "" : "s"
-                }`;
+                const downloadCountLabel = ln(
+                  downloadSource.downloadCount,
+                  "{{count}} opção de download",
+                  "{{count}} opções de download"
+                );
 
                 return (
                   <DownloadSourceCard
@@ -427,7 +437,7 @@ export function DownloadsSourcesSection({
             </div>
           ) : (
             <p className="downloads-sources-section__empty">
-              No sources available.
+              {l("Nenhuma fonte.")}
             </p>
           )}
         </VerticalFocusGroup>
@@ -435,9 +445,9 @@ export function DownloadsSourcesSection({
 
       <ConfirmationModal
         visible={showDeleteAllConfirmation}
-        title="Delete All Sources"
-        description="This will remove every configured download source from Medusa."
-        confirmLabel="Delete All"
+        title={l("Remover todas as fontes")}
+        description={l("Todas as fontes de download saem da Medusa.")}
+        confirmLabel={l("Remover todas")}
         danger
         loading={isRemoving}
         onClose={() => {

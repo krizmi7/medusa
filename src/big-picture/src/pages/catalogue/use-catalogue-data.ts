@@ -1,3 +1,4 @@
+import { l, msg } from "@shared/l";
 import type {
   CatalogueSearchPayload,
   CatalogueSearchResult,
@@ -70,43 +71,43 @@ export interface SearchGamesFormValues {
 export const CATALOGUE_SORT_OPTIONS = [
   {
     value: "popularity:desc",
-    label: "Popularity",
+    label: msg("Popularidade"),
     sortBy: "popularity",
     sortOrder: "desc",
   },
   {
     value: "releaseDate:desc",
-    label: "Newest releases",
+    label: msg("Lançamentos mais novos"),
     sortBy: "releaseDate",
     sortOrder: "desc",
   },
   {
     value: "releaseDate:asc",
-    label: "Oldest releases",
+    label: msg("Lançamentos mais antigos"),
     sortBy: "releaseDate",
     sortOrder: "asc",
   },
   {
     value: "alphabetical:asc",
-    label: "Title (A-Z)",
+    label: msg("Nome (A–Z)"),
     sortBy: "alphabetical",
     sortOrder: "asc",
   },
   {
     value: "alphabetical:desc",
-    label: "Title (Z-A)",
+    label: msg("Nome (Z–A)"),
     sortBy: "alphabetical",
     sortOrder: "desc",
   },
   {
     value: "hydraScore:desc",
-    label: "Highest rating",
+    label: msg("Melhor avaliados"),
     sortBy: "hydraScore",
     sortOrder: "desc",
   },
   {
     value: "hydraScore:asc",
-    label: "Lowest rating",
+    label: msg("Pior avaliados"),
     sortBy: "hydraScore",
     sortOrder: "asc",
   },
@@ -378,7 +379,7 @@ export function useCatalogueData() {
         setSearchError(
           error instanceof Error
             ? error
-            : new Error("Failed to search catalogue.")
+            : new Error(l("Não foi possível procurar no catálogo."))
         );
       } finally {
         if (!cancelled && !isRedirectingToAvailablePage) {
@@ -416,27 +417,27 @@ export function useCatalogueData() {
     return {
       [FilterType.Genres]: {
         data: steamGenres,
-        label: "Genres",
+        label: l("Gêneros"),
         color: "magenta",
       },
       [FilterType.Tags]: {
         data: steamTags,
-        label: "Tags",
+        label: l("Marcadores"),
         color: "yellow",
       },
       [FilterType.DownloadSourceFingerprints]: {
         data: downloadSourcesAndFingerprints,
-        label: "Download Sources",
+        label: l("Fontes de download"),
         color: "red",
       },
       [FilterType.Developers]: {
         data: steamDevelopers,
-        label: "Developers",
+        label: l("Desenvolvedoras"),
         color: "cyan",
       },
       [FilterType.Publishers]: {
         data: steamPublishers,
-        label: "Publishers",
+        label: l("Distribuidoras"),
         color: "lime",
       },
     };

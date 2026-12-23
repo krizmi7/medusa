@@ -1,3 +1,4 @@
+export * from "./achievement-image";
 export * from "./accordion";
 export * from "./animated-hero-image";
 export * from "./backdrop";

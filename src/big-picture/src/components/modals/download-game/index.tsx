@@ -1,3 +1,4 @@
+import { l, msg } from "@shared/l";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -102,10 +103,10 @@ const DOWNLOAD_SORT_OPTIONS: Array<{
   value: DownloadOptionsSortBy;
   label: string;
 }> = [
-  { value: "newest", label: "Newest" },
-  { value: "oldest", label: "Oldest" },
-  { value: "largest", label: "Largest" },
-  { value: "smallest", label: "Smallest" },
+  { value: "newest", label: msg("Mais novos") },
+  { value: "oldest", label: msg("Mais antigos") },
+  { value: "largest", label: msg("Maiores") },
+  { value: "smallest", label: msg("Menores") },
 ];
 
 enum DownloadGameStep {
@@ -261,7 +262,7 @@ export function DownloadGameModal({
       visible={visible}
       onClose={onClose}
       title={game.title}
-      description="Pick a repack from your download sources"
+      description={l("Escolha uma opção das suas fontes de download")}
       coverImage={game.libraryHeroImageUrl ?? undefined}
       className="download-game-modal"
       closeOnB={!isntFirstStep}
@@ -439,7 +440,7 @@ function DownloadGameSourceList({
   return (
     <VerticalFocusGroup className="download-game-modal__source-list">
       <Input
-        placeholder="Search options"
+        placeholder={l("Procurar opções")}
         value={searchTerm}
         onChange={(e) => setSearchTerm(e.target.value)}
         iconLeft={<MagnifyingGlassIcon size={24} />}
@@ -488,10 +489,13 @@ function DownloadGameSourceList({
         <HorizontalFocusGroup className="download-game-modal__source-list__sort-options">
           <DropdownSelect
             value={selectedSortOption}
-            options={DOWNLOAD_SORT_OPTIONS}
+            options={DOWNLOAD_SORT_OPTIONS.map((option) => ({
+              ...option,
+              label: l(option.label),
+            }))}
             onValueChange={setSelectedSortOption}
             leadingIcon={<SortAscendingIcon size={22} />}
-            ariaLabel="Sort options"
+            ariaLabel={l("Ordenar opções")}
             className="download-game-modal__source-list__sort-options-select"
           />
         </HorizontalFocusGroup>
@@ -834,12 +838,14 @@ function DownloadGameOptions({
         return;
       }
 
-      showErrorToast("Download failed", {
+      showErrorToast(l("O download falhou"), {
         fallbackVisual: "downloads",
         color: "var(--error)",
         message:
           response.error ??
-          "Medusa couldn't start this download. Try again in a moment.",
+          l(
+            "A Medusa não conseguiu começar este download. Tente de novo daqui a pouco."
+          ),
       });
 
       console.error("download-game-modal failed to submit download", {
@@ -855,8 +861,10 @@ function DownloadGameOptions({
       const message =
         error instanceof Error && error.message
           ? error.message
-          : "Medusa couldn't start this download. Try again in a moment.";
-      showErrorToast("Download failed", {
+          : l(
+              "A Medusa não conseguiu começar este download. Tente de novo daqui a pouco."
+            );
+      showErrorToast(l("O download falhou"), {
         fallbackVisual: "downloads",
         color: "var(--error)",
         message,
@@ -881,7 +889,7 @@ function DownloadGameOptions({
       <VerticalFocusGroup className="download-game-modal__options-stack">
         <div className="download-game-modal__chosen-repack">
           <p className="download-game-modal__chosen-repack-label">
-            Chosen Option
+            {l("Opção escolhida")}
           </p>
           <p className="download-game-modal__chosen-repack-title">
             {option.title}
@@ -890,9 +898,11 @@ function DownloadGameOptions({
 
         <div className="download-game-modal__downloader">
           <div className="download-game-modal__downloader-copy">
-            <p className="download-game-modal__downloader-label">Downloader</p>
+            <p className="download-game-modal__downloader-label">
+              {l("Baixar por")}
+            </p>
             <p className="download-game-modal__downloader-description">
-              Choose a download method
+              {l("Escolha por onde baixar")}
             </p>
           </div>
 
@@ -903,12 +913,14 @@ function DownloadGameOptions({
               defaultValue={downloaderItems[0]?.value}
               onValueChange={setSelectedDownloader}
               variant="segmented"
-              ariaLabel="Download methods"
+              ariaLabel={l("Formas de baixar")}
               className="download-game-modal__downloader-tabs"
             />
           ) : (
             <p className="download-game-modal__downloader-empty">
-              No download methods are available for your current setup.
+              {l(
+                "Nenhuma forma de baixar está disponível com os seus ajustes atuais."
+              )}
             </p>
           )}
         </div>
@@ -916,11 +928,11 @@ function DownloadGameOptions({
         <div className="download-game-modal__directory">
           <div className="download-game-modal__directory-copy">
             <p className="download-game-modal__directory-label">
-              Download directory
+              {l("Pasta do download")}
             </p>
             <p className="download-game-modal__directory-description">
-              To create or change the default download folders, go to{" "}
-              <span>Settings</span>
+              {l("Para criar ou trocar as pastas padrão, abra")}{" "}
+              <span>{l("Ajustes")}</span>
             </p>
           </div>
 
@@ -954,7 +966,7 @@ function DownloadGameOptions({
           <Checkbox
             block
             focusId={DOWNLOAD_GAME_AUTOMATIC_EXTRACT_CHECKBOX_ID}
-            label="Automatically extract downloaded files"
+            label={l("Extrair os arquivos sozinha ao terminar")}
             checked={automaticExtractionEnabled}
             onChange={handleAutomaticExtractionChange}
           />
@@ -962,7 +974,7 @@ function DownloadGameOptions({
           <Checkbox
             block
             focusId={DOWNLOAD_GAME_DELETE_ARCHIVE_CHECKBOX_ID}
-            label="Always delete archive files after extraction"
+            label={l("Apagar os compactados depois de extrair")}
             checked={deleteArchiveFilesAfterExtraction}
             onChange={handleDeleteArchiveFilesAfterExtractionChange}
           />
@@ -975,7 +987,7 @@ function DownloadGameOptions({
             disabled={isSubmitDisabled}
             onClick={handleStartDownload}
           >
-            {hasActiveDownload ? "Add to Queue" : "Start Download"}
+            {hasActiveDownload ? l("Colocar na fila") : l("Começar o download")}
           </Button>
         </div>
       </VerticalFocusGroup>

@@ -1,3 +1,4 @@
+import { l } from "@shared/l";
 import { CheckIcon, XIcon } from "@phosphor-icons/react";
 import { ShopDetails } from "@types";
 import { useMemo } from "react";
@@ -43,17 +44,17 @@ export function SupportedLanguages({
     >
       <section
         className="game-page__sidebar-section game-page__languages"
-        aria-label="Languages"
+        aria-label={l("Idiomas")}
       >
         <div className="game-page__languages-title">
-          <Typography>Languages</Typography>
+          <Typography>{l("Idiomas")}</Typography>
 
           <div className="game-page__languages-labels">
             <Typography className="game-page__languages-label">
-              Caption
+              {l("Legenda")}
             </Typography>
             <Typography className="game-page__languages-label">
-              Audio
+              {l("Áudio")}
             </Typography>
           </div>
         </div>

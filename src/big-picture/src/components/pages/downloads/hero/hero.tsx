@@ -1,13 +1,9 @@
+import { l } from "@shared/l";
 import { PauseIcon, PlayIcon } from "@phosphor-icons/react";
 import cn from "classnames";
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
-import { BIG_PICTURE_SIDEBAR_ITEM_IDS } from "../../../../layout";
-import {
-  getContrastTextColor,
-  getItemFocusTarget,
-  getOptionalItemFocusTarget,
-} from "../../../../helpers";
+import { getOptionalItemFocusTarget } from "../../../../helpers";
 import type { FocusOverrides } from "../../../../services";
 import type { FocusItemActions } from "../../../../types";
 import {
@@ -131,7 +127,7 @@ export function DownloadsHero({
 
   const pauseResumeNavigationOverrides = useMemo<FocusOverrides>(
     () => ({
-      left: getItemFocusTarget(BIG_PICTURE_SIDEBAR_ITEM_IDS.downloads),
+      left: { type: "block" },
       right: {
         type: "item",
         itemId: DOWNLOADS_HERO_CANCEL_BUTTON_ID,
@@ -155,22 +151,12 @@ export function DownloadsHero({
     [nextListFocusId]
   );
 
-  const pauseResumeIcon = snapshot?.pauseOrResumeLabel
-    ?.toLowerCase()
-    .includes("resume") ? (
-    <PlayIcon size={24} weight="fill" />
-  ) : (
-    <PauseIcon size={24} weight="fill" />
-  );
-  const pauseResumeButtonStyle = useMemo(() => {
-    if (!snapshot?.accentColor) return undefined;
-
-    return {
-      "--button-custom-color": snapshot.accentColor,
-      "--button-custom-hover-color": `color-mix(in srgb, ${snapshot.accentColor} 80%, white)`,
-      "--button-custom-text-color": getContrastTextColor(snapshot.accentColor),
-    } as CSSProperties;
-  }, [snapshot?.accentColor]);
+  const pauseResumeIcon =
+    snapshot?.pauseOrResumeAction === "resume" ? (
+      <PlayIcon size={24} weight="fill" />
+    ) : (
+      <PauseIcon size={24} weight="fill" />
+    );
   const actionsDisabled = isMoveModeActive || !isInteractive;
   const blockedHeroActions = useMemo<FocusItemActions>(
     () => ({
@@ -197,7 +183,7 @@ export function DownloadsHero({
   return (
     <section
       className="downloads-hero"
-      aria-label={snapshot?.title ?? "Downloads hero"}
+      aria-label={snapshot?.title ?? l("Download atual")}
     >
       {backgroundLayers.map((layer) => {
         const layerHandlers = getLayerEventHandlers(layer);
@@ -281,7 +267,6 @@ export function DownloadsHero({
                 icon={pauseResumeIcon}
                 label={snapshot.pauseOrResumeLabel}
                 disabled={actionsDisabled || !snapshot.canPauseOrResume}
-                style={pauseResumeButtonStyle}
                 onClick={onPauseOrResume}
               />
 
@@ -292,7 +277,7 @@ export function DownloadsHero({
                   actionsDisabled ? blockedHeroActions : cancelHeroActions
                 }
                 variant="danger"
-                label="Cancel"
+                label={l("Cancelar")}
                 disabled={actionsDisabled}
                 onClick={onCancel}
               />
@@ -306,9 +291,13 @@ export function DownloadsHero({
             )}
           >
             <div className="downloads-hero__empty-copy">
-              <Typography variant="h2">Drop here to start now</Typography>
+              <Typography variant="h2">
+                {l("Solte aqui para começar agora")}
+              </Typography>
               <Typography className="downloads-page__empty-copy">
-                Drag a paused or queued download here to make it active.
+                {l(
+                  "Arraste para cá um download pausado ou da fila para ele começar."
+                )}
               </Typography>
             </div>
           </div>

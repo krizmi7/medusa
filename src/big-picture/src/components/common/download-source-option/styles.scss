@@ -41,7 +41,7 @@
       max-width: 60%;
 
       &__title {
-        font-size: 14px;
+        font-size: calc(14 * var(--px));
         font-weight: 400;
         color: var(--text);
 
@@ -54,7 +54,7 @@
       }
 
       &__download-source-name {
-        font-size: 14px;
+        font-size: calc(14 * var(--px));
         font-weight: 400;
         color: var(--text-secondary);
       }
@@ -72,7 +72,7 @@
         justify-content: flex-end;
         gap: calc(var(--spacing-unit) * 2);
 
-        font-size: 14px;
+        font-size: calc(14 * var(--px));
         font-weight: 400;
         color: var(--text);
       }
@@ -84,7 +84,7 @@
         justify-content: flex-end;
         gap: calc(var(--spacing-unit) * 2);
 
-        font-size: 14px;
+        font-size: calc(14 * var(--px));
         font-weight: 400;
         color: var(--text-secondary);
       }

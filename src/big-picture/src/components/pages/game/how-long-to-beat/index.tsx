@@ -1,3 +1,4 @@
+import { l } from "@shared/l";
 import type { FocusOverrides } from "../../../../services";
 import { FocusItem, Typography } from "../../../common";
 import { ClockIcon } from "@phosphor-icons/react";
@@ -25,7 +26,7 @@ export function HowLongToBeatBox({
     >
       <div className="game-page__sidebar-section game-page__how-long-to-beat">
         <div className="game-page__how-long-to-beat-header">
-          <Typography>How Long to Beat</Typography>
+          <Typography>{l("Tempo para terminar")}</Typography>
         </div>
 
         <ul className="game-page__how-long-to-beat-list">

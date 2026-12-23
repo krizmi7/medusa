@@ -28,7 +28,7 @@
   overflow: hidden;
   border-radius: calc(var(--spacing-unit) * 3);
   border-top: 1px solid var(--secondary-border);
-  background: rgba(14, 14, 14, 1);
+  background: rgba(17, 22, 20, 1);
   box-shadow: 0 0.25rem 0.5rem rgba(0, 0, 0, 0.25);
   pointer-events: auto;
   z-index: 2;
@@ -108,9 +108,9 @@
   &__title {
     min-width: 0;
     max-width: 100%;
-    color: var(--primary);
+    color: var(--text-strong);
     display: -webkit-box;
-    font-size: 14px;
+    font-size: calc(14 * var(--px));
     line-height: 18px;
     font-weight: 700;
     white-space: normal;
@@ -127,7 +127,7 @@
     min-width: 0;
     max-width: 100%;
     color: var(--text);
-    font-size: 14px;
+    font-size: calc(14 * var(--px));
     line-height: 15px;
     opacity: 0.65;
     white-space: normal;
@@ -151,7 +151,7 @@
     .button__text {
       width: auto;
       color: rgba(255, 255, 255, 0.8);
-      font-size: 14px;
+      font-size: calc(14 * var(--px));
       line-height: normal;
       padding: 0;
     }

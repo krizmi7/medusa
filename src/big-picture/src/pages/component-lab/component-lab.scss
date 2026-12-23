@@ -20,7 +20,7 @@
   }
 
   &__eyebrow {
-    color: var(--primary);
+    color: var(--text-strong);
     text-transform: uppercase;
   }
 
@@ -126,7 +126,7 @@
 
   &__filter-title {
     color: rgba(255, 255, 255, 0.8);
-    font-size: 18px;
+    font-size: calc(18 * var(--px));
     font-weight: 500;
   }
 
@@ -281,7 +281,7 @@
     border-radius: 999px;
     background-color: var(--background);
     color: var(--text-secondary);
-    font-size: 12px;
+    font-size: calc(12 * var(--px));
   }
 }
 

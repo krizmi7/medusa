@@ -1,0 +1,143 @@
+@keyframes quick-menu-in {
+  from {
+    transform: translateX(-6%);
+    opacity: 0;
+  }
+}
+
+.quick-menu {
+  position: absolute;
+  inset: 0 0 calc(64 * var(--u));
+  z-index: 200;
+}
+
+.quick-menu__backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  background: rgba(4, 7, 6, 0.66);
+  outline: none;
+}
+
+.quick-menu__panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: calc(8 * var(--u));
+  box-sizing: border-box;
+  width: calc(520 * var(--u));
+  height: 100%;
+  padding: calc(40 * var(--u)) calc(36 * var(--u)) calc(28 * var(--u));
+  overflow-y: auto;
+  scrollbar-width: none;
+  border-right: 1px solid var(--secondary-border);
+  background: var(--background-2);
+  animation: quick-menu-in 160ms ease-out;
+}
+
+.quick-menu__art {
+  flex: none;
+  width: 100%;
+  margin-bottom: calc(24 * var(--u));
+}
+
+.quick-menu__profile {
+  display: flex;
+  align-items: center;
+  gap: calc(20 * var(--u));
+  margin-bottom: calc(24 * var(--u));
+  padding: 0 calc(20 * var(--u));
+}
+
+.quick-menu__avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: calc(72 * var(--u));
+  height: calc(72 * var(--u));
+  overflow: hidden;
+  border: calc(2 * var(--u)) solid var(--primary);
+  border-radius: 50%;
+  background: var(--surface-3);
+  color: var(--text);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  svg {
+    width: 55%;
+    height: 55%;
+  }
+}
+
+.quick-menu__name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+
+  strong {
+    overflow: hidden;
+    color: var(--text-strong);
+    font-family: var(--font-heading);
+    font-size: calc(28 * var(--u));
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  small {
+    color: var(--text);
+    font-size: calc(18 * var(--u));
+  }
+}
+
+.quick-menu__item {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: calc(20 * var(--u));
+  height: calc(68 * var(--u));
+  padding: 0 calc(24 * var(--u));
+  border-radius: calc(14 * var(--u));
+  outline: none;
+  color: var(--text-strong);
+  font-size: calc(24 * var(--u));
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+
+  svg {
+    width: calc(28 * var(--u));
+    height: calc(28 * var(--u));
+  }
+
+  small {
+    margin-left: auto;
+    color: var(--accent-strong);
+    font-size: calc(18 * var(--u));
+  }
+
+  &--current {
+    color: var(--accent-strong);
+  }
+
+  &--exit {
+    margin-top: auto;
+  }
+
+  &:hover {
+    background: var(--surface-3);
+  }
+
+  &[data-focus-visible] {
+    background: var(--primary);
+    color: var(--on-primary);
+
+    small {
+      color: inherit;
+    }
+  }
+}

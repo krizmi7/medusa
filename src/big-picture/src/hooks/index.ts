@@ -18,3 +18,7 @@ export * from "./use-game-details.hook";
 export * from "./use-floating-panel-position.hook";
 export * from "./use-header-title.hook";
 export * from "./use-big-picture-toast.hook";
+export * from "./use-button-hints.hook";
+export * from "./use-button-glyphs.hook";
+export * from "./use-running-games.hook";
+export * from "./use-clock.hook";

@@ -1,3 +1,4 @@
+import { l, msg } from "@shared/l";
 import "./integrations.scss";
 
 import type {
@@ -53,9 +54,10 @@ const INTEGRATION_PROVIDERS: IntegrationProviderDefinition[] = [
   {
     id: "real-debrid",
     title: "Real-Debrid",
-    description:
-      "Real-Debrid is an unrestricted downloader that allows you to quickly download files, only limited by your internet speed.",
-    checkboxLabel: "Enable Real-Debrid",
+    description: msg(
+      "O Real-Debrid baixa sem limites: a velocidade depende só da sua internet."
+    ),
+    checkboxLabel: msg("Usar o Real-Debrid"),
     tokenPreferenceKey: "realDebridApiToken",
     tokenUrl: REAL_DEBRID_API_TOKEN_URL,
     authenticate: (apiToken) =>
@@ -65,7 +67,10 @@ const INTEGRATION_PROVIDERS: IntegrationProviderDefinition[] = [
     },
     getValidationErrorMessage: (user) => {
       if ((user as RealDebridUser).type === "free") {
-        return `The account "${(user as RealDebridUser).username}" is a free account. Please subscribe to Real-Debrid.`;
+        return l(
+          "A conta {{user}} é gratuita. É preciso assinar o Real-Debrid.",
+          { user: (user as RealDebridUser).username }
+        );
       }
 
       return null;
@@ -74,9 +79,10 @@ const INTEGRATION_PROVIDERS: IntegrationProviderDefinition[] = [
   {
     id: "premiumize",
     title: "Premiumize",
-    description:
-      "Premiumize is an unrestricted downloader service that supports fast downloads and cloud transfers.",
-    checkboxLabel: "Enable Premiumize",
+    description: msg(
+      "O Premiumize baixa rápido e também transfere pela nuvem."
+    ),
+    checkboxLabel: msg("Usar o Premiumize"),
     tokenPreferenceKey: "premiumizeApiToken",
     tokenUrl: PREMIUMIZE_API_TOKEN_URL,
     featureFlag: "PREMIUMIZE",
@@ -89,9 +95,8 @@ const INTEGRATION_PROVIDERS: IntegrationProviderDefinition[] = [
   {
     id: "all-debrid",
     title: "AllDebrid",
-    description:
-      "AllDebrid is an unrestricted downloader service for premium links and magnet downloads.",
-    checkboxLabel: "Enable AllDebrid",
+    description: msg("O AllDebrid baixa links premium e magnets sem limites."),
+    checkboxLabel: msg("Usar o AllDebrid"),
     tokenPreferenceKey: "allDebridApiToken",
     tokenUrl: ALL_DEBRID_API_TOKEN_URL,
     featureFlag: "ALLDEBRID",
@@ -104,9 +109,10 @@ const INTEGRATION_PROVIDERS: IntegrationProviderDefinition[] = [
   {
     id: "torbox",
     title: "TorBox",
-    description:
-      "TorBox is your premium seedbox service rivaling even the best servers on the market.",
-    checkboxLabel: "Enable TorBox",
+    description: msg(
+      "O TorBox baixa os torrents nos servidores dele e entrega o arquivo pronto."
+    ),
+    checkboxLabel: msg("Usar o TorBox"),
     tokenPreferenceKey: "torBoxApiToken",
     tokenUrl: TORBOX_API_TOKEN_URL,
     featureFlag: "TORBOX",

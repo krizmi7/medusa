@@ -89,8 +89,8 @@
 
 .home-page-hero__logo-fallback {
   max-width: 100%;
-  color: var(--primary);
-  font-size: 56px;
+  color: var(--text-strong);
+  font-size: calc(56 * var(--px));
   font-weight: 700;
   line-height: 1;
 }
@@ -98,7 +98,7 @@
 .home-page-hero__description {
   max-width: 520px;
   color: var(--text);
-  font-size: 16px;
+  font-size: calc(16 * var(--px));
   font-weight: 500;
   line-height: 1.35;
 }

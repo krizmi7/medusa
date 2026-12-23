@@ -18,7 +18,7 @@
   &__title,
   &__description {
     margin: 0;
-    font-family: var(--font-space-grotesk), sans-serif;
+    font-family: var(--font-heading);
     line-height: 1;
     letter-spacing: 0;
   }
@@ -26,14 +26,14 @@
   &__title {
     color: var(--text);
     opacity: 0.8;
-    font-size: 16px;
+    font-size: calc(16 * var(--px));
     font-weight: 700;
   }
 
   &__description {
     color: var(--text);
     opacity: 0.5;
-    font-size: 14px;
+    font-size: calc(14 * var(--px));
     font-weight: 400;
     max-width: 72ch;
     line-height: 1.4;
