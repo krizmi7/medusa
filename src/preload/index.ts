@@ -37,6 +37,8 @@ contextBridge.exposeInMainWorld("electron", {
     objectId: string,
     strategy?: "interruptActive" | "queueIfActive"
   ) => ipcRenderer.invoke("resumeGameDownload", shop, objectId, strategy),
+  dismissDownload: (shop: GameShop, objectId: string) =>
+    ipcRenderer.invoke("dismissDownload", shop, objectId),
   pauseGameSeed: (shop: GameShop, objectId: string) =>
     ipcRenderer.invoke("pauseGameSeed", shop, objectId),
   resumeGameSeed: (shop: GameShop, objectId: string) =>

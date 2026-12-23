@@ -627,6 +627,7 @@ export class DownloadManager {
       await downloadsSublevel.put(gameId, {
         ...download,
         status: "seeding",
+        finishedAt: Date.now(),
         shouldSeed: true,
         queued: false,
         pinnedToHero: false,
@@ -639,6 +640,7 @@ export class DownloadManager {
       await downloadsSublevel.put(gameId, {
         ...download,
         status: "complete",
+        finishedAt: Date.now(),
         shouldSeed: false,
         queued: false,
         pinnedToHero: false,

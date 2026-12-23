@@ -1,4 +1,4 @@
-import type { Download, DownloadLayoutState } from "./level.types";
+import type { Download, DownloadLayoutState, Game } from "./level.types";
 
 export type DownloadPlacement =
   | "hero"
@@ -61,6 +61,31 @@ export const isPausedDownload = (download: Download) => {
 
 export const isCompletedLikeDownload = (download: Download) => {
   return download.status === "complete" || download.status === "seeding";
+};
+
+const FINISHED_VISIBLE_FOR = 24 * 60 * 60 * 1000;
+
+/**
+ * Um download terminado sai sozinho da lista quando já cumpriu o papel dele: o jogo está pronto para
+ * jogar e foi aberto depois do download, ou já se passou um dia. Quem ainda falta instalar e quem está
+ * semeando continuam. Só a lista muda: o registro e os arquivos ficam.
+ */
+export const isDownloadListed = (
+  download: Download,
+  game: Pick<Game, "executablePath" | "lastTimePlayed">,
+  now = Date.now()
+): boolean => {
+  if (download.status === "removed") return false;
+  if (download.status !== "complete" || isActiveLikeDownload(download)) {
+    return true;
+  }
+  if (download.dismissed) return false;
+  if (!game.executablePath) return true;
+
+  const finishedAt = download.finishedAt ?? download.timestamp ?? 0;
+  const playedAt = new Date(game.lastTimePlayed ?? 0).getTime() || 0;
+
+  return playedAt <= finishedAt && now - finishedAt < FINISHED_VISIBLE_FOR;
 };
 
 function orderIdsByLayoutState(

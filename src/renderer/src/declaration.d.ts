@@ -66,6 +66,7 @@ declare global {
       objectId: string,
       strategy?: "interruptActive" | "queueIfActive"
     ) => Promise<void>;
+    dismissDownload: (shop: GameShop, objectId: string) => Promise<void>;
     pauseGameSeed: (shop: GameShop, objectId: string) => Promise<void>;
     resumeGameSeed: (shop: GameShop, objectId: string) => Promise<void>;
     updateDownloadQueuePosition: (

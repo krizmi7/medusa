@@ -1,5 +1,6 @@
 import type { GameShop, LibraryGame, SeedingStatus } from "@types";
 
+import { l } from "@shared/l";
 import { Badge, Button, ConfirmationModal } from "@renderer/components";
 import {
   formatDownloadProgress,
@@ -877,6 +878,16 @@ export function DownloadGroup({
             game.download?.downloader === Downloader.Torrent,
           onClick: () => {
             resumeSeeding(game.shop, game.objectId);
+          },
+        },
+        {
+          label: l("Tirar da lista"),
+          disabled: deleting || game.download.extracting,
+          icon: <XCircleIcon />,
+          onClick: () => {
+            void window.electron
+              .dismissDownload(game.shop, game.objectId)
+              .then(updateLibrary);
           },
         },
         {

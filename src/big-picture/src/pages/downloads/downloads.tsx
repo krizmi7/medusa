@@ -938,7 +938,7 @@ export default function Downloads() {
     sendToQueue,
     moveToPaused,
     cancelDownload,
-    removeDownload,
+    dismissDownload,
     moveQueuedDownload,
     setQueuedDownloadPosition,
     setPausedDownloadPosition,
@@ -1733,17 +1733,17 @@ export default function Downloads() {
     [cancelDownload, getRemovalFallbackFocusId]
   );
 
-  const handleCompletedRemoval = useCallback(
+  const handleDismiss = useCallback(
     async (game: LibraryGame) => {
       const nextFocusId = getRemovalFallbackFocusId("completed", game.id);
 
-      await removeDownload(game);
+      await dismissDownload(game);
 
       if (nextFocusId) {
         setPendingFocusId(nextFocusId);
       }
     },
-    [getRemovalFallbackFocusId, removeDownload]
+    [getRemovalFallbackFocusId, dismissDownload]
   );
 
   useEffect(() => {
@@ -2192,18 +2192,17 @@ export default function Downloads() {
         ? [
             {
               id: "remove",
-              label: l("Remover"),
-              danger: true,
+              label: l("Tirar da lista"),
               disabled: interactionsLocked,
               restoreFocusOnClose: false,
-              onSelect: () => handleCompletedRemoval(item.game),
+              onSelect: () => handleDismiss(item.game),
             } satisfies ContextMenuItem,
           ]
         : []),
     ];
   }, [
     canPromoteToHero,
-    handleCompletedRemoval,
+    handleDismiss,
     handleRemovalCancel,
     interactionsLocked,
     menuState.item,

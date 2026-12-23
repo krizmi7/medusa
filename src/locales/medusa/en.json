@@ -986,7 +986,6 @@
   "Opções do download": "Download options",
   "Não baixado": "Not downloaded",
   "Terminado": "Finished",
-  "Termina às {{time}}": "Finishes at {{time}}",
   "Dá para tentar de novo": "Retry available",
   "Conferindo os arquivos": "Checking files",
   "Buscando os dados do torrent": "Downloading metadata",
@@ -1158,5 +1157,7 @@
   "Escolher outra pasta": "Choose another folder",
   "Este disco tem menos espaço livre do que o tamanho do download ({{size}}).": "This drive has less free space than the download size ({{size}}).",
   "Não foi possível gravar nesta pasta. Escolha outro disco.": "Couldn't write to this folder. Choose another drive.",
-  "Extraindo os arquivos": "Extracting the files"
+  "Extraindo os arquivos": "Extracting the files",
+  "Tirar da lista": "Remove from list",
+  "Terminado {{when}}": "Finished {{when}}"
 }

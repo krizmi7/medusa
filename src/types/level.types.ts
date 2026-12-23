@@ -36,9 +36,21 @@ export interface Game {
   /** AppID da Steam descoberto para jogos personalizados (imagens, conquistas, avaliações). */
   libreSteamAppId?: string;
   /** Identificação na Steam de um jogo adicionado pelo .exe (resultado e motivo, para a página do jogo). */
-  libreIdentify?: { status: "ok" | "none" | "offline"; source: string | null; term: string | null; reason: string; at: number; sig: string };
+  libreIdentify?: {
+    status: "ok" | "none" | "offline";
+    source: string | null;
+    term: string | null;
+    reason: string;
+    at: number;
+    sig: string;
+  };
   /** Tempo de jogo por PC (para não perder nem duplicar horas na sincronização). Ver playtime-ledger.ts. */
-  libreTempo?: { base: number; devices: Record<string, number>; floor: number; shown: number };
+  libreTempo?: {
+    base: number;
+    devices: Record<string, number>;
+    floor: number;
+    shown: number;
+  };
   /** Entrada repetida que foi juntada a outra: chave "loja:id" da que ficou (esta fica como removida). */
   libreUnitedInto?: string;
   originalIconPath?: string | null;
@@ -88,7 +100,12 @@ export interface Download {
   status: DownloadStatus | null;
   queued: boolean;
   pinnedToHero?: boolean;
+  /** Quando o download começou. */
   timestamp: number;
+  /** Quando terminou (não existe nos downloads antigos). */
+  finishedAt?: number;
+  /** A pessoa tirou da lista de terminados: os arquivos continuam no disco. */
+  dismissed?: boolean;
   extracting: boolean;
   extractionProgress?: number;
   automaticallyExtract: boolean;
@@ -188,6 +205,8 @@ export interface LiteGame {
   playTimeInMilliseconds: number;
   lastTimePlayed: string | null;
   favorite: boolean;
-  download: Pick<Download, "status" | "progress" | "queued" | "extracting" | "fileSize"> | null;
+  download: Pick<
+    Download,
+    "status" | "progress" | "queued" | "extracting" | "fileSize"
+  > | null;
 }
-

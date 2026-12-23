@@ -1,7 +1,7 @@
-import { l, locale } from "@shared/l";
+import { l } from "@shared/l";
 import { Downloader, formatBytes, formatBytesToMbps } from "@shared";
 import type { LibraryGame, UserPreferences } from "../../../../types";
-import { getBigPictureDownloadView } from "../../../../types";
+import { getBigPictureDownloadView, isDownloadListed } from "../../../../types";
 import { addMilliseconds } from "date-fns";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { DOWNLOADER_NAME, IS_DESKTOP } from "../../constants";
@@ -9,6 +9,7 @@ import {
   getBigPictureGameDetailsPath,
   resolveImageSource,
 } from "../../helpers";
+import { getDayText } from "../games/game-text";
 import { useDate, useDownloadLayout, useLibrary } from "../../hooks";
 import {
   initializeBigPictureDownloadsStore,
@@ -183,21 +184,11 @@ function getEtaLabel(
   );
 }
 
-function getFinishedAtLabel(timestamp: number | null | undefined) {
-  if (timestamp == null || !Number.isFinite(timestamp)) {
-    return l("Terminado");
-  }
+function getFinishedLabel({ download, executablePath }: LibraryGame) {
+  if (!executablePath) return l("Pronto para instalar");
+  if (!download?.finishedAt) return l("Terminado");
 
-  try {
-    return l("Termina às {{time}}", {
-      time: new Date(timestamp).toLocaleTimeString(locale(), {
-        hour: "2-digit",
-        minute: "2-digit",
-      }),
-    });
-  } catch {
-    return l("Terminado");
-  }
+  return l("Terminado {{when}}", { when: getDayText(download.finishedAt) });
 }
 
 export function useBigPictureDownloadsPageData() {
@@ -263,17 +254,19 @@ export function useBigPictureDownloadsPageData() {
   const downloadsById = useMemo(() => {
     return new Map(
       library
-        .filter((game) => game.download && game.download.status !== "removed")
+        .filter(
+          (game) => game.download && isDownloadListed(game.download, game)
+        )
         .map((game) => [game.id, game])
     );
   }, [library]);
 
   const downloadView = useMemo(() => {
-    const downloads = library
-      .map((game) => game.download)
-      .filter((download): download is NonNullable<typeof download> => {
-        return Boolean(download && download.status !== "removed");
-      });
+    const downloads = library.flatMap((game) =>
+      game.download && isDownloadListed(game.download, game)
+        ? [game.download]
+        : []
+    );
 
     return getBigPictureDownloadView(downloads, layoutState);
   }, [layoutState, library]);
@@ -476,7 +469,7 @@ export function useBigPictureDownloadsPageData() {
       let statusLabel = l("Terminado");
       let statusTone: DownloadTone = "success";
       let trailingLabel = getDownloadSize(download);
-      let rightStatusLabel = getFinishedAtLabel(download?.timestamp);
+      let rightStatusLabel = getFinishedLabel(game);
       let seedAction: BigPictureDownloadListItem["seedAction"] = null;
 
       if (
@@ -708,18 +701,11 @@ export function useBigPictureDownloadsPageData() {
     [lastPacket?.gameId]
   );
 
-  const removeDownload = useCallback(
+  const dismissDownload = useCallback(
     async (game: LibraryGame) => {
-      if (!IS_DESKTOP || !game.download) return;
+      if (!IS_DESKTOP) return;
 
-      if (game.download.status === "seeding") {
-        await globalThis.window.electron.pauseGameSeed(
-          game.shop,
-          game.objectId
-        );
-      }
-
-      await globalThis.window.electron.deleteGameFolder(
+      await globalThis.window.electron.dismissDownload(
         game.shop,
         game.objectId
       );
@@ -793,7 +779,7 @@ export function useBigPictureDownloadsPageData() {
     sendToQueue,
     moveToPaused,
     cancelDownload,
-    removeDownload,
+    dismissDownload,
     moveQueuedDownload,
     setQueuedDownloadPosition,
     setPausedDownloadPosition,

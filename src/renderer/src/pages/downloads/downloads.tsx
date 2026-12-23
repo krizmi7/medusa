@@ -15,6 +15,7 @@ import { DownloadGroup } from "./download-group";
 import {
   getDownloadId,
   getRendererDownloadBucket,
+  isDownloadListed,
   type GameShop,
   type LibraryGame,
   type SeedingStatus,
@@ -90,7 +91,9 @@ export default function Downloads() {
     );
 
     const result = library.reduce((prev, next) => {
-      if (!next.download) return prev;
+      if (!next.download || !isDownloadListed(next.download, next)) {
+        return prev;
+      }
 
       const bucket = getRendererDownloadBucket(next.download, {
         hasLiveProgress:
