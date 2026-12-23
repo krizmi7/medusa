@@ -288,6 +288,15 @@ pub fn deliver(app: &AppHandle, label: &str, payload: &Value) {
     }
 }
 
+/// Foco na janela e na página dentro dela. Só a janela não basta: sem foco na página, o teclado e
+/// o controle ficam sem resposta até o primeiro clique.
+fn focus_page(window: &WebviewWindow) -> tauri::Result<()> {
+    window.set_focus()?;
+    let page: &tauri::Webview = window.as_ref();
+    let _ = page.set_focus();
+    Ok(())
+}
+
 pub fn op(host: &'static Host, args: &Value) -> Result<Value, String> {
     let app = &host.app;
     let label = args.get("label").and_then(Value::as_str).unwrap_or("").to_string();
@@ -299,7 +308,7 @@ pub fn op(host: &'static Host, args: &Value) -> Result<Value, String> {
     let result = match args.get("op").and_then(Value::as_str).unwrap_or("") {
         "show" => {
             if focusable {
-                window.show().and_then(|_| window.set_focus())
+                window.show().and_then(|_| focus_page(&window))
             } else {
                 native::show_inactive(&window);
                 Ok(())
@@ -314,7 +323,7 @@ pub fn op(host: &'static Host, args: &Value) -> Result<Value, String> {
             if window.is_minimized().unwrap_or(false) {
                 let _ = window.unminimize();
             }
-            window.set_focus()
+            focus_page(&window)
         }
         "minimize" => window.minimize(),
         "maximize" => window.maximize(),
@@ -322,7 +331,7 @@ pub fn op(host: &'static Host, args: &Value) -> Result<Value, String> {
         "restore" => window
             .unminimize()
             .and_then(|_| window.show())
-            .and_then(|_| if focusable { window.set_focus() } else { Ok(()) }),
+            .and_then(|_| if focusable { focus_page(&window) } else { Ok(()) }),
         "fullscreen" => window.set_fullscreen(value.as_bool().unwrap_or(false)),
         "bounds" => {
             let x = num(&value, "x");

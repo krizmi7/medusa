@@ -83,6 +83,7 @@ export class GamepadService {
   private readonly sticksDeadzone = 0.1;
   private readonly sticksDirectionThreshold = 0.5;
   private readonly sticksInitialRepeatDelay = GAMEPAD_REPEAT_INITIAL_DELAY;
+  private readonly idlePollInterval = 100;
   private readonly gamepadSwitchDuplicateWindow = 250;
   private readonly buttonEchoSuppressionWindow = 220;
   private readonly stickEchoSuppressionWindow = 320;
@@ -91,6 +92,8 @@ export class GamepadService {
 
   private isPolling = false;
   private animationFrameId: number | null = null;
+  private idleTimerId: number | null = null;
+  private isGameRunning = false;
   private activeGamepadIndex: number | null = null;
   private lastActiveGamepadSwitchTime = 0;
   private hasPendingActiveGamepadChange = false;
@@ -128,6 +131,9 @@ export class GamepadService {
     if (!this.isWindowAvailable()) return;
 
     this.setupListeners();
+    // Não espera o aviso "gamepadconnected": com o controle ligado antes de abrir
+    // o Big Picture, ele pode não vir, e só a leitura direta encontra o controle.
+    this.startPolling();
   }
 
   private isWindowAvailable() {
@@ -203,49 +209,70 @@ export class GamepadService {
 
     this.gamepads.set(gamepad.index, gamepad);
 
-    if (!this.isPolling) {
-      this.startPolling();
-    }
-
     this.notifyStateChange();
   };
 
   private readonly handleGamepadDisconnection = (event: GamepadEvent) => {
-    const gamepad = event.gamepad;
+    this.removeGamepad(event.gamepad.index);
+  };
 
-    this.gamepads.delete(gamepad.index);
-    this.gamepadStates.delete(gamepad.index);
+  private removeGamepad(index: number) {
+    this.gamepads.delete(index);
+    this.gamepadStates.delete(index);
 
-    if (this.activeGamepadIndex === gamepad.index) {
+    if (this.activeGamepadIndex === index) {
       this.activeGamepadIndex = null;
     }
 
-    this.clearTimersForGamepad(gamepad.index);
-    this.stickStatesByGamepad.delete(gamepad.index);
+    this.clearTimersForGamepad(index);
+    this.stickStatesByGamepad.delete(index);
     this.recentAcceptedInputs = this.recentAcceptedInputs.filter(
-      (input) => input.gamepadIndex !== gamepad.index
+      (input) => input.gamepadIndex !== index
     );
 
-    if (this.gamepads.size === 0) {
-      this.stopPolling();
-    }
-
     this.notifyStateChange();
-  };
+  }
 
   private pollGamepads() {
-    const gamepads = globalThis.navigator.getGamepads();
+    const connected = new Set<number>();
 
-    for (const gamepad of gamepads) {
-      if (!gamepad) continue;
+    for (const gamepad of globalThis.navigator.getGamepads?.() ?? []) {
+      if (!gamepad?.connected) continue;
 
+      connected.add(gamepad.index);
       this.gamepads.set(gamepad.index, gamepad);
       this.updateGamepadState(gamepad.index, gamepad);
     }
 
-    this.animationFrameId = globalThis.requestAnimationFrame(() =>
-      this.pollGamepads()
+    for (const index of [...this.gamepads.keys()]) {
+      if (!connected.has(index)) this.removeGamepad(index);
+    }
+
+    this.scheduleNextPoll();
+  }
+
+  /** Com controle, lê a cada quadro; sem controle, só procura de vez em quando. */
+  private scheduleNextPoll() {
+    if (this.gamepads.size > 0) {
+      this.animationFrameId = globalThis.requestAnimationFrame(() =>
+        this.pollGamepads()
+      );
+      return;
+    }
+
+    this.idleTimerId = globalThis.window.setTimeout(
+      () => this.pollGamepads(),
+      this.idlePollInterval
     );
+  }
+
+  /** Com um jogo aberto na frente, os botões são do jogo, não da Medusa. */
+  public setGameRunning(isGameRunning: boolean): void {
+    this.isGameRunning = isGameRunning;
+  }
+
+  private isInputForAnotherWindow(): boolean {
+    return this.isGameRunning && !globalThis.document.hasFocus();
   }
 
   private startPolling() {
@@ -261,6 +288,11 @@ export class GamepadService {
     if (this.animationFrameId !== null) {
       globalThis.cancelAnimationFrame(this.animationFrameId);
       this.animationFrameId = null;
+    }
+
+    if (this.idleTimerId !== null) {
+      globalThis.window.clearTimeout(this.idleTimerId);
+      this.idleTimerId = null;
     }
 
     this.isPolling = false;
@@ -684,6 +716,8 @@ export class GamepadService {
     type: GamepadButtonType,
     meta: GamepadInputEventMeta
   ): void {
+    if (this.isInputForAnotherWindow()) return;
+
     const callbacks = this.buttonPressCallbacks.get(type);
     if (!callbacks) return;
 
@@ -1129,6 +1163,8 @@ export class GamepadService {
     direction: GamepadAxisDirection,
     meta: GamepadInputEventMeta
   ) {
+    if (this.isInputForAnotherWindow()) return;
+
     const sideCallbacks = this.stickMoveCallbacks.get(side);
     if (!sideCallbacks) return;
 

@@ -1,4 +1,5 @@
-import { useGamepad, useNavigationActions } from "../../hooks";
+import { useGamepad, useNavigationActions, useRunningGames } from "../../hooks";
+import { GamepadService } from "../../services";
 import { useNavigationStore } from "../../stores";
 import { GamepadAxisDirection, GamepadButtonType } from "../../types";
 import { type ReactNode, useCallback, useEffect, useRef } from "react";
@@ -105,6 +106,12 @@ export function NavigationInputProvider({
     activeGamepadIndex,
   } = useGamepad();
   const currentFocusId = useNavigationStore((state) => state.currentFocusId);
+  const isGameRunning = useRunningGames().size > 0;
+
+  useEffect(() => {
+    GamepadService.getInstance().setGameRunning(isGameRunning);
+  }, [isGameRunning]);
+
   const holdSessionsRef = useRef(createInitialHoldSessions());
   const warnedConflictsRef = useRef(new Set<string>());
 
