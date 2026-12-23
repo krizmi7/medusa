@@ -111,6 +111,32 @@ pub fn set_focusable(window: &WebviewWindow, focusable: bool) {
     }
 }
 
+/// Onde está o foco do Windows em relação a uma janela da Medusa.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum PageFocus {
+    /// Dentro da página: teclado e controle chegam à interface.
+    Page,
+    /// Na moldura da janela: ela está na frente, mas a página não recebe nada.
+    Frame,
+    /// Outra janela está na frente (um jogo, outro programa, um diálogo).
+    Elsewhere,
+}
+
+pub fn page_focus(window: &WebviewWindow) -> PageFocus {
+    #[cfg(windows)]
+    {
+        match window.hwnd() {
+            Ok(hwnd) => windows_impl::page_focus(hwnd.0 as isize),
+            Err(_) => PageFocus::Elsewhere,
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = window;
+        PageFocus::Page
+    }
+}
+
 pub fn show_inactive(window: &WebviewWindow) {
     #[cfg(windows)]
     {
@@ -331,6 +357,32 @@ mod windows_impl {
             let next = if on { style | bits } else { style & !bits };
             if next != style {
                 SetWindowLongPtrW(hwnd, GWL_EXSTYLE, next);
+            }
+        }
+    }
+
+    pub fn page_focus(hwnd: isize) -> super::PageFocus {
+        use super::PageFocus;
+        use windows_sys::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetGUIThreadInfo, IsChild, GUITHREADINFO};
+
+        let hwnd = hwnd as HWND;
+        unsafe {
+            if GetForegroundWindow() != hwnd {
+                return PageFocus::Elsewhere;
+            }
+            let thread = GetWindowThreadProcessId(hwnd, std::ptr::null_mut());
+            let mut info: GUITHREADINFO = std::mem::zeroed();
+            info.cbSize = std::mem::size_of::<GUITHREADINFO>() as u32;
+            if GetGUIThreadInfo(thread, &mut info) == 0 || info.hwndFocus.is_null() {
+                return PageFocus::Frame;
+            }
+            // A página é desenhada por uma janela filha que pertence ao processo do WebView2.
+            let mut owner = 0u32;
+            GetWindowThreadProcessId(info.hwndFocus, &mut owner);
+            if owner != std::process::id() && IsChild(hwnd, info.hwndFocus) != 0 {
+                PageFocus::Page
+            } else {
+                PageFocus::Frame
             }
         }
     }

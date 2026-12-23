@@ -3,6 +3,7 @@
 
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 use tauri::webview::{NewWindowResponse, PageLoadEvent};
@@ -164,6 +165,9 @@ pub fn create(host: &'static Host, args: &Value) -> Result<Value, String> {
             if let Some(host) = host::host() {
                 host.event("win-loaded", json!({ "label": label, "url": payload.url().as_str() }));
             }
+            if payload.url().fragment().is_some_and(|hash| hash.starts_with("/big-picture")) {
+                keep_page_focus(page_app.clone(), label.clone());
+            }
             push_state(&page_app, &label);
         })
         .on_navigation(move |url| {
@@ -295,6 +299,53 @@ fn focus_page(window: &WebviewWindow) -> tauri::Result<()> {
     let page: &tauri::Webview = window.as_ref();
     let _ = page.set_focus();
     Ok(())
+}
+
+/// Mantém o foco dentro da página do Big Picture enquanto a janela dele estiver na frente.
+///
+/// O Windows só entrega o controle ao processo que tem o foco, e quem lê o controle é o processo do
+/// WebView2. O foco pedido na abertura pode voltar para a moldura da janela (tela cheia, janela
+/// principal se escondendo, jogo que fechou), e aí o controle fica mudo até o primeiro clique.
+/// Quando outra janela está na frente (um jogo, outro programa), nada é feito.
+fn keep_page_focus(app: AppHandle, label: String) {
+    static WATCHED: Mutex<Vec<String>> = Mutex::new(Vec::new());
+    {
+        let mut watched = WATCHED.lock().unwrap();
+        if watched.contains(&label) {
+            return;
+        }
+        watched.push(label.clone());
+    }
+
+    std::thread::spawn(move || {
+        let started = Instant::now();
+        let mut last = None;
+        // Na abertura a pessoa acabou de pedir o Big Picture: ele vem para a frente uma vez.
+        let mut was_in_front = false;
+        let mut logged = 0;
+
+        while let Some(window) = app.get_webview_window(&label) {
+            let visible = window.is_visible().unwrap_or(false);
+            let focus = native::page_focus(&window);
+            if visible && last != Some(focus) {
+                if logged < 40 {
+                    host::log(&format!("foco do Big Picture ({label}): {focus:?}"));
+                    logged += 1;
+                }
+                last = Some(focus);
+            }
+            was_in_front |= focus != native::PageFocus::Elsewhere;
+
+            if visible && focus == native::PageFocus::Frame {
+                let page: &tauri::Webview = window.as_ref();
+                let _ = page.set_focus();
+            } else if visible && !was_in_front && started.elapsed() < Duration::from_secs(5) {
+                let _ = focus_page(&window);
+            }
+            std::thread::sleep(Duration::from_millis(300));
+        }
+        WATCHED.lock().unwrap().retain(|item| item != &label);
+    });
 }
 
 pub fn op(host: &'static Host, args: &Value) -> Result<Value, String> {

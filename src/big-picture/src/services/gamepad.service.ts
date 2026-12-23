@@ -1,3 +1,4 @@
+import { logger } from "@renderer/logger";
 import {
   GAMEPAD_REPEAT_INITIAL_DELAY,
   getAcceleratedGamepadRepeatInterval,
@@ -134,6 +135,19 @@ export class GamepadService {
     // Não espera o aviso "gamepadconnected": com o controle ligado antes de abrir
     // o Big Picture, ele pode não vir, e só a leitura direta encontra o controle.
     this.startPolling();
+    this.logStartupState();
+  }
+
+  /** Vai para o registro da Medusa: mostra se o Windows entregou o controle à página. */
+  private logStartupState() {
+    globalThis.window.setTimeout(() => {
+      logger.info(
+        "Big Picture: controles após abrir",
+        this.gamepads.size,
+        "foco na página",
+        globalThis.document.hasFocus()
+      );
+    }, 5000);
   }
 
   private isWindowAvailable() {
@@ -900,6 +914,13 @@ export class GamepadService {
         axes: new Map(),
       });
 
+      logger.info(
+        "Big Picture: controle encontrado",
+        gamepad.id,
+        layout.name,
+        "foco na página",
+        globalThis.document.hasFocus()
+      );
       this.notifyStateChange();
     }
 
