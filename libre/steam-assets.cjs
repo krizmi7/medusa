@@ -245,17 +245,18 @@ function assetStore(file, httpFetch = fetch, getContext = async () => ({ languag
       chunk.forEach((id) => pending.set(id, job));
     }
   }
-  const isStale = (e, now) => !e.miss && (e.v !== META_VERSION || e.meta?.fv !== META_FIELDS || now - e.t > META_TTL);
+  const isStale = (e, now, language) => !e.miss && ((language && e.lang && e.lang !== language) || e.v !== META_VERSION || e.meta?.fv !== META_FIELDS || now - e.t > META_TTL);
   /**
    * Imagens + metadados dos appids. Os que faltam são buscados (e esperados); os desatualizados
-   * (formato antigo ou mais velhos que 21 dias) são devolvidos já e atualizados em segundo plano.
+   * (formato antigo, outro idioma ou mais velhos que 21 dias) são devolvidos já e atualizados em segundo plano.
    */
   async function resolve(ids, { wait = true } = {}) {
     await load();
+    const { language } = await getContext();
     const now = Date.now();
     const wanted = [...new Set(ids.map(String).filter((id) => /^\d+$/.test(id)))];
     const missing = wanted.filter((id) => { const e = map.get(id); return !e || (e.miss && now - e.t > MISS_TTL); });
-    const stale = wanted.filter((id) => { const e = map.get(id); return e && isStale(e, now); });
+    const stale = wanted.filter((id) => { const e = map.get(id); return e && isStale(e, now, language); });
     schedule(missing);
     schedule(stale);
     if (wait) await Promise.all(missing.map((id) => pending.get(id)).filter(Boolean));

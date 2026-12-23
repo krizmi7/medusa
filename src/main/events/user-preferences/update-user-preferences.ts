@@ -5,6 +5,7 @@ import i18next from "i18next";
 import { defaultDownloadsPath } from "@main/constants";
 import { db, levelKeys } from "@main/level";
 import { DownloadManager } from "@main/services";
+import { refreshSteamLanguage } from "@main/services/libre-runtime";
 import { WindowManager } from "@main/services/window-manager";
 import { getDownloadDirectoryPreferences } from "@shared";
 
@@ -17,12 +18,14 @@ const updateUserPreferences = async (
     { valueEncoding: "json" }
   );
 
+  const languageChanged = !!preferences.language && preferences.language !== i18next.language;
   if (preferences.language) {
     await db.put<string, string>(levelKeys.language, preferences.language, {
       valueEncoding: "utf8",
     });
 
-    i18next.changeLanguage(preferences.language);
+    await i18next.changeLanguage(preferences.language);
+    if (languageChanged) void refreshSteamLanguage({ changed: true });
   }
 
   const mergedPreferences = {

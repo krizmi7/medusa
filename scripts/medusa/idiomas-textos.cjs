@@ -54,6 +54,38 @@ const render = (node) => {
   return "{{v}}";
 };
 
+/** Mensagens montadas em pedaços ou guardadas em tabelas, que a leitura do código não junta sozinha. */
+const COMPOSED = [
+  "Pronto — falta a primeira conquista",
+  "Steam (cache da biblioteca)",
+  "Versão principal",
+  "A separação automática de saves funciona no Windows.",
+  "Pasta de saves desconhecida: escolha-a em Opções → Saves para separar o progresso de cada versão.",
+  "O substituto não está disponível nesta instalação da Medusa.",
+  "Mesmo com o substituto o erro apareceu: o jogo pode ter sido aberto fora da Medusa ou pedir algo que o substituto ainda não responde.",
+  "Abra o jogo pela Medusa para usar o substituto.",
+  "A Medusa não achou este jogo na Steam. Procurou por {{v1}}. Ele pode não estar à venda na Steam ou ter outro nome lá. Se você renomear o jogo com o nome da loja, a Medusa procura de novo sozinha.",
+  "Jogos de mesmo nome na Steam foram descartados por serem bem mais novos que o executável: {{v1}}.",
+  "lançado em {{v1}}, o .exe é de {{v2}}",
+  "nenhum nome legível",
+  "nome do jogo na biblioteca",
+  "dados internos do .exe",
+  "pasta do jogo",
+  "nome do .exe",
+  "Os dados deste jogo estão criptografados, então a Medusa não consegue ligar as conquistas aos eventos dele.",
+  "Não é um jogo do RPG Maker com dados legíveis.",
+  "O Client ID não está no formato do Google (números-letras.apps.googleusercontent.com). Use o arquivo .json da chave.",
+  "O Client secret não está no formato do Google (começa com GOCSPX-, sem aspas nem vírgulas). Use o arquivo .json da chave.",
+  "RPG Maker {{v1}}: arquivos Save*.{{v2}}",
+  "Ajuste desconhecido.",
+  "Imagem vazia ou grande demais",
+  "Fonte maior que 64 MiB",
+  "Conflito entre dispositivos.",
+  "Backup remoto incompleto ou corrompido.",
+  "O envio ao Google Drive ficou incompleto ({{v1}}). Nada foi marcado como enviado.",
+  "arquivos a mais",
+];
+
 /** Mensagens que os serviços escrevem em português e a tela traduz ao mostrar (lmsg). */
 function serviceMessages() {
   const found = new Map();
@@ -88,6 +120,7 @@ function serviceMessages() {
   for (const item of [...rules.tools, ...rules.fixes, ...rules.issues])
     for (const field of ["label", "title", "description", "detail"])
       if (item[field] && PORTUGUESE.test(item[field])) found.set(item[field].replace(/\$1/g, "{{v1}}"), "libre/compat/rules.json");
+  for (const text of COMPOSED) if (!found.has(text)) found.set(text, "montada em pedaços");
   return found;
 }
 

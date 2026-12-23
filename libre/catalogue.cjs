@@ -195,7 +195,7 @@ function createCatalogue(sources, options = {}) {
       const hit=seriesIndex.get(words.slice(0,n).join(" "));
       if(hit&&hit.id!==id)found=hit.id;
     }
-    const result=found?{id:found,title:titleOf(found),art:art(found),genres:genresOf(meta(found))}:null;
+    const result=found?{id:found,title:titleOf(found),art:art(found),get genres(){return genresOf(meta(found));}}:null;
     similarCache.set(id,result);
     return result;
   }

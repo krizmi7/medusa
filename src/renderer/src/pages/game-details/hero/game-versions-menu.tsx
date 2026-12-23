@@ -15,6 +15,7 @@ import type { GameShop } from "@types";
 
 import "./game-versions-menu.scss";
 import { l, lmsg } from "@shared/l";
+import { versionName } from "@renderer/version-name";
 
 interface GameVersion {
   id: string;
@@ -294,7 +295,7 @@ export function GameVersionsMenu({
                       </span>
                       <span className="game-versions__text">
                         <span className="game-versions__name">
-                          {lmsg(version.name)}
+                          {versionName(version.name)}
                           {version.primary && <em>{l("principal")}</em>}
                         </span>
                         <span className="game-versions__path" title={version.executablePath}>
@@ -326,7 +327,7 @@ export function GameVersionsMenu({
                           type="button"
                           className="game-versions__icon"
                           title={l("Renomear")}
-                          onClick={() => setRenaming({ id: version.id, name: lmsg(version.name) })}
+                          onClick={() => setRenaming({ id: version.id, name: versionName(version.name) })}
                         >
                           <PencilIcon size={14} />
                         </button>
@@ -358,7 +359,7 @@ export function GameVersionsMenu({
                 <DownloadIcon size={14} />
               </span>
               <span className="game-versions__text">
-                <span className="game-versions__name">{lmsg(item.name)}</span>
+                <span className="game-versions__name">{versionName(item.name)}</span>
                 <span className="game-versions__download-status">{describe(item)}</span>
                 {(item.status === "baixando" || item.status === "extraindo") && (
                   <span className="game-versions__bar" aria-hidden="true">
@@ -475,7 +476,7 @@ export function GameVersionsMenu({
           {info.savesIsolated ? <ShieldCheckIcon size={12} /> : <AlertIcon size={12} />}
           {info.savesIsolated
             ? l("Cada versão guarda os próprios saves. A troca é feita ao abrir o jogo.")
-            : info.savesNote}
+            : lmsg(info.savesNote ?? "")}
         </p>
       )}
 

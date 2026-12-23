@@ -6,7 +6,7 @@ import { uniteLibraryDuplicates } from "./library-duplicates";
 import { compatibilityReport, setCompatFix } from "./compatibility";
 import * as GameVersions from "./game-versions";
 import { achievementOverview, getProgressionSummary, syncAllProgression } from "./progression";
-import { applyAssistantRequest, publishDriveStatus, warmSteamCache, activeSources, matchUnknownTitles, notifyCatalogueUpdated, processPendingSaves, refreshSources, driveKeyInfo, checkDriveKey, gameSave, saveInfo, saveVersions, relocateSaves, enrichCustomGames, locateSaves, prefetchArt, preferences, setPreference, store, testDrive, withArt } from "./libre-runtime";
+import { applyAssistantRequest, publishDriveStatus, warmSteamCache, activeSources, matchUnknownTitles, notifyCatalogueUpdated, processPendingSaves, refreshSources, refreshSteamLanguage, driveKeyInfo, checkDriveKey, gameSave, saveInfo, saveVersions, relocateSaves, enrichCustomGames, locateSaves, prefetchArt, preferences, setPreference, store, testDrive, withArt } from "./libre-runtime";
 import { getUserData } from "./user/get-user-data";
 import { achievementTotals, getDriveAccount, getProfile, listUnlockedAchievements, pullProfile, saveProfile, syncProfileOnStart } from "./libre-profile";
 import { downloadSourcesSublevel, gamesSublevel, levelKeys } from "@main/level";
@@ -40,7 +40,7 @@ export class HydraApi {
       // Tarefas de rede só com internet; sem conexão ficam para a reconexão (ver libre-runtime).
       // No Modo Lite só o essencial: perfil e saves pendentes (as outras funções saem na hora).
       if (!(await isOnline())) return;
-      void prefetchArt(); void enrichCustomGames(); void applyAssistantRequest().then(() => syncProfileOnStart()).then(() => united).then(() => syncAccountQuietly()); void processPendingSaves();
+      void prefetchArt(); void enrichCustomGames().finally(() => refreshSteamLanguage()); void applyAssistantRequest().then(() => syncProfileOnStart()).then(() => united).then(() => syncAccountQuietly()); void processPendingSaves();
       // Onde cada jogo salva: manifesto do Ludusavi atualizado sozinho (no máximo 1x por semana).
       setTimeout(() => void Ludusavi.updateManifest().then((result) => logger.info("Manifesto de saves (Ludusavi):", result)), 60_000);
       // Conquistas pelo save: RPG Maker (ligado pela lista da Steam) e o registro que o próprio jogo grava.

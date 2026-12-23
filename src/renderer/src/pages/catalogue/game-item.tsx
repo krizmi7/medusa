@@ -16,37 +16,25 @@ import {
   CircleIcon,
 } from "@renderer/components/icons";
 import cn from "classnames";
-import { l, locale, msg } from "@shared/l";
+import { l, locale } from "@shared/l";
+import { REVIEW_LABELS } from "@renderer/review-labels";
 
 const ProtonDBBadge = lazy(async () => {
   const mod = await import("./protondb-badge");
   return { default: mod.ProtonDBBadge };
 });
 
-const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 
 /** Data de lançamento curta (ex.: "21 mar 2013"); só o ano se a data exata não for conhecida. */
 function formatRelease(seconds?: number | null, year?: number | null) {
   if (seconds && Number.isFinite(seconds)) {
     const date = new Date(seconds * 1000);
     if (date.getUTCFullYear() > 1980) {
-      return `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
+      return date.toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
     }
   }
   return year ? String(year) : null;
 }
-
-const REVIEW_LABELS: Record<number, string> = {
-  9: msg("Extremamente positivas"),
-  8: msg("Muito positivas"),
-  7: msg("Positivas"),
-  6: msg("Ligeiramente positivas"),
-  5: msg("Neutras"),
-  4: msg("Ligeiramente negativas"),
-  3: msg("Negativas"),
-  2: msg("Muito negativas"),
-  1: msg("Extremamente negativas"),
-};
 
 /** Avaliações públicas da Steam no formato da loja (rótulo + % + quantidade). */
 function reviewSummary(reviews?: { percent: number; count: number; score: number } | null) {

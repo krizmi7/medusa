@@ -5,7 +5,8 @@ import { Badge } from "../badge/badge";
 import { GameCoverPlaceholder } from "../game-cover/game-cover-placeholder";
 
 import "./game-card.scss";
-import { l, ln, locale } from "@shared/l";
+import { l, locale } from "@shared/l";
+import { REVIEW_LABELS } from "@renderer/review-labels";
 
 export interface GameCardProps
   extends React.DetailedHTMLProps<
@@ -89,7 +90,7 @@ export function GameCard({ game, layout = "stack", ...props }: GameCardProps) {
         {layout === "stack" && typeof game.reviewPercent === "number" && (
           <span
             className={`game-card__score game-card__score--${toneOf(game.reviewScore)}`}
-            title={game.reviewLabel ?? l("Avaliações na Steam")}
+            title={l(REVIEW_LABELS[game.reviewScore ?? 0] ?? "Avaliações na Steam")}
           >
             {game.reviewPercent}%
           </span>
@@ -106,7 +107,7 @@ export function GameCard({ game, layout = "stack", ...props }: GameCardProps) {
             className="game-card__achievements"
             title={l("Conquistas da Steam · % de jogadores que têm a conquista mais rara")}
           >
-            <strong>🏆 {ln(game.platinumAchievementCount, "{{count}} conquista", "{{count}} conquistas")}</strong>
+            <strong>🏆 {game.platinumAchievementCount}</strong>
             {typeof game.platinumRarestPercent === "number" && (
               <span>· {l("a mais rara: {{percent}}", { percent: formatPercent(game.platinumRarestPercent) })}</span>
             )}
@@ -132,7 +133,7 @@ export function GameCard({ game, layout = "stack", ...props }: GameCardProps) {
         {layout === "row" && typeof game.reviewPercent === "number" && (
           <p
             className={`game-card__rating game-card__rating--${toneOf(game.reviewScore)}`}
-            title={game.reviewLabel ?? l("Avaliações na Steam")}
+            title={l(REVIEW_LABELS[game.reviewScore ?? 0] ?? "Avaliações na Steam")}
           >
             <ThumbsupIcon size={12} />
             {game.reviewPercent}%

@@ -303,3 +303,21 @@ async function loadSchema(key: string, objectId: string, shop: GameShop, force: 
   }
   return merged;
 }
+
+/** Nomes e descrições das conquistas guardados em outro idioma: busca de novo, um jogo por vez. */
+export async function refreshAchievementLanguage(shouldContinue: () => boolean): Promise<number> {
+  const language = await steamLanguage();
+  const entries = (await gameAchievementsSublevel.iterator().all()) as unknown as [string, StoredSchema][];
+  let updated = 0;
+  for (const [key, stored] of entries) {
+    if (!stored?.achievements?.length || stored.language === language) continue;
+    if (!shouldContinue() || (await steamLanguage()) !== language) break;
+    const game = (await gamesSublevel.get(key).catch(() => null)) as Game | null;
+    if (!game || game.isDeleted) continue;
+    await getAchievementSchema(game.objectId, game.shop).catch(() => null);
+    updated++;
+    await new Promise((resolve) => setTimeout(resolve, 300));
+  }
+  if (updated) achievementsLogger.log("Conquistas no idioma escolhido", language, updated, "jogos");
+  return updated;
+}

@@ -184,7 +184,7 @@ app.whenReady().then(async () => {
   }
 
   // Janela das notificações de conquista: aberta só quando precisa (jogo aberto ou conquista nova).
-  WindowManager.createSystemTray(language || "en");
+  WindowManager.createSystemTray();
   // Versão Tauri: janela das notificações de conquista aberta já na inicialização (ver window-manager).
   if (process.env.MEDUSA_TAURI === "1") void WindowManager.createNotificationWindow();
 

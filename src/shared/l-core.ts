@@ -49,8 +49,22 @@ export const lookupMessage = (message: string, dictionaries: Dictionary[]): stri
     }
     for (const { regex, names, key } of list) {
       const found = regex.exec(message);
-      if (found) return fill(dictionary[key], Object.fromEntries(names.map((name, i) => [name, found[i + 1]])));
+      if (found) return fill(dictionary[key], Object.fromEntries(names.map((name, i) => [name, value(found[i + 1], dictionaries)])));
     }
+  }
+  // Mensagem montada com mais de um texto: traduz o maior começo conhecido e segue com o resto.
+  const breaks = [...message.matchAll(/[.!?”)] (?=[\p{Lu}“])/gu)].map((found) => found.index + 1).reverse();
+  for (const at of breaks) {
+    const start = message.slice(0, at);
+    const translated = lookupMessage(start, dictionaries);
+    if (translated !== start) return `${translated} ${lookupMessage(message.slice(at + 1), dictionaries)}`;
   }
   return message;
 };
+
+/** Valor no meio da mensagem: nomes ficam como estão; explicações da Medusa entre parênteses são traduzidas. */
+function value(text: string, dictionaries: Dictionary[]): string {
+  const whole = text.includes(" ") ? lookup(text, dictionaries) : text;
+  if (whole !== text) return whole;
+  return text.replace(/\(([^()]* [^()]*)\)/g, (_all, inner: string) => `(${lookupMessage(inner, dictionaries)})`);
+}

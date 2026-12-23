@@ -14,7 +14,7 @@ import { trackSaveWork } from "./save-work";
 import { NativeAddon } from "./native-addon";
 import { currentlyOnline, isOnline, onConnectivityChange, reportNetworkFailure } from "./connectivity";
 import { isLiteMode } from "./lite-mode";
-import { getAchievementSchema, steamLanguage } from "./achievements/achievement-schema";
+import { getAchievementSchema, refreshAchievementLanguage, steamLanguage } from "./achievements/achievement-schema";
 import { identify, identifySignature, needsIdentify } from "./game-identification";
 import { inspectInstall } from "./achievements/game-identity";
 import { AchievementWatcherManager } from "./achievements/achievement-watcher-manager";
@@ -69,13 +69,19 @@ export const warmSteamCache = async (): Promise<void> => {
 
 /** Nomes das tags da Steam no idioma do app (cache de 30 dias). */
 let tagNames: Map<number, string> | null = null;
+let tagLanguage: string | null = null;
 export async function steamTagNames(): Promise<Map<number, string>> {
-  if (tagNames) return tagNames;
-  const file = path.join(data, "steam-tags.json");
   const language = await steamLanguage().catch(() => "english");
+  if (tagNames && tagLanguage === language) return tagNames;
+  // Um arquivo por idioma: trocar e voltar não baixa de novo, e funciona sem internet.
+  const file = path.join(data, `steam-tags-${language}.json`);
+  const use = (tags: [number, string][]) => {
+    tagLanguage = language;
+    return (tagNames = new Map(tags));
+  };
   try {
     const cached = JSON.parse(await fs.readFile(file, "utf8")) as { language: string; t: number; tags: [number, string][] };
-    if (cached.language === language && Date.now() - cached.t < 30 * 24 * 3600 * 1000) return (tagNames = new Map(cached.tags));
+    if (cached.language === language && Date.now() - cached.t < 30 * 24 * 3600 * 1000) return use(cached.tags);
   } catch { /* sem cache */ }
   if (!(await isOnline())) return new Map();
   try {
@@ -84,12 +90,31 @@ export async function steamTagNames(): Promise<Map<number, string>> {
     if (tags.length) {
       await fs.mkdir(data, { recursive: true });
       await fs.writeFile(file, JSON.stringify({ language, t: Date.now(), tags }));
-      tagNames = new Map(tags);
+      return use(tags);
     }
   } catch (error) {
     logger.warn("Nomes das tags da Steam indisponíveis", error);
   }
-  return tagNames ?? new Map();
+  return new Map();
+}
+
+/**
+ * Idioma trocado: gêneros, descrições e nomes das conquistas que vieram da Steam no idioma anterior
+ * são buscados de novo, em segundo plano. Também roda ao abrir (só refaz o que estiver em outro idioma).
+ */
+export async function refreshSteamLanguage({ changed = false } = {}): Promise<void> {
+  if (isLiteMode()) return;
+  try {
+    if (changed) {
+      await steamTagNames();
+      notifyCatalogueUpdated();
+      if (prefetching) await prefetching;
+      void prefetchArt();
+    }
+    if (await isOnline()) await refreshAchievementLanguage(() => currentlyOnline() && !isLiteMode());
+  } catch (error) {
+    logger.warn("Textos da Steam no idioma novo", error);
+  }
 }
 
 /** Avisa a página inicial que o catálogo/recomendações mudaram (agrupa avisos seguidos). */
@@ -180,6 +205,7 @@ export function nameIndex(): Promise<NameIndex> {
 export async function releaseBackgroundMemory() {
   nameIndexJob = null;
   tagNames = null;
+  tagLanguage = null;
   store.releaseCatalogue?.();
   await artStore.release?.();
   const { releaseRecommendations } = await import("./recommendations");

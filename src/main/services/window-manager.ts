@@ -1037,7 +1037,7 @@ export class WindowManager {
     this.mainWindow?.focus();
   }
 
-  public static async createSystemTray(language: string) {
+  public static async createSystemTray() {
     let tray: Tray;
 
     if (process.platform === "darwin") {
@@ -1079,7 +1079,6 @@ export class WindowManager {
         {
           label: t("open", {
             ns: "system_tray",
-            lng: language,
           }),
           type: "normal",
           click: () => {
@@ -1100,7 +1099,6 @@ export class WindowManager {
         {
           label: t("quit", {
             ns: "system_tray",
-            lng: language,
           }),
           type: "normal",
           click: () => app.quit(),

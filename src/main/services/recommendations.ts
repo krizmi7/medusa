@@ -3,6 +3,7 @@
  * Cruza o catálogo das fontes instaladas com os metadados públicos da Steam e a biblioteca.
  * O resultado fica em memória até mudar o catálogo, os metadados ou a biblioteca.
  */
+import i18next from "i18next";
 import { gamesSublevel } from "@main/level";
 import type { Game } from "@types";
 import { logger } from "./logger";
@@ -59,7 +60,7 @@ async function recommender() {
   const key = [
     steamMetaVersion(),
     achievementStats.version(),
-    tagNames.size,
+    `${i18next.language}:${tagNames.size}`,
     library.map((g) => `${g.id}:${Math.round(g.playtimeMs / 600000)}:${g.favorite ? 1 : 0}`).join(","),
   ].join("|");
   if (cache && cache.catalogue === catalogue && cache.key === key) return { catalogue, recommender: cache.recommender };

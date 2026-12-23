@@ -15,6 +15,7 @@ import { Sidebar } from "./sidebar/sidebar";
 import { GameLogo } from "./game-logo";
 
 import { gameDetailsContext } from "@renderer/context";
+import { lmsg } from "@shared/l";
 
 import "./game-details.scss";
 import "./hero.scss";
@@ -83,7 +84,7 @@ export function GameDetailsContent() {
       // Medusa: jogo que não foi achado na Steam — diz o porquê, em vez de deixar a página vazia.
       const identify = (game as { libreIdentify?: { status: string; reason: string } }).libreIdentify;
       if (identify && identify.status !== "ok" && identify.reason) {
-        const text = identify.reason.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] ?? c);
+        const text = lmsg(identify.reason).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] ?? c);
         return `<p class="game-details__identify-note">${text}</p>`;
       }
       return "";
