@@ -3,6 +3,7 @@ import "./styles.scss";
 
 import { SparkleIcon, TrophyIcon } from "@phosphor-icons/react";
 import cn from "classnames";
+import { useState } from "react";
 import type {
   CSSProperties,
   KeyboardEvent,
@@ -47,6 +48,7 @@ export function HorizontalLibraryGameCard({
   onContextMenu,
   onCoverImageError,
 }: Readonly<HorizontalLibraryGameCardProps>) {
+  const [failedLogo, setFailedLogo] = useState<string | null>(null);
   const hasProgress =
     progressLabel != null &&
     progressValue != null &&
@@ -96,9 +98,10 @@ export function HorizontalLibraryGameCard({
         )}
 
         <div className="horizontal-library-game-card__logo" aria-hidden="true">
-          {logoImageUrl ? (
+          {logoImageUrl && failedLogo !== logoImageUrl ? (
             <img
               src={logoImageUrl}
+              onError={() => setFailedLogo(logoImageUrl)}
               alt=""
               draggable={false}
               className="horizontal-library-game-card__logo-image"

@@ -51,7 +51,7 @@
   opacity: 0;
   mask-image:
     linear-gradient(90deg, transparent, #000 9%),
-    linear-gradient(0deg, transparent, #000 16%);
+    linear-gradient(0deg, transparent, #000 16% 88%, transparent);
   mask-composite: intersect;
   transition: opacity 200ms ease;
 

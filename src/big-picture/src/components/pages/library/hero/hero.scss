@@ -1,7 +1,7 @@
 .hero {
   position: relative;
   width: 100%;
-  height: calc(600 * var(--d));
+  height: calc(620 * var(--d)); // 1920×620: a proporção das artes de fundo
   overflow: hidden;
   border: none;
   background: var(--background);

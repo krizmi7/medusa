@@ -57,6 +57,7 @@ export function LibraryHero({
   favoriteLoadingGameId = null,
 }: Readonly<LibraryHeroProps>) {
   const [featuredGameIndex, setFeaturedGameIndex] = useState(0);
+  const [failedLogo, setFailedLogo] = useState<string | null>(null);
   const heroRef = useRef<HTMLElement | null>(null);
   const featuredGame = lastPlayedGames[featuredGameIndex] ?? null;
   const launchGame = useLibraryLaunchGame(
@@ -149,11 +150,13 @@ export function LibraryHero({
       <div className="hero__content">
         <div className="hero__content__left">
           <div className="hero__logo">
-            {featuredGame?.logoImageUrl ? (
+            {featuredGame?.logoImageUrl &&
+            failedLogo !== featuredGame.logoImageUrl ? (
               <img
                 src={featuredGame.logoImageUrl}
                 alt={featuredGame.title}
                 className="hero__logo__image"
+                onError={() => setFailedLogo(featuredGame.logoImageUrl)}
               />
             ) : (
               <span className="hero__logo__fallback">

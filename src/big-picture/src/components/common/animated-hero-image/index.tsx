@@ -374,11 +374,10 @@ export function AnimatedHeroImage({
           src={imageUrl}
           alt={alt}
           className="animated-hero-image__main"
-          initial={{ scale: 1, x: 0, y: 0 }}
+          initial={{ scale: 1 }}
           animate={{
-            scale: 1.1,
-            x: -10,
-            y: -10,
+            // Só um respiro: mais que isso corta as bordas da arte.
+            scale: 1.03,
           }}
           transition={{
             duration: 20,

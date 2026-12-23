@@ -143,6 +143,9 @@ export function DownloadsGameCard({
                 <img
                   className="downloads-game-card__logo-image"
                   src={logoImageUrl}
+                  onError={(event) => {
+                    event.currentTarget.style.visibility = "hidden";
+                  }}
                   alt=""
                   draggable={false}
                 />
