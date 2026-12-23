@@ -297,23 +297,67 @@
   }
 
   &__directory-disks {
-    width: 100%;
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: calc(var(--spacing-unit) * 2);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: calc(12 * var(--d));
+    width: 100%;
+    margin-top: calc(6 * var(--d));
   }
 
   &__directory-disk {
+    gap: calc(12 * var(--d));
     min-width: 0;
-    margin-top: var(--spacing-unit);
 
-    &:only-child {
-      grid-column: 1 / -1;
+    &.user-disk-item--selected {
+      border-color: var(--primary);
     }
 
-    &:nth-child(3):last-child {
-      grid-column: 1 / -1;
+    .user-disk-item__title {
+      overflow: hidden;
+      padding-right: calc(24 * var(--d));
+      font-weight: 600;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
+
+    .user-disk-item__selected-icon {
+      color: var(--primary);
+    }
+  }
+
+  &__directory-other {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(10 * var(--d));
+    min-height: calc(110 * var(--d));
+    padding: calc(16 * var(--d));
+    border: 1px dashed var(--secondary-border);
+    border-radius: calc(8 * var(--d));
+    outline: 0 solid transparent;
+    color: var(--text);
+    font-size: calc(14 * var(--px));
+    cursor: pointer;
+
+    &:hover {
+      border-color: var(--text-secondary);
+    }
+  }
+
+  // Mais forte que o foco verde do cartão, que se confundia com o disco escolhido.
+  .download-game-modal__directory-disk.user-disk-item,
+  &__directory-other {
+    &[data-focused="true"],
+    &[data-focus-visible="true"],
+    &:focus-visible {
+      outline: 3px solid var(--text-strong);
+      outline-offset: 2px;
+    }
+  }
+
+  &__space-warning {
+    color: var(--alert);
+    font-size: calc(14 * var(--px));
   }
 
   &__download-options {

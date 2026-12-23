@@ -1,11 +1,7 @@
 import { l, msg } from "@shared/l";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import {
-  Downloader,
-  getDownloadDirectoryTitle,
-  resolveDownloadDirectories,
-} from "@shared";
+import { Downloader, parseBytes } from "@shared";
 import { DOWNLOADER_NAME, IS_DESKTOP } from "../../../constants";
 import useEmblaCarousel from "embla-carousel-react";
 import {
@@ -19,7 +15,7 @@ import {
   DownloadSourceOptionSkeleton,
   SourceAnchorSkeleton,
 } from "../../skeletons";
-import type { DiskUsage, Game, GameRepack, LibraryGame } from "@types";
+import type { Game, GameRepack, LibraryGame } from "@types";
 import {
   useGameDownloadOptions,
   useFeature,
@@ -33,6 +29,8 @@ import {
   Button,
   Checkbox,
   DropdownSelect,
+  FocusItem,
+  GridFocusGroup,
   HorizontalFocusGroup,
   Input,
   Modal,
@@ -44,11 +42,17 @@ import {
 import {
   CheckCircle,
   DownloadSimpleIcon,
+  FolderPlusIcon,
   MagnifyingGlassIcon,
   SortAscendingIcon,
   StarIcon,
 } from "@phosphor-icons/react";
 
+import {
+  type DownloadLocation,
+  getDownloadLocation,
+  listDownloadLocations,
+} from "./download-locations";
 import "./styles.scss";
 
 const DOWNLOAD_GAME_START_ID = "download-game-start";
@@ -82,13 +86,6 @@ interface DownloadGameOptionsProps {
   option: GameRepack;
   visible: boolean;
   onClose: () => void;
-}
-
-interface DownloadDirectorySuggestion {
-  title: string;
-  path: string;
-  freeBytes: number;
-  totalBytes: number;
 }
 
 function hasActiveLibraryDownload(
@@ -620,12 +617,13 @@ function DownloadGameOptions({
   const { showErrorToast, showSuccessToast } = useBigPictureToast();
   const { setFocus } = useNavigationActions();
   const hasInitialFocusRef = useRef(false);
+  const customPathRef = useRef<string | null>(null);
   const downloadPathTouchedRef = useRef(false);
   const automaticExtractionTouchedRef = useRef(false);
   const deleteArchiveTouchedRef = useRef(false);
   const [selectedDownloadPath, setSelectedDownloadPath] = useState("");
   const [downloadDirectorySuggestions, setDownloadDirectorySuggestions] =
-    useState<DownloadDirectorySuggestion[]>([]);
+    useState<DownloadLocation[]>([]);
   const [automaticExtractionEnabled, setAutomaticExtractionEnabled] =
     useState(true);
   const [
@@ -770,39 +768,24 @@ function DownloadGameOptions({
     let cancelled = false;
 
     const buildDownloadDirectorySuggestions = async () => {
-      const defaultDownloadsPath =
-        await globalThis.window.electron.getDefaultDownloadsPath();
-      const resolvedDirectories = resolveDownloadDirectories(
-        userPreferences,
-        defaultDownloadsPath
-      );
-
-      const suggestions = await Promise.all(
-        resolvedDirectories.allPaths.map(async (path) => {
-          let diskUsage: DiskUsage = { free: 0, total: 0 };
-
-          try {
-            diskUsage = await globalThis.window.electron.getDiskFreeSpace(path);
-          } catch {
-            diskUsage = { free: 0, total: 0 };
-          }
-
-          return {
-            title: getDownloadDirectoryTitle(path),
-            path,
-            freeBytes: diskUsage.free,
-            totalBytes: diskUsage.total,
-          };
-        })
-      );
+      const { defaultPath, locations } =
+        await listDownloadLocations(userPreferences);
 
       if (cancelled) return;
 
       if (!downloadPathTouchedRef.current) {
-        setSelectedDownloadPath(resolvedDirectories.defaultPath);
+        setSelectedDownloadPath(defaultPath);
       }
 
-      setDownloadDirectorySuggestions(suggestions);
+      setDownloadDirectorySuggestions((current) => [
+        ...locations,
+        // Pasta escolhida na hora continua na lista.
+        ...current.filter(
+          ({ path }) =>
+            path === customPathRef.current &&
+            !locations.some((location) => location.path === path)
+        ),
+      ]);
 
       if (!automaticExtractionTouchedRef.current) {
         setAutomaticExtractionEnabled(
@@ -828,6 +811,24 @@ function DownloadGameOptions({
     downloadPathTouchedRef.current = true;
     setSelectedDownloadPath(path);
   }, []);
+
+  const handleChooseFolder = useCallback(async () => {
+    const { filePaths } = await globalThis.window.electron.showOpenDialog({
+      properties: ["openDirectory"],
+      defaultPath: selectedDownloadPath || undefined,
+    });
+    const folder = filePaths?.[0];
+    if (!folder) return;
+
+    const location = await getDownloadLocation(folder);
+    customPathRef.current = folder;
+    setDownloadDirectorySuggestions((current) =>
+      current.some(({ path }) => path === folder)
+        ? current
+        : [...current, location]
+    );
+    handleSelectDownloadPath(folder);
+  }, [handleSelectDownloadPath, selectedDownloadPath]);
 
   const handleAutomaticExtractionChange = useCallback((checked: boolean) => {
     automaticExtractionTouchedRef.current = true;
@@ -860,6 +861,13 @@ function DownloadGameOptions({
 
   const selectedUri = selectedDownloaderOption?.availableUri ?? null;
   const hasAvailableDownloader = availableDownloaderOptions.length > 0;
+
+  const selectedLocation = downloadDirectorySuggestions.find(
+    ({ path }) => path === selectedDownloadPath
+  );
+  const downloadSize = parseBytes(option.fileSize) ?? 0;
+  const isSpaceShort =
+    !!selectedLocation?.totalBytes && selectedLocation.freeBytes < downloadSize;
 
   const isSubmitDisabled =
     isSubmitting ||
@@ -1002,43 +1010,6 @@ function DownloadGameOptions({
           )}
         </div>
 
-        <div className="download-game-modal__directory">
-          <div className="download-game-modal__directory-copy">
-            <p className="download-game-modal__directory-label">
-              {l("Pasta do download")}
-            </p>
-            <p className="download-game-modal__directory-description">
-              {l("Para criar ou trocar as pastas padrão, abra")}{" "}
-              <span>{l("Ajustes")}</span>
-            </p>
-          </div>
-
-          <HorizontalFocusGroup
-            className="download-game-modal__directory-disks"
-            style={{
-              display: "grid",
-              width: "100%",
-              alignItems: "stretch",
-              gap: "calc(var(--spacing-unit) * 2)",
-              gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-            }}
-          >
-            {downloadDirectorySuggestions.map((directory) => (
-              <UserDiskItem
-                key={directory.path}
-                title={directory.title}
-                path={directory.path}
-                freeBytes={directory.freeBytes}
-                totalBytes={directory.totalBytes}
-                isSelected={selectedDownloadPath === directory.path}
-                showSelectedIndicator
-                onClick={() => handleSelectDownloadPath(directory.path)}
-                className="download-game-modal__directory-disk"
-              />
-            ))}
-          </HorizontalFocusGroup>
-        </div>
-
         <div className="download-game-modal__download-options">
           <Checkbox
             block
@@ -1055,6 +1026,53 @@ function DownloadGameOptions({
             checked={deleteArchiveFilesAfterExtraction}
             onChange={handleDeleteArchiveFilesAfterExtractionChange}
           />
+        </div>
+
+        <div className="download-game-modal__directory">
+          <div className="download-game-modal__directory-copy">
+            <p className="download-game-modal__directory-label">
+              {l("Onde baixar")}
+            </p>
+            <p className="download-game-modal__directory-description">
+              {l("Escolha o disco. O jogo é baixado e extraído nele.")}
+            </p>
+          </div>
+
+          <GridFocusGroup className="download-game-modal__directory-disks">
+            {downloadDirectorySuggestions.map((directory) => (
+              <UserDiskItem
+                key={directory.path}
+                title={directory.title}
+                path={directory.path}
+                freeBytes={directory.freeBytes}
+                totalBytes={directory.totalBytes}
+                isSelected={selectedDownloadPath === directory.path}
+                showSelectedIndicator
+                onClick={() => handleSelectDownloadPath(directory.path)}
+                className="download-game-modal__directory-disk"
+              />
+            ))}
+
+            <FocusItem asChild>
+              <button
+                type="button"
+                className="download-game-modal__directory-other"
+                onClick={() => void handleChooseFolder()}
+              >
+                <FolderPlusIcon size={24} />
+                {l("Escolher outra pasta")}
+              </button>
+            </FocusItem>
+          </GridFocusGroup>
+
+          {isSpaceShort && (
+            <p className="download-game-modal__space-warning" role="status">
+              {l(
+                "Este disco tem menos espaço livre do que o tamanho do download ({{size}}).",
+                { size: option.fileSize ?? "" }
+              )}
+            </p>
+          )}
         </div>
 
         <div className="download-game-modal__actions">

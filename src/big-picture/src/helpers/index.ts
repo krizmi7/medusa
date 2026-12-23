@@ -15,3 +15,4 @@ export * from "./strings";
 export * from "./achievements";
 export * from "./focus-input";
 export * from "./game-action";
+export * from "./gamepad-brand";

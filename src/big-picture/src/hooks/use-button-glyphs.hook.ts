@@ -1,3 +1,5 @@
+import type { GamepadBrand } from "../helpers/gamepad-brand";
+import { getGamepadBrand } from "../helpers/gamepad-brand";
 import { useGamepadStore } from "../stores";
 
 export type GlyphButton =
@@ -37,6 +39,25 @@ const PLAYSTATION: Glyphs = {
   menu: "☰",
 };
 
+// Pela posição do botão: o de baixo confirma em qualquer controle, e no Nintendo ele é o B.
+const NINTENDO: Glyphs = {
+  a: "B",
+  b: "A",
+  x: "Y",
+  y: "X",
+  lb: "L",
+  rb: "R",
+  lt: "ZL",
+  rt: "ZR",
+  menu: "+",
+};
+
+const GLYPHS_BY_BRAND: Record<GamepadBrand, Glyphs> = {
+  xbox: XBOX,
+  playstation: PLAYSTATION,
+  nintendo: NINTENDO,
+};
+
 const KEYBOARD: Glyphs = {
   a: "Enter",
   b: "Esc",
@@ -49,21 +70,17 @@ const KEYBOARD: Glyphs = {
   menu: "M",
 };
 
-const PLAYSTATION_NAME =
-  /playstation|dualshock|dualsense|sony|054c|\bps[345]\b/i;
-
 /** Nome de cada botão no controle em uso, ou a tecla quando não há controle. */
 export function useButtonGlyphs(): { glyphs: Glyphs; isKeyboard: boolean } {
   const activeIndex = useGamepadStore((state) => state.activeGamepadIndex);
   const gamepads = useGamepadStore((state) => state.connectedGamepads);
-  const hasGamepad = useGamepadStore((state) => state.hasGamepadConnected);
-
-  if (!hasGamepad) return { glyphs: KEYBOARD, isKeyboard: true };
-
   const active =
     gamepads.find((gamepad) => gamepad.index === activeIndex) ?? gamepads[0];
-  const isPlayStation =
-    !!active && PLAYSTATION_NAME.test(`${active.layout} ${active.name}`);
 
-  return { glyphs: isPlayStation ? PLAYSTATION : XBOX, isKeyboard: false };
+  if (!active) return { glyphs: KEYBOARD, isKeyboard: true };
+
+  return {
+    glyphs: GLYPHS_BY_BRAND[getGamepadBrand(active.name)],
+    isKeyboard: false,
+  };
 }

@@ -1,13 +1,11 @@
 import { registerEvent } from "../register-event";
 import type { Download, StartGameDownloadPayload } from "@types";
-import {
-  DownloadManager,
-  DownloadOrchestrator,
-  logger,
-} from "@main/services";
+import { DownloadManager, DownloadOrchestrator, logger } from "@main/services";
+import { l } from "@shared/l";
 import { downloadsSublevel, levelKeys } from "@main/level";
 import { parseBytes } from "@shared";
 import {
+  ensureDownloadFolder,
   handleDownloadError,
   isKnownDownloadError,
   prepareGameEntry,
@@ -33,6 +31,13 @@ const addGameToQueue = async (
 
   const parsedFileSize = parseBytes(fileSize ?? null);
   const gameKey = levelKeys.game(shop, objectId);
+
+  if (!(await ensureDownloadFolder(downloadPath))) {
+    return {
+      ok: false,
+      error: l("Não foi possível gravar nesta pasta. Escolha outro disco."),
+    };
+  }
 
   const download: Download = {
     shop,
@@ -75,7 +80,6 @@ const addGameToQueue = async (
   try {
     await downloadsSublevel.put(gameKey, download);
     await DownloadOrchestrator.enqueuePreparedDownload(download);
-
 
     // Local-only: do not notify remote server or sync game.
     return { ok: true };

@@ -50,6 +50,11 @@
   font-size: calc(15 * var(--u));
   font-weight: 700;
 
+  svg {
+    width: calc(17 * var(--u));
+    height: calc(17 * var(--u));
+  }
+
   &--round {
     padding: 0;
     border-radius: 50%;

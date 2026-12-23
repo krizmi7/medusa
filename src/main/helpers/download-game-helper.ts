@@ -3,7 +3,23 @@ import {
   gamesShopAssetsSublevel,
   gamesSublevel,
 } from "@main/level";
+import { logger } from "@main/services/logger";
 import type { GameShop } from "@types";
+import fs from "node:fs/promises";
+import path from "node:path";
+
+/** Cria a pasta escolhida (um disco novo ainda não tem a dela) e diz se dá para gravar nela. */
+export const ensureDownloadFolder = async (folder: string) => {
+  try {
+    await fs.mkdir(folder, { recursive: true });
+    // No Windows só uma gravação de verdade mostra se a pasta aceita arquivos.
+    await fs.rmdir(await fs.mkdtemp(path.join(folder, ".medusa-")));
+    return true;
+  } catch (error) {
+    logger.error("Pasta de download indisponível", folder, error);
+    return false;
+  }
+};
 
 interface PrepareGameEntryParams {
   gameKey: string;

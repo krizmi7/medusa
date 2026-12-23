@@ -830,8 +830,6 @@
   "Escolha por onde baixar": "Choose a download method",
   "Formas de baixar": "Download methods",
   "Nenhuma forma de baixar está disponível com os seus ajustes atuais.": "No download methods are available for your current setup.",
-  "Pasta do download": "Download directory",
-  "Para criar ou trocar as pastas padrão, abra": "To create or change the default download folders, go to",
   "Extrair os arquivos sozinha ao terminar": "Automatically extract downloaded files",
   "Apagar os compactados depois de extrair": "Always delete archive files after extraction",
   "Colocar na fila": "Add to Queue",
@@ -1153,5 +1151,12 @@
   "Escolha o .exe que abre o jogo e tente de novo.": "Choose the .exe that opens the game and try again.",
   "Não foi possível abrir o instalador": "Couldn't open the installer",
   "Confira se os arquivos baixados ainda estão no disco.": "Check that the downloaded files are still on the disk.",
-  "Pronto para instalar": "Ready to install"
+  "Pronto para instalar": "Ready to install",
+  "Disco {{drive}}": "Drive {{drive}}",
+  "Disco {{drive}} · {{folder}}": "Drive {{drive}} · {{folder}}",
+  "Onde baixar": "Where to download",
+  "Escolha o disco. O jogo é baixado e extraído nele.": "Pick a drive. The game is downloaded and extracted there.",
+  "Escolher outra pasta": "Choose another folder",
+  "Este disco tem menos espaço livre do que o tamanho do download ({{size}}).": "This drive has less free space than the download size ({{size}}).",
+  "Não foi possível gravar nesta pasta. Escolha outro disco.": "Couldn't write to this folder. Choose another drive."
 }

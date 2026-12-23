@@ -1,8 +1,23 @@
+import {
+  CircleIcon,
+  SquareIcon,
+  TriangleIcon,
+  XIcon,
+} from "@phosphor-icons/react";
 import { l } from "@shared/l";
 import cn from "classnames";
+import type { ReactNode } from "react";
 import { useButtonGlyphs } from "../../hooks";
 import { type ButtonHint, useShellStore } from "../../stores";
 import "./styles.scss";
+
+/** Símbolos do PlayStation desenhados: os da fonte saem com tamanhos diferentes. */
+const SHAPES: Record<string, ReactNode> = {
+  "✕": <XIcon weight="bold" />,
+  "○": <CircleIcon weight="bold" />,
+  "□": <SquareIcon weight="bold" />,
+  "△": <TriangleIcon weight="bold" />,
+};
 
 /** Barra de baixo: o que cada botão do controle (ou tecla) faz agora. */
 export function HintBar() {
@@ -42,7 +57,7 @@ export function HintBar() {
                 "hint-bar__key--main": hint.button === "a",
               })}
             >
-              {glyphs[hint.button]}
+              {SHAPES[glyphs[hint.button]] ?? glyphs[hint.button]}
             </kbd>
             {hint.label}
           </span>

@@ -22,7 +22,7 @@ export interface GamepadState {
 
 export const useGamepadStore = create<GamepadState>((set, get) => {
   let cachedConnectedGamepads: GamepadInfo[] = [];
-  let lastConnectedCount = 0;
+  let lastConnectedKey = "";
   let isInitialized = false;
 
   const ensureInitialized = () => {
@@ -52,7 +52,11 @@ export const useGamepadStore = create<GamepadState>((set, get) => {
 
       let connectedGamepads = cachedConnectedGamepads;
 
-      if (rawStates.size !== lastConnectedCount) {
+      const connectedKey = Array.from(rawStates.entries())
+        .map(([idx, state]) => `${idx}:${state.name}`)
+        .join("|");
+
+      if (connectedKey !== lastConnectedKey) {
         connectedGamepads = Array.from(rawStates.entries()).map(
           ([idx, state]) => ({
             index: idx,
@@ -62,7 +66,7 @@ export const useGamepadStore = create<GamepadState>((set, get) => {
         );
 
         cachedConnectedGamepads = connectedGamepads;
-        lastConnectedCount = rawStates.size;
+        lastConnectedKey = connectedKey;
       }
 
       set({
