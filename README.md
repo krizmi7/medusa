@@ -20,7 +20,8 @@
 - **Perfil:** tem XP e nível calculados no PC, pela raridade das conquistas.
 - **Versões:** mantém várias versões do mesmo jogo em uma entrada só, cada uma com os seus saves.
 - **Compatibilidade:** reconhece alguns erros conhecidos e aplica correções só aos jogos que ela abre.
-- **Telas:** tem Modo Lite, para PCs fracos, e Big Picture, para usar com controle.
+- **Big Picture:** a biblioteca, o catálogo, os downloads e as conquistas em tela cheia, para usar no sofá com controle Xbox, PlayStation ou Nintendo.
+- **Modo Lite:** uma tela mais leve, para PCs fracos.
 
 A Medusa **não hospeda, não indexa e não inclui jogos**. As fontes são escolhidas por você. Baixe só o que você tem direito de usar.
 
@@ -54,7 +55,7 @@ Tudo fica na pasta `dados`, dentro da pasta da Medusa. Para atualizar, feche a M
 **O Windows ou o antivírus avisou?** A Medusa ainda não tem assinatura digital, então o SmartScreen mostra "aplicativo não reconhecido". Baixe só desta página e compare o SHA-256 do arquivo com o que está na versão lançada:
 
 ```powershell
-Get-FileHash .\Medusa-1.2-portatil.zip
+Get-FileHash .\Medusa-1.3-portatil.zip
 ```
 
 ## Como funciona
