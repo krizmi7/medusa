@@ -42,8 +42,8 @@
 
   &__input {
     flex-shrink: 0;
-    width: 16px;
-    height: 16px;
+    width: calc(16 * var(--d));
+    height: calc(16 * var(--d));
     border-radius: 50%;
     border: 1px solid var(--primary);
     background-color: transparent;
@@ -66,8 +66,8 @@
     }
 
     &__dot {
-      width: 8px;
-      height: 8px;
+      width: calc(8 * var(--d));
+      height: calc(8 * var(--d));
       border-radius: 50%;
       background-color: var(--primary);
     }

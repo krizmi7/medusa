@@ -120,7 +120,7 @@ export default function App() {
           </NavigationLayer>
 
           <QuickMenu />
-          <NavigationDiagnostics />
+          {import.meta.env.DEV && <NavigationDiagnostics />}
           <BigPictureToastHost />
         </div>
       </NavigationInputProvider>

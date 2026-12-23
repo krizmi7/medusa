@@ -132,6 +132,7 @@ export default function LibraryPage() {
     elements: gameMenuElements,
     favoriteLoadingGameId,
     menuGameId,
+    openDownload,
     openMenu,
     toggleFavorite,
   } = useLibraryGameMenu({
@@ -244,6 +245,7 @@ export default function LibraryPage() {
             favoriteLoadingGameId={favoriteLoadingGameId}
             lastPlayedGames={lastPlayedGames}
             onToggleFavorite={toggleFavorite}
+            onDownload={openDownload}
           />
 
           <LibraryFilters

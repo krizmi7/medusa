@@ -1,7 +1,7 @@
 .list-card {
   display: flex;
   flex-direction: row;
-  height: 100px;
+  height: calc(100 * var(--d));
   width: 100%;
   border-radius: calc(var(--spacing-unit) * 2);
   align-items: center;
@@ -12,8 +12,8 @@
   }
 
   &__image {
-    width: 200px;
-    height: 100px;
+    width: calc(200 * var(--d));
+    height: calc(100 * var(--d));
     border-radius: var(--spacing-unit);
     overflow: hidden;
 
@@ -32,7 +32,7 @@
     padding: calc(var(--spacing-unit) * 4);
     justify-content: space-between;
     flex: 1;
-    height: 100px;
+    height: calc(100 * var(--d));
 
     &:hover &__action {
       opacity: 1;

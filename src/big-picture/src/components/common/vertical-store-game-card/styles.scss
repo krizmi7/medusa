@@ -9,7 +9,7 @@ button.vertical-store-game-card {
 }
 
 .vertical-store-game-card {
-  width: min(350px, 100%);
+  width: min(calc(350 * var(--d)), 100%);
   display: flex;
   flex-direction: column;
   gap: calc(var(--spacing-unit) * 5);

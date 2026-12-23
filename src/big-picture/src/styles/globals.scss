@@ -40,12 +40,14 @@
   --secondary-hover: rgba(255, 255, 255, 0.12);
   --tertiary-hover: rgba(240, 86, 106, 0.5);
   --error-hover: rgba(240, 86, 106, 0.2);
-  --spacing-unit: 0.25rem;
+  --spacing-unit: calc(4 * var(--d));
 
   /* 1 px do desenho em 1920x1080: a tela cresce junto na TV e não some em telas pequenas. */
   --u: clamp(0.62px, min(100vw / 1920, 100vh / 1080), 3px);
   /* Textos das telas herdadas: um pouco maiores em telas grandes. */
   --px: clamp(1px, 0.07vw, 2.6px);
+  /* Espaços e tamanhos das telas herdadas: iguais em 1920x1080, crescem em telas maiores. */
+  --d: clamp(0.8px, min(100vw / 1920, 100vh / 1080), 3px);
   --page-x: calc(64 * var(--u));
   --big-picture-header-height: calc(112 * var(--u));
 }
@@ -99,6 +101,14 @@ body {
 
 #big-picture :is(h1, h2, h3, h4, h5, h6) {
   font-family: var(--font-heading);
+}
+
+/* Ícones com tamanho fixo no código acompanham o tamanho da tela. */
+@each $size in (14, 16, 18, 20, 22, 24, 28, 32) {
+  #big-picture :where(svg[width="#{$size}"]) {
+    width: calc(#{$size} * var(--d) * 1.15);
+    height: calc(#{$size} * var(--d) * 1.15);
+  }
 }
 
 .big-picture__app {

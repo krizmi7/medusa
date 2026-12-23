@@ -80,7 +80,7 @@
   &__field-value {
     display: flex;
     align-items: center;
-    min-height: 40px;
+    min-height: calc(40 * var(--d));
     width: 100%;
     min-width: 0;
     padding: 0 calc(var(--spacing-unit) * 3);
@@ -98,7 +98,7 @@
 
   &__remove-button {
     flex: 0 0 auto;
-    min-width: 176px;
+    min-width: calc(176 * var(--d));
     border-radius: calc(var(--spacing-unit) * 2);
   }
 }

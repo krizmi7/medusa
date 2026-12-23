@@ -4,7 +4,13 @@ import {
   PlayIcon,
   PlusCircleIcon,
 } from "@phosphor-icons/react";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import type { TrendingGame } from "@types";
 import { DownloadGameModal } from "../../../components/modals";
 import { useNavigate } from "react-router-dom";
@@ -20,6 +26,8 @@ import {
   buildLibraryToastOptions,
   getBigPictureGameDetailsPath,
   getItemFocusTarget,
+  getGameActionKind,
+  getGameActionLabel,
 } from "../../../helpers";
 import { useBigPictureToast, useLibraryGameState } from "../../../hooks";
 import type { FocusOverrideTarget, FocusOverrides } from "../../../services";
@@ -44,6 +52,8 @@ export function HomePageHero({
   upNavigationTarget,
 }: Readonly<HomePageHeroProps>) {
   const navigate = useNavigate();
+  const heroRef = useRef<HTMLElement | null>(null);
+  const getScrollAnchor = useCallback(() => heroRef.current, []);
   const { showSuccessToast } = useBigPictureToast();
   const { updateLibrary, ...gameState } = useLibraryGameState(
     featuredGame?.shop,
@@ -178,7 +188,11 @@ export function HomePageHero({
           size="large"
           variant="primary"
         >
-          {l("Baixar o jogo")}
+          {gameState.libraryGame &&
+            getGameActionLabel(
+              getGameActionKind(gameState.libraryGame),
+              gameState.libraryGame.download
+            )}
         </Button>
       );
     }
@@ -199,7 +213,11 @@ export function HomePageHero({
   }
 
   return (
-    <section className="home-page-hero" aria-label={featuredGame.title}>
+    <section
+      ref={heroRef}
+      className="home-page-hero"
+      aria-label={featuredGame.title}
+    >
       {backgroundLayers.map((layer) => {
         const layerHandlers = getLayerEventHandlers(layer);
 
@@ -250,6 +268,7 @@ export function HomePageHero({
           <HorizontalFocusGroup
             className="home-page-hero__actions"
             regionId={HOME_HERO_ACTIONS_REGION_ID}
+            getScrollAnchor={getScrollAnchor}
           >
             <Button
               focusId={HOME_HERO_OPEN_GAME_PAGE_ID}

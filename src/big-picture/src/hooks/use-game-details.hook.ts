@@ -171,6 +171,20 @@ export function useGameDetails(objectId: string, shop: GameShop) {
     }
   }, [fetchGameDetails, updateGame, objectId, shop]);
 
+  // O botão principal acompanha o download e as mudanças feitas em outras telas.
+  useEffect(() => {
+    if (!IS_DESKTOP) return;
+
+    const refresh = () => void updateGame();
+    const unsubscribe = globalThis.window.electron.onDownloadsUpdated(refresh);
+    globalThis.window.addEventListener("library-update", refresh);
+
+    return () => {
+      unsubscribe();
+      globalThis.window.removeEventListener("library-update", refresh);
+    };
+  }, [updateGame]);
+
   useEffect(() => {
     if (!IS_DESKTOP || !game?.id) return;
 
@@ -185,21 +199,6 @@ export function useGameDetails(objectId: string, shop: GameShop) {
       unsubscribe();
     };
   }, [game?.id]);
-
-  const openGame = useCallback(async () => {
-    if (!game?.executablePath) return;
-    globalThis.window.electron.openGame(
-      game.shop,
-      game.objectId,
-      game.executablePath,
-      game.launchOptions
-    );
-  }, [game]);
-
-  const closeGame = useCallback(() => {
-    if (!game) return;
-    globalThis.window.electron.closeGame(game.shop, game.objectId);
-  }, [game]);
 
   const toggleFavorite = useCallback(async () => {
     if (!game) return;
@@ -262,8 +261,6 @@ export function useGameDetails(objectId: string, shop: GameShop) {
     howLongToBeat,
     protonDBData,
     achievements,
-    openGame,
-    closeGame,
     toggleFavorite,
     updateGame,
   };

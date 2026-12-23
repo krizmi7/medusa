@@ -93,7 +93,7 @@ function ScreenshotCarouselSlide({
               autoplay={isSelected}
               muted
               loop
-              controls
+              controls={isSelected}
               style={{
                 width: "100%",
                 borderRadius: 8,

@@ -1,6 +1,7 @@
 import { UserIcon } from "@phosphor-icons/react";
 import { l } from "@shared/l";
 import cn from "classnames";
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { FocusItem, HorizontalFocusGroup } from "../../components";
 import { resolveImageSource } from "../../helpers";
@@ -14,17 +15,46 @@ import {
 } from "../navigation";
 import "./styles.scss";
 
+/** Verdadeiro quando o conteúdo da tela rolou para baixo do topo. */
+function useIsContentUnderTopBar(pathname: string) {
+  const [isUnder, setIsUnder] = useState(false);
+
+  useEffect(() => {
+    setIsUnder(false);
+
+    const onScroll = (event: Event) => {
+      const scroller = event.target;
+      if (
+        !(scroller instanceof HTMLElement) ||
+        !scroller.closest(".big-picture__content") ||
+        scroller.getBoundingClientRect().top > 0
+      ) {
+        return;
+      }
+
+      setIsUnder(scroller.scrollTop > 8);
+    };
+
+    // "scroll" não sobe pela página: só a fase de captura vê o de cada tela.
+    document.addEventListener("scroll", onScroll, true);
+    return () => document.removeEventListener("scroll", onScroll, true);
+  }, [pathname]);
+
+  return isUnder;
+}
+
 export function TopBar() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const { glyphs } = useButtonGlyphs();
   const { userDetails } = useUserDetails();
   const time = useClock();
+  const isSolid = useIsContentUnderTopBar(pathname);
   const activeTab = getBigPictureTabFromPathname(pathname);
   const avatar = resolveImageSource(userDetails?.profileImageUrl);
 
   return (
-    <header className="top-bar">
+    <header className="top-bar" data-solid={isSolid || undefined}>
       <HorizontalFocusGroup regionId={BIG_PICTURE_HEADER_REGION_ID} asChild>
         <nav className="top-bar__tabs" aria-label={l("Principal")}>
           <kbd className="top-bar__key">{glyphs.lb}</kbd>

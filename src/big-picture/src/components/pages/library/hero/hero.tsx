@@ -15,7 +15,11 @@ import {
   Divider,
   HorizontalFocusGroup,
 } from "../../../common";
-import { formatRelativeDate } from "../../../../helpers";
+import {
+  formatRelativeDate,
+  getGameActionKind,
+  getGameActionLabel,
+} from "../../../../helpers";
 import { type FocusOverrides } from "../../../../services";
 import {
   LIBRARY_FILTERS_SEARCH_INPUT_ID,
@@ -32,6 +36,7 @@ import "./hero.scss";
 interface LibraryHeroProps {
   lastPlayedGames: LibraryGame[];
   onToggleFavorite?: (game: LibraryGame) => Promise<void> | void;
+  onDownload?: (game: LibraryGame, restoreFocusId: string) => void;
   favoriteLoadingGameId?: string | null;
 }
 
@@ -48,15 +53,17 @@ function getLastPlayedLabel(lastTimePlayed: Date | string | null | undefined) {
 export function LibraryHero({
   lastPlayedGames,
   onToggleFavorite,
+  onDownload,
   favoriteLoadingGameId = null,
 }: Readonly<LibraryHeroProps>) {
   const [featuredGameIndex, setFeaturedGameIndex] = useState(0);
   const heroRef = useRef<HTMLElement | null>(null);
   const featuredGame = lastPlayedGames[featuredGameIndex] ?? null;
   const launchGame = useLibraryLaunchGame(
-    useCallback(() => {
-      console.log("library-hero download");
-    }, [])
+    useCallback(
+      (game: LibraryGame) => onDownload?.(game, LIBRARY_HERO_LAUNCH_BUTTON_ID),
+      [onDownload]
+    )
   );
   const getHeroScrollAnchor = useCallback(() => heroRef.current, []);
   const { backgroundLayers, getLayerEventHandlers } = useHeroBackgroundLayers(
@@ -186,7 +193,11 @@ export function LibraryHero({
                   disabled={!featuredGame}
                   onClick={handlePlayOrDownloadClick}
                 >
-                  {l("Baixar o jogo")}
+                  {featuredGame &&
+                    getGameActionLabel(
+                      getGameActionKind(featuredGame),
+                      featuredGame.download
+                    )}
                 </Button>
               )}
 

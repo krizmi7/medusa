@@ -1,7 +1,7 @@
 .hero {
   position: relative;
   width: 100%;
-  height: 600px;
+  height: calc(600 * var(--d));
   overflow: hidden;
   border: none;
   background: var(--background);
@@ -66,7 +66,7 @@
   display: flex;
   flex-direction: column;
   gap: calc(var(--spacing-unit) * 6);
-  max-width: 337px;
+  max-width: calc(760 * var(--d));
   min-width: 0;
 }
 
@@ -74,8 +74,8 @@
   display: flex;
   align-items: flex-start;
   justify-content: flex-start;
-  width: 337px;
-  height: 210px;
+  width: calc(337 * var(--d));
+  height: calc(210 * var(--d));
 }
 
 .hero__logo__image {
@@ -83,6 +83,12 @@
   height: 100%;
   object-fit: contain;
   object-position: left center;
+}
+
+.hero__logo:has(.hero__logo__fallback) {
+  align-items: flex-end;
+  width: 100%;
+  height: auto;
 }
 
 .hero__logo__fallback {
@@ -129,20 +135,20 @@
   justify-content: center;
   flex: 0 0 1px;
   width: 1px;
-  height: 28px;
+  height: calc(28 * var(--d));
   pointer-events: none;
 }
 
 .hero__action__divider .divider-container--vertical {
   width: 1px;
-  height: 28px;
+  height: calc(28 * var(--d));
   flex-basis: 1px;
 }
 
 .hero__action__divider .divider--vertical {
   width: 1px;
-  height: 28px;
-  min-height: 28px;
+  height: calc(28 * var(--d));
+  min-height: calc(28 * var(--d));
   background-color: var(--text-secondary);
   opacity: 0.7;
 }
@@ -151,7 +157,7 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--spacing-unit);
-  width: min(100%, 336px);
+  width: min(100%, calc(420 * var(--d)));
   flex-shrink: 0;
 }
 
@@ -167,7 +173,7 @@
   align-items: center;
   justify-content: center;
   gap: var(--spacing-unit);
-  height: 91px;
+  height: calc(91 * var(--d));
   background: var(--surface);
   color: var(--text);
   font-size: calc(28 * var(--px));
@@ -179,13 +185,14 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 37px;
+  min-height: calc(37 * var(--d));
   padding: calc(var(--spacing-unit) * 2) calc(var(--spacing-unit) * 4);
   background: var(--surface);
   color: var(--text-secondary);
   font-size: calc(16 * var(--px));
   font-weight: 400;
-  line-height: 1;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
 .hero__stat--achievements .hero__stat__value {
@@ -206,7 +213,7 @@
 
 @media (max-width: 1100px) {
   .hero {
-    height: 820px;
+    height: calc(820 * var(--d));
   }
 
   .hero__content {
@@ -217,13 +224,13 @@
 
   .hero__stats {
     width: 100%;
-    max-width: 336px;
+    max-width: calc(336 * var(--d));
   }
 }
 
 @media (max-width: 720px) {
   .hero {
-    height: 900px;
+    height: calc(900 * var(--d));
   }
 
   .hero__content {
@@ -236,7 +243,7 @@
   }
 
   .hero__logo {
-    width: min(100%, 337px);
+    width: min(100%, calc(337 * var(--d)));
     height: auto;
     aspect-ratio: 337 / 210;
   }

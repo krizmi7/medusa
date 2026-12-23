@@ -37,8 +37,8 @@
   }
 
   &__color {
-    width: 11px;
-    height: 11px;
+    width: calc(11 * var(--d));
+    height: calc(11 * var(--d));
     border-radius: 50%;
   }
 }

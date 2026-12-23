@@ -17,8 +17,8 @@
     outline-color 0.2s ease-in-out;
 
   &__cover {
-    flex: 0 0 280px;
-    width: 280px;
+    flex: 0 0 calc(280 * var(--d));
+    width: calc(280 * var(--d));
     aspect-ratio: 200 / 103;
     border-radius: var(--spacing-unit);
     overflow: hidden;
@@ -109,8 +109,8 @@
     gap: calc(var(--spacing-unit) * 3);
 
     &__cover {
-      flex-basis: 280px;
-      width: 280px;
+      flex-basis: calc(280 * var(--d));
+      width: calc(280 * var(--d));
     }
   }
 }

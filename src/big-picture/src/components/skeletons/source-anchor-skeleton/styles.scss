@@ -6,17 +6,17 @@
   cursor: default;
 
   &.source-anchor--small {
-    width: 68px;
-    min-height: 24px;
+    width: calc(68 * var(--d));
+    min-height: calc(24 * var(--d));
   }
 
   &.source-anchor--medium {
-    width: 92px;
-    min-height: 32px;
+    width: calc(92 * var(--d));
+    min-height: calc(32 * var(--d));
   }
 
   &.source-anchor--large {
-    width: 58px;
-    min-height: 40px;
+    width: calc(58 * var(--d));
+    min-height: calc(40 * var(--d));
   }
 }

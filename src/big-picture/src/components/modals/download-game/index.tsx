@@ -23,6 +23,7 @@ import type { DiskUsage, Game, GameRepack, LibraryGame } from "@types";
 import {
   useGameDownloadOptions,
   useFeature,
+  useNavigationActions,
   useNavigationScreenActions,
   useBigPictureToast,
   useUserPreferences,
@@ -50,6 +51,11 @@ import {
 
 import "./styles.scss";
 
+const DOWNLOAD_GAME_START_ID = "download-game-start";
+const DOWNLOAD_GAME_EMPTY_ACTION_ID = "download-game-empty-action";
+const getOptionFocusId = (optionId: string) =>
+  `download-game-option:${optionId}`;
+
 interface DownloadGameModalProps {
   visible: boolean;
   onClose: () => void;
@@ -68,6 +74,7 @@ interface DownloadGameSourceListProps {
   game: DownloadGameModalProps["game"];
   visible: boolean;
   onSelectOption: (option: GameRepack) => void;
+  onClose: () => void;
 }
 
 interface DownloadGameOptionsProps {
@@ -266,7 +273,7 @@ export function DownloadGameModal({
       coverImage={game.libraryHeroImageUrl ?? undefined}
       className="download-game-modal"
       closeOnB={!isntFirstStep}
-      onBack={handleOnBack}
+      onBack={isntFirstStep ? handleOnBack : undefined}
       animateLayout
     >
       <div className="download-game-modal__content">
@@ -287,6 +294,7 @@ export function DownloadGameModal({
                 game={game}
                 visible={visible}
                 onSelectOption={handleNextStep}
+                onClose={onClose}
               />
             )}
 
@@ -310,6 +318,7 @@ function DownloadGameSourceList({
   game,
   visible,
   onSelectOption,
+  onClose,
 }: Readonly<DownloadGameSourceListProps>) {
   const [searchTerm, setSearchTerm] = useState<string>("");
   const [selectedSources, setSelectedSources] = useState<string[]>([]);
@@ -328,6 +337,8 @@ function DownloadGameSourceList({
     duration: 12,
     dragFree: true,
   });
+  const { setFocus } = useNavigationActions();
+  const hasInitialFocusRef = useRef(false);
   const lastAlignedFocusIdRef = useRef<string | null>(null);
 
   const { downloadOptions, localDownloadSources, isLoading } =
@@ -433,6 +444,58 @@ function DownloadGameSourceList({
     );
   };
 
+  // O foco começa na primeira opção de download, e não na busca.
+  const firstOptionId = sortedDownloadOptions[0]?.id;
+  useEffect(() => {
+    if (isLoading || hasInitialFocusRef.current) return;
+
+    // A lista entra com uma transição curta: tenta até o item existir na tela.
+    let attempts = 0;
+    const timer = globalThis.setInterval(() => {
+      attempts += 1;
+      hasInitialFocusRef.current = !!setFocus(
+        firstOptionId
+          ? getOptionFocusId(firstOptionId)
+          : DOWNLOAD_GAME_EMPTY_ACTION_ID
+      );
+      if (hasInitialFocusRef.current || attempts >= 20) {
+        globalThis.clearInterval(timer);
+      }
+    }, 60);
+
+    return () => globalThis.clearInterval(timer);
+  }, [firstOptionId, isLoading, setFocus]);
+
+  if (!isLoading && downloadOptions.length === 0) {
+    const hasSources = localDownloadSources.length > 0;
+
+    return (
+      <VerticalFocusGroup className="download-game-modal__empty">
+        <h3>
+          {hasSources
+            ? l("Nenhum download para este jogo")
+            : l("Você ainda não tem fontes de download")}
+        </h3>
+        <p>
+          {hasSources
+            ? l(
+                "Este jogo não está em nenhuma das suas fontes. Se você já tem o jogo no PC, use “Escolher o .exe”."
+              )
+            : l(
+                "Para adicionar uma, abra os Ajustes da Medusa normal e escolha um arquivo .json. Depois é só voltar aqui e baixar."
+              )}
+        </p>
+        <Button
+          focusId={DOWNLOAD_GAME_EMPTY_ACTION_ID}
+          variant="primary"
+          onClick={onClose}
+        >
+          {l("Entendi")}
+        </Button>
+      </VerticalFocusGroup>
+    );
+  }
+
   const optionsTransitionKey = isLoading
     ? "loading"
     : `sorted-${selectedSortOption}-${selectedSources.toSorted((a, b) => a.localeCompare(b)).join("|") || "all"}`;
@@ -467,6 +530,7 @@ function DownloadGameSourceList({
                 ))}
 
               {!isLoading &&
+                sourceItems.length > 1 &&
                 sourceItems.map(({ id, name, focusId }, index) => (
                   <div
                     key={focusId}
@@ -525,6 +589,7 @@ function DownloadGameSourceList({
               sortedDownloadOptions.map((option) => (
                 <DownloadSourceOption
                   key={option.id}
+                  focusId={getOptionFocusId(option.id)}
                   option={
                     localDownloadSourceNameById.has(option.downloadSourceId)
                       ? {
@@ -552,7 +617,9 @@ function DownloadGameOptions({
   visible,
   onClose,
 }: Readonly<DownloadGameOptionsProps>) {
-  const { showErrorToast } = useBigPictureToast();
+  const { showErrorToast, showSuccessToast } = useBigPictureToast();
+  const { setFocus } = useNavigationActions();
+  const hasInitialFocusRef = useRef(false);
   const downloadPathTouchedRef = useRef(false);
   const automaticExtractionTouchedRef = useRef(false);
   const deleteArchiveTouchedRef = useRef(false);
@@ -800,6 +867,12 @@ function DownloadGameOptions({
     resolvedDownloader == null ||
     !selectedUri;
 
+  // Tudo já vem preenchido: o foco começa no botão que baixa.
+  useEffect(() => {
+    if (isSubmitDisabled || hasInitialFocusRef.current) return;
+    hasInitialFocusRef.current = !!setFocus(DOWNLOAD_GAME_START_ID);
+  }, [isSubmitDisabled, setFocus]);
+
   const handleStartDownload = async () => {
     if (
       !IS_DESKTOP ||
@@ -834,6 +907,10 @@ function DownloadGameOptions({
         : await globalThis.window.electron.startGameDownload(payload);
 
       if (response.ok) {
+        showSuccessToast(
+          shouldQueue ? l("Download na fila") : l("O download começou"),
+          { fallbackVisual: "downloads", message: game.title }
+        );
         onClose();
         return;
       }
@@ -982,6 +1059,7 @@ function DownloadGameOptions({
 
         <div className="download-game-modal__actions">
           <Button
+            focusId={DOWNLOAD_GAME_START_ID}
             icon={<DownloadSimpleIcon size={20} />}
             loading={isSubmitting}
             disabled={isSubmitDisabled}

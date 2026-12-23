@@ -28,7 +28,7 @@
 .home-page__challenge-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: calc(var(--spacing-unit) * 4) 128px;
+  gap: calc(var(--spacing-unit) * 4) calc(128 * var(--d));
 }
 
 @media (min-width: 2560px) and (min-height: 1440px) {

@@ -37,8 +37,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
+  width: calc(44 * var(--d));
+  height: calc(44 * var(--d));
   border-radius: var(--spacing-unit);
   color: var(--text);
   background-color: var(--secondary);
@@ -65,7 +65,7 @@
 .focus-carousel__viewport-wrapper[data-fade-side]::after {
   content: "";
   position: absolute;
-  width: clamp(120px, 18vw, 240px);
+  width: clamp(calc(120 * var(--d)), 18vw, calc(240 * var(--d)));
   pointer-events: none;
   opacity: 0;
   transition: opacity 180ms ease;
@@ -103,14 +103,14 @@
 }
 
 .focus-carousel__slide {
-  flex: 0 0 calc(350px + var(--focus-carousel-ring-space) * 2);
+  flex: 0 0 calc(calc(350 * var(--d)) + var(--focus-carousel-ring-space) * 2);
   min-width: 0;
   box-sizing: border-box;
   padding: var(--focus-carousel-ring-space);
 }
 
 .focus-carousel[data-card-variant="horizontal"] .focus-carousel__slide {
-  flex-basis: calc(500px + var(--focus-carousel-ring-space) * 2);
+  flex-basis: calc(calc(500 * var(--d)) + var(--focus-carousel-ring-space) * 2);
 }
 
 @media (max-width: 720px) {
@@ -119,10 +119,14 @@
   }
 
   .focus-carousel__slide {
-    flex-basis: calc(min(350px, 82vw) + var(--focus-carousel-ring-space) * 2);
+    flex-basis: calc(
+      min(calc(350 * var(--d)), 82vw) + var(--focus-carousel-ring-space) * 2
+    );
   }
 
   .focus-carousel[data-card-variant="horizontal"] .focus-carousel__slide {
-    flex-basis: calc(min(500px, 88vw) + var(--focus-carousel-ring-space) * 2);
+    flex-basis: calc(
+      min(calc(500 * var(--d)), 88vw) + var(--focus-carousel-ring-space) * 2
+    );
   }
 }

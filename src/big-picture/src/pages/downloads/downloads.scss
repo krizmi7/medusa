@@ -24,7 +24,7 @@
 }
 
 .downloads-page__empty-state {
-  max-width: 480px;
+  max-width: calc(480 * var(--d));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -124,7 +124,8 @@
   ) !important;
   box-shadow:
     0 0 0 1px color-mix(in srgb, var(--primary) 45%, transparent),
-    0 10px 28px color-mix(in srgb, black 20%, transparent);
+    0 calc(10 * var(--d)) calc(28 * var(--d))
+      color-mix(in srgb, black 20%, transparent);
 }
 
 .downloads-page__drop-target-shell {
@@ -166,7 +167,7 @@
 .downloads-page__hero-main--empty {
   align-items: center;
   justify-content: center;
-  min-height: 220px;
+  min-height: calc(220 * var(--d));
   text-align: center;
 }
 
@@ -184,7 +185,7 @@
 
 .downloads-page__hero-progress-track {
   width: 100%;
-  height: 12px;
+  height: calc(12 * var(--d));
   border-radius: 999px;
   background: var(--secondary);
   overflow: hidden;
@@ -246,7 +247,7 @@
 
 .downloads-page__queue-empty-shell,
 .downloads-page__paused-drop-shell {
-  min-height: 128px;
+  min-height: calc(128 * var(--d));
   justify-content: center;
 }
 

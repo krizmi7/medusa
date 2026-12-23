@@ -12,11 +12,11 @@
   transition: border-color 0.2s ease-in-out;
 
   &[data-icon-left="true"] {
-    padding-left: 46px;
+    padding-left: calc(46 * var(--d));
   }
 
   &[data-icon-right="true"] {
-    padding-right: 46px;
+    padding-right: calc(46 * var(--d));
   }
 
   &:hover {
@@ -95,11 +95,11 @@
     transition: color 0.2s ease-in-out;
 
     &--left {
-      left: 10px;
+      left: calc(10 * var(--d));
     }
 
     &--right {
-      right: 10px;
+      right: calc(10 * var(--d));
     }
   }
 

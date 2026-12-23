@@ -14,3 +14,4 @@ export * from "./navigation";
 export * from "./strings";
 export * from "./achievements";
 export * from "./focus-input";
+export * from "./game-action";

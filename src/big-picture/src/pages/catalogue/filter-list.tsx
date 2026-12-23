@@ -41,7 +41,14 @@ interface FilterSectionProps {
   updateSearchParams: (newValues: Partial<SearchGamesFormValues>) => void;
 }
 
-const ITEM_HEIGHT = 44;
+/** Altura de cada linha, na mesma escala de `--d` (globals.scss). */
+const getItemHeight = () => {
+  const scale = Math.min(
+    globalThis.innerWidth / 1920,
+    globalThis.innerHeight / 1080
+  );
+  return Math.round(44 * Math.min(Math.max(scale, 0.8), 3));
+};
 const FALLBACK_VISIBLE_ITEMS = 10;
 const POINTER_SCROLL_SUPPRESSION_DURATION_MS = 250;
 const autoScrollSuppressionTimers = new WeakMap<HTMLElement, number>();
@@ -105,11 +112,12 @@ export const CatalogueFilterList = forwardRef<
   const { setFocus } = useNavigationActions();
 
   const selected = (values[name] ?? []) as Array<string | number>;
+  const itemHeight = getItemHeight();
   const visibleItemCount =
     viewportHeight === null
       ? FALLBACK_VISIBLE_ITEMS
-      : Math.max(1, Math.floor(viewportHeight / ITEM_HEIGHT));
-  const height = ITEM_HEIGHT * Math.min(items.length, visibleItemCount);
+      : Math.max(1, Math.floor(viewportHeight / itemHeight));
+  const height = itemHeight * Math.min(items.length, visibleItemCount);
   const handlePointerScrollStart = () => {
     const viewport = viewportRef.current;
 
@@ -234,7 +242,7 @@ export const CatalogueFilterList = forwardRef<
           className="catalogue-filter-list"
           data={items}
           height={height}
-          itemHeight={ITEM_HEIGHT}
+          itemHeight={itemHeight}
           itemKey={(item) => item.focusId}
           onVisibleChange={resolvePendingFocus}
         >

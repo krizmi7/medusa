@@ -10,11 +10,11 @@
   }
 
   &__select {
-    flex: 1 1 320px;
+    flex: 1 1 calc(320 * var(--d));
     min-width: 0;
 
     .dropdown-select__trigger {
-      height: 40px;
+      height: calc(40 * var(--d));
       padding-inline: calc(var(--spacing-unit) * 2);
       border-radius: calc(var(--spacing-unit) * 2);
     }
@@ -22,7 +22,7 @@
 
   &__add-button {
     flex: 0 0 auto;
-    min-width: 152px;
+    min-width: calc(152 * var(--d));
     white-space: nowrap;
   }
 

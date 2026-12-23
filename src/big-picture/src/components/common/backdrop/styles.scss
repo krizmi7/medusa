@@ -5,7 +5,8 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  z-index: 10;
+  z-index: 100;
   top: 0;
-  padding: calc(var(--spacing-unit) * 3);
+  /* A barra de botões continua visível embaixo da janela. */
+  padding: calc(24 * var(--u)) calc(24 * var(--u)) calc(88 * var(--u));
 }

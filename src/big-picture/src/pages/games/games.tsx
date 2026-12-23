@@ -1,8 +1,10 @@
 import {
   DownloadSimpleIcon,
+  FileIcon,
   GameControllerIcon,
   GearSixIcon,
   MagnifyingGlassIcon,
+  PackageIcon,
   PlayIcon,
   PlusIcon,
   StopIcon,
@@ -18,17 +20,23 @@ import {
   HorizontalFocusGroup,
   Input,
   matchesSearchQuery,
-  sortByLastPlayed,
   useLibraryGameMenu,
-  useLibraryLaunchGame,
   VerticalFocusGroup,
 } from "../../components";
-import { IS_DESKTOP } from "../../constants";
-import { focusTextInput, getBigPictureGameDetailsPath } from "../../helpers";
+import {
+  focusTextInput,
+  getBigPictureGameDetailsPath,
+  getDownloadStateText,
+  getGameActionKind,
+  getGameActionLabel,
+  isDownloadPending,
+} from "../../helpers";
 import {
   useButtonHints,
+  useGameAction,
   useGameCollections,
   useLibrary,
+  useLiveDownloadProgress,
   useNavigationActions,
   useNavigationScreenActions,
   useRunningGames,
@@ -57,23 +65,39 @@ import { useAddGame } from "./use-add-game";
 import { useSaveStatus } from "./use-save-status";
 import "./games.scss";
 
+const ACTION_ICONS = {
+  close: <StopIcon weight="fill" />,
+  play: <PlayIcon weight="fill" />,
+  downloading: <DownloadSimpleIcon weight="bold" />,
+  install: <PackageIcon weight="bold" />,
+  locate: <FileIcon weight="bold" />,
+  download: <DownloadSimpleIcon weight="bold" />,
+};
+
 /** Jogo escolhido por último, para voltar a ele ao sair e entrar na tela. */
 let lastSelectedId: string | null = null;
 
 function getRowNote(game: LibraryGame, isRunning: boolean) {
   if (isRunning) return l("Aberto");
 
-  const { download } = game;
-  if (
-    download &&
-    (download.status === "active" || download.status === "paused") &&
-    download.progress < 1
-  ) {
-    return `${Math.floor(download.progress * 100)}%`;
+  if (game.download && isDownloadPending(game.download)) {
+    return getDownloadStateText(game.download);
   }
+
+  if (getGameActionKind(game) === "install") return l("Pronto para instalar");
 
   return getPlaytimeText(game.playTimeInMilliseconds);
 }
+
+const getRecentTime = (game: LibraryGame) =>
+  Math.max(
+    new Date(game.lastTimePlayed ?? 0).getTime() || 0,
+    new Date(game.addedToLibraryAt ?? 0).getTime() || 0
+  );
+
+/** Jogados ou adicionados há pouco primeiro: um jogo novo não some no fim da lista. */
+const sortByRecent = (a: LibraryGame, b: LibraryGame) =>
+  getRecentTime(b) - getRecentTime(a) || a.title.localeCompare(b.title);
 
 export default function Games() {
   const navigate = useNavigate();
@@ -96,7 +120,7 @@ export default function Games() {
     () =>
       library
         .filter((game) => matchesSearchQuery(game, search))
-        .sort(sortByLastPlayed),
+        .sort(sortByRecent),
     [library, search]
   );
   const selected =
@@ -144,12 +168,13 @@ export default function Games() {
     onLibraryChanged: refresh,
     fallbackFocusId: GAMES_ADD_BUTTON_ID,
   });
-  const launch = useLibraryLaunchGame(
-    useCallback(
+  const { runGameAction, locateExecutable } = useGameAction({
+    onDownload: useCallback(
       (game: LibraryGame) => openDownload(game, getGamesListItemId(game.id)),
       [openDownload]
-    )
-  );
+    ),
+    onChanged: refresh,
+  });
   const { addGame, isAdding } = useAddGame(async (gameId) => {
     setSearch("");
     setIsSearching(false);
@@ -158,17 +183,8 @@ export default function Games() {
   });
 
   const playOrClose = useCallback(
-    (game: LibraryGame) => {
-      if (running.has(game.id)) {
-        if (IS_DESKTOP) {
-          void globalThis.window.electron.closeGame(game.shop, game.objectId);
-        }
-        return;
-      }
-
-      void launch(game);
-    },
-    [launch, running]
+    (game: LibraryGame) => void runGameAction(game, running.has(game.id)),
+    [runGameAction, running]
   );
 
   const openOptions = useCallback(
@@ -210,16 +226,24 @@ export default function Games() {
   });
 
   const isOnGame = !!selected && currentFocusId !== GAMES_ADD_BUTTON_ID;
-  const primaryLabel = (() => {
-    if (!selected?.executablePath) return l("Baixar");
-    return isRunning ? l("Fechar o jogo") : l("Jogar");
-  })();
+  const liveProgress = useLiveDownloadProgress(selected?.id);
+  const actionKind = selected
+    ? getGameActionKind(selected, isRunning)
+    : "download";
+  const primaryLabel = getGameActionLabel(
+    actionKind,
+    selected?.download,
+    liveProgress
+  );
+  const canLocate = actionKind === "download" || actionKind === "install";
   useButtonHints([
     {
       button: "a",
       label:
         focusedGameId || currentFocusId === GAMES_PLAY_BUTTON_ID
-          ? primaryLabel
+          ? actionKind === "downloading"
+            ? l("Ver o download")
+            : primaryLabel
           : l("Selecionar"),
     },
     ...(isOnGame ? [{ button: "x" as const, label: l("Opções") }] : []),
@@ -420,18 +444,23 @@ export default function Games() {
                     className="games-action games-action--main"
                     onClick={() => playOrClose(selected)}
                   >
-                    {!selected.executablePath && (
-                      <DownloadSimpleIcon weight="bold" />
-                    )}
-                    {selected.executablePath &&
-                      (isRunning ? (
-                        <StopIcon weight="fill" />
-                      ) : (
-                        <PlayIcon weight="fill" />
-                      ))}
+                    {ACTION_ICONS[actionKind]}
                     {primaryLabel}
                   </button>
                 </FocusItem>
+
+                {canLocate && (
+                  <FocusItem id="games-locate-button" asChild>
+                    <button
+                      type="button"
+                      className="games-action"
+                      onClick={() => void locateExecutable(selected)}
+                    >
+                      <FileIcon />
+                      {l("Escolher o .exe")}
+                    </button>
+                  </FocusItem>
+                )}
 
                 <FocusItem id="games-details-button" asChild>
                   <button

@@ -6,7 +6,7 @@
 }
 
 .tooltip__portal {
-  --tooltip-offset: 8px;
+  --tooltip-offset: calc(8 * var(--d));
 
   position: absolute;
   background-color: var(--secondary);
@@ -36,7 +36,7 @@
       top: 100%;
       left: 50%;
       transform: translateX(-50%);
-      border-width: 5px;
+      border-width: calc(5 * var(--d));
       border-style: solid;
       border-color: var(--secondary) transparent transparent transparent;
     }
@@ -54,7 +54,7 @@
       bottom: 100%;
       left: 50%;
       transform: translateX(-50%);
-      border-width: 5px;
+      border-width: calc(5 * var(--d));
       border-style: solid;
       border-color: transparent transparent var(--secondary) transparent;
     }
@@ -72,7 +72,7 @@
       left: 100%;
       top: 50%;
       transform: translateY(-50%);
-      border-width: 5px;
+      border-width: calc(5 * var(--d));
       border-style: solid;
       border-color: transparent transparent transparent var(--secondary);
     }
@@ -90,7 +90,7 @@
       right: 100%;
       top: 50%;
       transform: translateY(-50%);
-      border-width: 5px;
+      border-width: calc(5 * var(--d));
       border-style: solid;
       border-color: transparent var(--secondary) transparent transparent;
     }

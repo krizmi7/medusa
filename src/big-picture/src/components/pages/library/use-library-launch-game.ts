@@ -1,26 +1,13 @@
 import type { LibraryGame } from "@types";
 import { useCallback } from "react";
-import { IS_DESKTOP } from "../../../constants";
+import { useGameAction } from "../../../hooks";
 
-export function useLibraryLaunchGame(
-  onMissingExecutable: (game: LibraryGame) => void
-) {
+/** Ação principal de um jogo da biblioteca; `onDownload` abre a escolha do download. */
+export function useLibraryLaunchGame(onDownload: (game: LibraryGame) => void) {
+  const { runGameAction } = useGameAction({ onDownload });
+
   return useCallback(
-    async (game: LibraryGame) => {
-      if (!IS_DESKTOP) return;
-
-      if (!game.executablePath) {
-        onMissingExecutable(game);
-        return;
-      }
-
-      await globalThis.window.electron.openGame(
-        game.shop,
-        game.objectId,
-        game.executablePath,
-        game.launchOptions
-      );
-    },
-    [onMissingExecutable]
+    (game: LibraryGame) => runGameAction(game),
+    [runGameAction]
   );
 }

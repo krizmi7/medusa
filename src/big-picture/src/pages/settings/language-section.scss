@@ -6,7 +6,7 @@
   }
 
   &__button {
-    min-width: 240px;
+    min-width: calc(240 * var(--d));
     width: 100%;
     white-space: nowrap;
     justify-content: space-between;
@@ -45,7 +45,7 @@
 
   &__flag {
     display: block;
-    width: 24px;
+    width: calc(24 * var(--d));
     height: auto;
     flex-shrink: 0;
     border-radius: 2px;

@@ -1,4 +1,5 @@
 .download-game-modal {
+  width: min(100%, calc(1040 * var(--d)));
   --download-game-modal-source-outline-width: 1px;
   --download-game-modal-source-outline-offset: 2px;
   --download-game-modal-source-ring-space: calc(
@@ -17,7 +18,7 @@
     flex: 1;
     min-height: 0;
     width: 100%;
-    max-height: 900px;
+    max-height: calc(900 * var(--d));
     display: flex;
     flex-direction: column;
   }
@@ -154,7 +155,6 @@
 
   &__downloader-tabs {
     width: 100%;
-    max-width: 720px;
 
     .tabs__tab-label--segmented {
       display: block;
@@ -202,7 +202,6 @@
     align-items: flex-start;
     gap: calc(var(--spacing-unit) * 2);
     width: 100%;
-    max-width: 720px;
   }
 
   &__downloader-copy {
@@ -242,7 +241,6 @@
     align-items: flex-start;
     gap: calc(var(--spacing-unit) * 2);
     width: 100%;
-    max-width: 720px;
   }
 
   &__directory-copy {
@@ -281,7 +279,7 @@
   }
 
   &__directory-input {
-    height: 40px;
+    height: calc(40 * var(--d));
     outline: 0 solid transparent;
     outline-offset: 0;
 
@@ -294,7 +292,7 @@
 
   &__directory-button {
     flex-shrink: 0;
-    min-width: 136px;
+    min-width: calc(136 * var(--d));
     white-space: nowrap;
   }
 
@@ -331,5 +329,24 @@
     justify-content: flex-end;
     gap: calc(var(--spacing-unit) * 2);
     width: 100%;
+  }
+
+  &__empty {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: calc(16 * var(--d));
+    padding: calc(32 * var(--d));
+
+    h3 {
+      color: var(--text-strong);
+      font-size: calc(22 * var(--px));
+    }
+
+    p {
+      max-width: 60ch;
+      font-size: calc(16 * var(--px));
+      line-height: 1.5;
+    }
   }
 }

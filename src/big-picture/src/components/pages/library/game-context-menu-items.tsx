@@ -4,6 +4,7 @@ import {
   BookmarkSimpleIcon,
   DownloadSimpleIcon,
   ExportIcon,
+  FileIcon,
   GearIcon,
   HeartIcon,
   PlayIcon,
@@ -12,10 +13,12 @@ import {
   XCircleIcon,
 } from "@phosphor-icons/react";
 
+import { getGameActionKind, getGameActionLabel } from "../../../helpers";
 import type { ContextMenuItem } from "../../common";
 
 export interface LibraryGameContextMenuHandlers {
   onLaunchOrDownload: (game: LibraryGame) => void | Promise<void>;
+  onLocateExecutable?: (game: LibraryGame) => void | Promise<void>;
   onToggleFavorite: (game: LibraryGame) => void | Promise<void>;
   onViewAchievements?: (game: LibraryGame) => void;
   onShare?: (game: LibraryGame) => void;
@@ -31,6 +34,7 @@ export function buildLibraryGameContextMenuItems(
 ): ContextMenuItem[] {
   const {
     onLaunchOrDownload,
+    onLocateExecutable,
     onToggleFavorite,
     onViewAchievements,
     onShare,
@@ -39,15 +43,20 @@ export function buildLibraryGameContextMenuItems(
     onRemoveFromLibrary,
   } = handlers;
 
+  const actionKind = getGameActionKind(game);
   const nextItems: ContextMenuItem[] = [
     {
       id: "launch-or-download",
-      label: game.executablePath ? l("Jogar") : l("Baixar o jogo"),
-      icon: game.executablePath ? (
-        <PlayIcon size={18} weight="fill" />
-      ) : (
-        <DownloadSimpleIcon size={18} />
-      ),
+      label: getGameActionLabel(actionKind, game.download),
+      icon:
+        actionKind === "play" ? (
+          <PlayIcon size={18} weight="fill" />
+        ) : actionKind === "locate" ? (
+          <FileIcon size={18} />
+        ) : (
+          <DownloadSimpleIcon size={18} />
+        ),
+      restoreFocusOnClose: actionKind !== "download",
       onSelect: () => onLaunchOrDownload(game),
     },
     {
@@ -60,6 +69,15 @@ export function buildLibraryGameContextMenuItems(
       onSelect: () => onToggleFavorite(game),
     },
   ];
+
+  if (onLocateExecutable && actionKind !== "locate") {
+    nextItems.splice(1, 0, {
+      id: "locate-executable",
+      label: game.executablePath ? l("Trocar o .exe") : l("Escolher o .exe"),
+      icon: <FileIcon size={18} />,
+      onSelect: () => onLocateExecutable(game),
+    });
+  }
 
   if (onViewAchievements) {
     nextItems.push({

@@ -7,6 +7,7 @@ import "./styles.scss";
 import { FocusItem } from "../focus-item";
 
 interface DownloadSourceOptionProps {
+  focusId?: string;
   option: Pick<
     GameRepack,
     "title" | "fileSize" | "downloadSourceName" | "uploadDate"
@@ -20,6 +21,7 @@ interface DownloadSourceOptionProps {
 }
 
 export function DownloadSourceOption({
+  focusId,
   option,
   onSelect,
 }: Readonly<DownloadSourceOptionProps>) {
@@ -28,7 +30,7 @@ export function DownloadSourceOption({
   }, [option.uploadDate]);
 
   return (
-    <FocusItem asChild>
+    <FocusItem id={focusId} asChild>
       <button
         className="download-source-option"
         onClick={() => onSelect(option)}
@@ -45,7 +47,7 @@ export function DownloadSourceOption({
 
           <div className="download-source-option__header__right">
             <div className="download-source-option__header__right__file-size">
-              <DownloadSimpleIcon size={16.5} />
+              <DownloadSimpleIcon size={16} />
               <p>{option.fileSize}</p>
             </div>
             <div className="download-source-option__header__right__upload-date">

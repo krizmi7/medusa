@@ -14,7 +14,6 @@ import {
   AchievementsBox,
   Hero,
   HowLongToBeatBox,
-  PlaytimeBar,
   ProtonDBSection,
   RequirementsToPlay,
   ScreenshotCarousel,
@@ -326,8 +325,6 @@ export default function Game() {
     howLongToBeat,
     protonDBData,
     achievements,
-    openGame,
-    closeGame,
     toggleFavorite,
     updateGame,
   } = useGameDetails(objectId!, shop!);
@@ -453,15 +450,14 @@ export default function Game() {
   );
   useHeaderTitle(shopDetails?.assets?.title ?? game?.title);
 
-  useHeaderTitle(shopDetails?.assets?.title ?? game?.title);
-
   const handleOpenDownloadModal = useCallback(() => {
     setIsDownloadModalOpen(true);
   }, []);
 
   const handleCloseDownloadModal = useCallback(() => {
     setIsDownloadModalOpen(false);
-  }, []);
+    void updateGame();
+  }, [updateGame]);
 
   const handleAddToLibrary = useCallback(async () => {
     if (
@@ -975,11 +971,9 @@ export default function Game() {
           isGameRunning={isGameRunning}
           isFavorite={game?.favorite ?? false}
           toggleFavorite={toggleFavorite}
-          onPlay={openGame}
           onDownload={handleOpenDownloadModal}
           onAddToLibrary={handleAddToLibrary}
-          onOpenDownloadOptions={handleOpenDownloadModal}
-          onClose={closeGame}
+          onGameChanged={updateGame}
           isAddingToLibrary={isAddingToLibrary}
           canAddToLibrary={canAddToLibrary}
           downNavigationTarget={contentBelowHeroTarget}
@@ -987,8 +981,6 @@ export default function Game() {
         />
 
         <section className="game-page__content">
-          <PlaytimeBar game={game} />
-
           <div className="game-page__main-layout">
             <div className="game-page__main-column">
               <ScreenshotCarousel

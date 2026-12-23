@@ -39,13 +39,13 @@
     overflow: hidden;
 
     &--small-size {
-      width: 24px;
-      height: 24px;
+      width: calc(24 * var(--d));
+      height: calc(24 * var(--d));
     }
 
     &--large-size {
-      width: 32px;
-      height: 32px;
+      width: calc(32 * var(--d));
+      height: calc(32 * var(--d));
     }
 
     img {

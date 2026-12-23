@@ -2,19 +2,30 @@ import { l } from "@shared/l";
 import { sanitizeRichHtml } from "@shared";
 import {
   DownloadSimpleIcon,
+  FileIcon,
   HeartIcon,
+  PackageIcon,
   PlayIcon,
   PlusCircleIcon,
   XCircleIcon,
 } from "@phosphor-icons/react";
 import type { LibraryGame, ShopDetailsWithAssets } from "@types";
 import { motion } from "framer-motion";
-import { useEffect, useMemo, useState } from "react";
-import { resolveImageSource } from "../../../../helpers";
 import {
-  FocusOverrides,
-  FocusOverrideTarget,
-} from "src/big-picture/src/services/navigation.service";
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import {
+  type GameActionKind,
+  getGameActionKind,
+  getGameActionLabel,
+  resolveImageSource,
+} from "../../../../helpers";
+import { useGameAction, useLiveDownloadProgress } from "../../../../hooks";
+import type { FocusOverrides, FocusOverrideTarget } from "../../../../services";
 import {
   Button,
   Divider,
@@ -28,17 +39,24 @@ import {
   GAME_HERO_TOGGLE_FAVORITE_ID,
 } from "../navigation";
 
+const ACTION_ICONS: Record<GameActionKind, ReactNode> = {
+  close: <XCircleIcon size={24} />,
+  play: <PlayIcon size={24} weight="fill" />,
+  downloading: <DownloadSimpleIcon size={24} />,
+  install: <PackageIcon size={24} />,
+  locate: <FileIcon size={24} />,
+  download: <DownloadSimpleIcon size={24} />,
+};
+
 export interface HeroProps {
   shopDetails: ShopDetailsWithAssets;
   game: LibraryGame | null;
   isGameRunning: boolean;
   isFavorite: boolean;
   toggleFavorite: () => void;
-  onPlay: () => void;
   onDownload: () => void;
+  onGameChanged: () => Promise<void> | void;
   onAddToLibrary: () => void;
-  onOpenDownloadOptions: () => void;
-  onClose: () => void;
   isAddingToLibrary: boolean;
   canAddToLibrary: boolean;
   downNavigationTarget?: FocusOverrideTarget;
@@ -51,176 +69,50 @@ export function Hero({
   isGameRunning,
   isFavorite,
   toggleFavorite,
-  onPlay,
   onDownload,
+  onGameChanged,
   onAddToLibrary,
-  onOpenDownloadOptions,
-  onClose,
   isAddingToLibrary,
   canAddToLibrary,
   downNavigationTarget,
   sidebarEntryTarget,
 }: Readonly<HeroProps>) {
-  const heroDownNavigationTarget = useMemo<FocusOverrideTarget>(
-    () => downNavigationTarget ?? { type: "block" },
-    [downNavigationTarget]
-  );
-  const hasPrimaryAction =
-    isGameRunning ||
-    Boolean(game?.executablePath) ||
-    Boolean(game) ||
-    canAddToLibrary;
-  const shouldShowCatalogActions = !game && canAddToLibrary;
+  const { runGameAction, locateExecutable } = useGameAction({
+    onDownload,
+    onChanged: onGameChanged,
+  });
+  // Com o foco nos botões, a página volta ao começo e mostra a imagem inteira.
+  const shellRef = useRef<HTMLElement | null>(null);
+  const getScrollAnchor = useCallback(() => shellRef.current, []);
+  const liveProgress = useLiveDownloadProgress(game?.id);
+  const actionKind = game ? getGameActionKind(game, isGameRunning) : "download";
   const shouldShowFavoriteButton = Boolean(game);
-  const lastActionRightTarget = useMemo<FocusOverrideTarget>(
-    () => sidebarEntryTarget ?? { type: "block" },
-    [sidebarEntryTarget]
-  );
-  const favoriteLeftTargetId =
-    shouldShowCatalogActions && hasPrimaryAction
-      ? GAME_HERO_DOWNLOAD_OPTIONS_ID
-      : hasPrimaryAction
-        ? GAME_HERO_PRIMARY_ACTION_ID
-        : null;
+  const hasPrimaryAction = Boolean(game) || canAddToLibrary;
+  const hasSecondaryAction = game
+    ? actionKind === "download" || actionKind === "install"
+    : canAddToLibrary;
 
-  const toggleFavoriteNavigationOverrides: FocusOverrides = {
-    left: favoriteLeftTargetId
-      ? { type: "item", itemId: favoriteLeftTargetId }
-      : { type: "block" },
-    right: lastActionRightTarget,
-    down: heroDownNavigationTarget,
-  };
-
-  const { primaryActionButton, downloadOptionsButton } = useMemo(() => {
-    const primaryActionRightTarget = shouldShowCatalogActions
-      ? {
-          type: "item" as const,
-          itemId: GAME_HERO_DOWNLOAD_OPTIONS_ID,
-        }
-      : shouldShowFavoriteButton
-        ? {
-            type: "item" as const,
-            itemId: GAME_HERO_TOGGLE_FAVORITE_ID,
-          }
-        : lastActionRightTarget;
-    const primaryActionNavigationOverrides: FocusOverrides = {
-      left: { type: "block" },
-      right: primaryActionRightTarget,
-      down: heroDownNavigationTarget,
-    };
-    const downloadOptionsNavigationOverrides: FocusOverrides = {
-      left: {
-        type: "item",
-        itemId: GAME_HERO_PRIMARY_ACTION_ID,
-      },
-      right: shouldShowFavoriteButton
-        ? {
-            type: "item",
-            itemId: GAME_HERO_TOGGLE_FAVORITE_ID,
-          }
-        : lastActionRightTarget,
-      down: heroDownNavigationTarget,
-    };
-
-    if (isGameRunning) {
-      return {
-        primaryActionButton: (
-          <Button
-            focusId={GAME_HERO_PRIMARY_ACTION_ID}
-            focusNavigationOverrides={primaryActionNavigationOverrides}
-            variant="primary"
-            icon={<XCircleIcon size={24} />}
-            onClick={onClose}
-          >
-            {l("Fechar o jogo")}
-          </Button>
-        ),
-        downloadOptionsButton: null,
-      };
-    }
-
-    if (game?.executablePath) {
-      return {
-        primaryActionButton: (
-          <Button
-            focusId={GAME_HERO_PRIMARY_ACTION_ID}
-            focusNavigationOverrides={primaryActionNavigationOverrides}
-            variant="primary"
-            iconPosition="right"
-            icon={<PlayIcon size={24} weight="fill" />}
-            onClick={onPlay}
-          >
-            {l("Jogar")}
-          </Button>
-        ),
-        downloadOptionsButton: null,
-      };
-    }
-
-    if (game) {
-      return {
-        primaryActionButton: (
-          <Button
-            focusId={GAME_HERO_PRIMARY_ACTION_ID}
-            focusNavigationOverrides={primaryActionNavigationOverrides}
-            variant="primary"
-            icon={<DownloadSimpleIcon size={24} />}
-            onClick={onDownload}
-          >
-            {l("Baixar o jogo")}
-          </Button>
-        ),
-        downloadOptionsButton: null,
-      };
-    }
-
-    if (!canAddToLibrary) {
-      return {
-        primaryActionButton: null,
-        downloadOptionsButton: null,
-      };
-    }
+  // Da esquerda para a direita, só os botões que estão na tela.
+  const buttonIds = [
+    hasPrimaryAction && GAME_HERO_PRIMARY_ACTION_ID,
+    hasSecondaryAction && GAME_HERO_DOWNLOAD_OPTIONS_ID,
+    shouldShowFavoriteButton && GAME_HERO_TOGGLE_FAVORITE_ID,
+  ].filter((id): id is string => Boolean(id));
+  const getNavigationOverrides = (id: string): FocusOverrides => {
+    const index = buttonIds.indexOf(id);
+    const previousId = buttonIds[index - 1];
+    const nextId = buttonIds[index + 1];
 
     return {
-      primaryActionButton: (
-        <Button
-          focusId={GAME_HERO_PRIMARY_ACTION_ID}
-          focusNavigationOverrides={primaryActionNavigationOverrides}
-          variant="primary"
-          icon={<PlusCircleIcon size={24} />}
-          onClick={onAddToLibrary}
-          loading={isAddingToLibrary}
-        >
-          {l("Adicionar à biblioteca")}
-        </Button>
-      ),
-      downloadOptionsButton: (
-        <Button
-          focusId={GAME_HERO_DOWNLOAD_OPTIONS_ID}
-          focusNavigationOverrides={downloadOptionsNavigationOverrides}
-          variant="secondary"
-          icon={<DownloadSimpleIcon size={24} />}
-          onClick={onOpenDownloadOptions}
-        >
-          {l("Baixar o jogo")}
-        </Button>
-      ),
+      left: previousId
+        ? { type: "item", itemId: previousId }
+        : { type: "block" },
+      right: nextId
+        ? { type: "item", itemId: nextId }
+        : (sidebarEntryTarget ?? { type: "block" }),
+      down: downNavigationTarget ?? { type: "block" },
     };
-  }, [
-    canAddToLibrary,
-    game,
-    heroDownNavigationTarget,
-    isAddingToLibrary,
-    isGameRunning,
-    onAddToLibrary,
-    onClose,
-    onDownload,
-    onOpenDownloadOptions,
-    onPlay,
-    shouldShowCatalogActions,
-    shouldShowFavoriteButton,
-    lastActionRightTarget,
-  ]);
+  };
 
   const heroImage = resolveImageSource(shopDetails.assets?.libraryHeroImageUrl);
   const logo = resolveImageSource(shopDetails.assets?.logoImageUrl);
@@ -229,7 +121,7 @@ export function Hero({
   useEffect(() => setHasLogoFailed(false), [logo]);
 
   return (
-    <section className="game-page__hero-shell">
+    <section ref={shellRef} className="game-page__hero-shell">
       <motion.div
         initial={{ scale: 1, x: 0, y: 0 }}
         animate={{
@@ -275,11 +167,53 @@ export function Hero({
         <HorizontalFocusGroup
           regionId={GAME_HERO_ACTIONS_REGION_ID}
           className="game-page__hero-actions"
+          getScrollAnchor={getScrollAnchor}
         >
-          {primaryActionButton}
-          {downloadOptionsButton}
+          {hasPrimaryAction && (
+            <Button
+              focusId={GAME_HERO_PRIMARY_ACTION_ID}
+              focusNavigationOverrides={getNavigationOverrides(
+                GAME_HERO_PRIMARY_ACTION_ID
+              )}
+              variant="primary"
+              icon={ACTION_ICONS[actionKind]}
+              onClick={() =>
+                game ? void runGameAction(game, isGameRunning) : onDownload()
+              }
+            >
+              {getGameActionLabel(actionKind, game?.download, liveProgress)}
+            </Button>
+          )}
 
-          {primaryActionButton && shouldShowFavoriteButton && (
+          {hasSecondaryAction &&
+            (game ? (
+              <Button
+                focusId={GAME_HERO_DOWNLOAD_OPTIONS_ID}
+                focusNavigationOverrides={getNavigationOverrides(
+                  GAME_HERO_DOWNLOAD_OPTIONS_ID
+                )}
+                variant="secondary"
+                icon={<FileIcon size={24} />}
+                onClick={() => void locateExecutable(game)}
+              >
+                {l("Escolher o .exe")}
+              </Button>
+            ) : (
+              <Button
+                focusId={GAME_HERO_DOWNLOAD_OPTIONS_ID}
+                focusNavigationOverrides={getNavigationOverrides(
+                  GAME_HERO_DOWNLOAD_OPTIONS_ID
+                )}
+                variant="secondary"
+                icon={<PlusCircleIcon size={24} />}
+                onClick={onAddToLibrary}
+                loading={isAddingToLibrary}
+              >
+                {l("Adicionar à biblioteca")}
+              </Button>
+            ))}
+
+          {hasPrimaryAction && shouldShowFavoriteButton && (
             <div className="game-page__hero-action-divider">
               <Divider orientation="vertical" color="var(--text-secondary)" />
             </div>
@@ -296,7 +230,9 @@ export function Hero({
               }
               onClick={() => toggleFavorite()}
               focusId={GAME_HERO_TOGGLE_FAVORITE_ID}
-              focusNavigationOverrides={toggleFavoriteNavigationOverrides}
+              focusNavigationOverrides={getNavigationOverrides(
+                GAME_HERO_TOGGLE_FAVORITE_ID
+              )}
             >
               {isFavorite ? (
                 <HeartIcon size={24} weight="fill" />

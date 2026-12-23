@@ -8,11 +8,14 @@ import {
   buildLibraryToastOptions,
   getBigPictureGameAchievementsPath,
 } from "../../../helpers";
-import { useBigPictureToast, useNavigationActions } from "../../../hooks";
+import {
+  useBigPictureToast,
+  useGameAction,
+  useNavigationActions,
+} from "../../../hooks";
 import { ConfirmationModal, DownloadGameModal } from "../../modals";
 import { LibraryGameContextMenu } from "./game-context-menu";
 import { useLibraryFavorite } from "./use-library-favorite";
-import { useLibraryLaunchGame } from "./use-library-launch-game";
 
 interface MenuState {
   game: LibraryGame | null;
@@ -98,12 +101,13 @@ export function useLibraryGameMenu({
     downloadRestoreFocusIdRef.current = null;
   }, [focusLater]);
 
-  const launchFromMenu = useLibraryLaunchGame(
-    useCallback(
+  const { runGameAction: launchFromMenu, locateExecutable } = useGameAction({
+    onDownload: useCallback(
       (game: LibraryGame) => openDownload(game, menu.restoreFocusId),
       [menu.restoreFocusId, openDownload]
-    )
-  );
+    ),
+    onChanged: onLibraryChanged,
+  });
 
   const openAchievements = useCallback(
     (game: LibraryGame) => navigate(getBigPictureGameAchievementsPath(game)),
@@ -193,7 +197,8 @@ export function useLibraryGameMenu({
         restoreFocusId={menu.restoreFocusId}
         isFavoriteLoading={favoriteLoadingGameId === menu.game?.id}
         onClose={closeMenu}
-        onLaunchOrDownload={launchFromMenu}
+        onLaunchOrDownload={(game) => launchFromMenu(game)}
+        onLocateExecutable={locateExecutable}
         onToggleFavorite={toggleFavorite}
         onViewAchievements={openAchievements}
         onUninstall={(game) => requestRemoval("remove-files", game)}
@@ -244,6 +249,7 @@ export function useLibraryGameMenu({
   return {
     elements,
     favoriteLoadingGameId,
+    locateExecutable,
     menuGameId: menu.visible ? (menu.game?.id ?? null) : null,
     openDownload,
     openMenu,

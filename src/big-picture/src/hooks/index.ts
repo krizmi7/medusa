@@ -22,3 +22,4 @@ export * from "./use-button-hints.hook";
 export * from "./use-button-glyphs.hook";
 export * from "./use-running-games.hook";
 export * from "./use-clock.hook";
+export * from "./use-game-action.hook";

@@ -1,5 +1,5 @@
 .language-picker-modal {
-  width: min(920px, calc(100vw - calc(var(--spacing-unit) * 8)));
+  width: min(calc(920 * var(--d)), calc(100vw - calc(var(--spacing-unit) * 8)));
 
   .modal__content {
     padding: 0;
@@ -35,7 +35,7 @@
   &__card {
     width: 100%;
     min-width: 0;
-    height: 52px;
+    height: calc(52 * var(--d));
     padding: 0 calc(var(--spacing-unit) * 4);
     display: flex;
     align-items: center;
@@ -79,7 +79,7 @@
 
   &__flag {
     display: block;
-    width: 24px;
+    width: calc(24 * var(--d));
     height: auto;
     flex-shrink: 0;
     border-radius: 2px;

@@ -11,7 +11,7 @@
 }
 
 .catalogue-container {
-  --catalogue-sidebar-width: 350px;
+  --catalogue-sidebar-width: calc(350 * var(--d));
 
   display: flex;
   flex-direction: column;
@@ -21,7 +21,7 @@
   min-height: fit-content;
 
   @media (min-width: 1440px) {
-    --catalogue-sidebar-width: 400px;
+    --catalogue-sidebar-width: calc(400 * var(--d));
   }
 }
 
@@ -74,7 +74,7 @@
 
   &__sort {
     flex: none;
-    width: 260px;
+    width: calc(260 * var(--d));
   }
 
   &__sort-select {
@@ -92,7 +92,7 @@
 
     &__sort {
       align-self: stretch;
-      width: min(260px, 100%);
+      width: min(calc(260 * var(--d)), 100%);
     }
   }
 }
@@ -192,7 +192,7 @@
 
     .filter-section__item {
       box-sizing: border-box;
-      height: 44px;
+      height: calc(44 * var(--d));
       padding: var(--filter-list-focus-gutter)
         calc(
           var(--filter-list-focus-gutter) + var(--filter-list-scrollbar-width) +
@@ -266,16 +266,16 @@
     }
 
     &__button {
-      width: 44px;
-      min-width: 44px;
-      max-width: 44px;
+      width: calc(44 * var(--d));
+      min-width: calc(44 * var(--d));
+      max-width: calc(44 * var(--d));
       padding: 0;
     }
 
     &__input {
       box-sizing: border-box;
-      width: 44px;
-      height: 44px;
+      width: calc(44 * var(--d));
+      height: calc(44 * var(--d));
       border: 1px solid var(--secondary-border);
       border-radius: var(--spacing-unit);
       background-color: var(--secondary);
@@ -296,7 +296,7 @@
       align-items: center;
 
       > svg + svg {
-        margin-left: -10px;
+        margin-left: calc(-10 * var(--d));
       }
     }
   }
@@ -350,7 +350,7 @@
       position: relative;
       border-radius: var(--spacing-unit);
       cursor: pointer;
-      min-height: 120px;
+      min-height: calc(120 * var(--d));
 
       &::before {
         content: "";

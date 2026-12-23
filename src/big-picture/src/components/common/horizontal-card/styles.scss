@@ -19,8 +19,8 @@
   }
 
   &__image {
-    width: 268px;
-    height: 136px;
+    width: calc(268 * var(--d));
+    height: calc(136 * var(--d));
     border-radius: var(--spacing-unit);
     overflow: hidden;
 

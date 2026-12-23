@@ -1,5 +1,5 @@
 .confirmation-modal {
-  width: min(640px, calc(100vw - calc(var(--spacing-unit) * 8)));
+  width: min(calc(640 * var(--d)), calc(100vw - calc(var(--spacing-unit) * 8)));
 
   .modal__content {
     padding: calc(var(--spacing-unit) * 6);

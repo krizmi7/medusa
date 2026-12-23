@@ -22,7 +22,7 @@
 
 .downloads-progress-stats__bar {
   width: 100%;
-  height: 6px;
+  height: calc(6 * var(--d));
   border-radius: 999px;
   background: color-mix(in srgb, var(--text) 18%, transparent);
   overflow: hidden;

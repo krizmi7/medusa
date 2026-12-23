@@ -60,9 +60,9 @@
     display: flex;
     align-items: center;
     justify-content: flex-start;
-    width: min(58%, 320px);
-    max-width: min(58%, 320px);
-    height: 100px;
+    width: min(58%, calc(320 * var(--d)));
+    max-width: min(58%, calc(320 * var(--d)));
+    height: calc(100 * var(--d));
     pointer-events: none;
   }
 
