@@ -201,7 +201,7 @@ function getFinishedAtLabel(timestamp: number | null | undefined) {
 }
 
 export function useBigPictureDownloadsPageData() {
-  const { library, updateLibrary } = useLibrary();
+  const { library, isLoaded, updateLibrary } = useLibrary();
   const { layoutState } = useDownloadLayout();
   const { formatDistance } = useDate();
   const [userPreferences, setUserPreferences] =
@@ -786,6 +786,7 @@ export function useBigPictureDownloadsPageData() {
     pausedDownloads,
     completedDownloads,
     hasDownloads,
+    isLoaded,
     pauseDownload,
     resumeDownload,
     startNow,

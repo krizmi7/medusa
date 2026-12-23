@@ -131,6 +131,8 @@ export interface NavigationDebugSnapshot {
 export class NavigationService {
   private static instance: NavigationService;
 
+  /** O item em foco sumiu e outro qualquer herdou o foco, sem a pessoa escolher. */
+  private isFocusDisplaced = false;
   private readonly nodes = new Map<string, FocusNode>();
   private readonly regions = new Map<string, FocusRegionRecord>();
   private readonly layers = new Map<string, FocusLayerRecord>();
@@ -479,6 +481,7 @@ export class NavigationService {
       const nextFocusId = this.resolveRecoveryFocus(node.regionId) ?? node.id;
 
       this.currentFocusId = nextFocusId;
+      this.isFocusDisplaced = true;
       this.updateLastFocusedForNode(nextFocusId);
     }
 
@@ -499,6 +502,7 @@ export class NavigationService {
         this.currentFocusId =
           this.resolveRecoveryFocus(registeredNode.regionId) ??
           this.resolveFirstAvailableFocus();
+        this.isFocusDisplaced = true;
 
         if (this.currentFocusId) {
           this.updateLastFocusedForNode(this.currentFocusId);
@@ -578,6 +582,10 @@ export class NavigationService {
     this.notify();
   }
 
+  public hasDisplacedFocus(): boolean {
+    return this.isFocusDisplaced;
+  }
+
   public getCurrentFocusId(): string | null {
     return this.currentFocusId;
   }
@@ -633,6 +641,7 @@ export class NavigationService {
     if (this.currentFocusId === id) return id;
 
     this.currentFocusId = node.id;
+    this.isFocusDisplaced = false;
     this.updateLastFocusedForNode(node.id);
     this.notify();
     return node.id;

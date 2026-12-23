@@ -10,7 +10,11 @@ import {
   gamesSublevel,
 } from "@main/level";
 import { app } from "electron";
-import { cachedArtUrl, localizeArt, prefetchArt } from "@main/services/art/game-art";
+import {
+  cachedArtUrl,
+  localizeArt,
+  prefetchArt,
+} from "@main/services/art/game-art";
 import { dropIconCovers } from "@main/services/art/cover-rules";
 import { squareIcon } from "@main/services/libre-runtime";
 import { isLiteMode } from "@main/services/lite-mode";
@@ -20,11 +24,15 @@ import type { LiteGame } from "@types";
  * Ícones dos jogos da biblioteca como a interface completa os mostra: o Modo Lite usa os mesmos
  * (só os que já estão no cache de imagens) sem carregar os metadados da loja nem baixar nada.
  */
-const liteIconsFile = () => path.join(app.getPath("userData"), "libre", "lite-icons.json");
-function rememberLiteIcons(games: { shop: string; objectId: string; iconUrl?: string | null }[]) {
+const liteIconsFile = () =>
+  path.join(app.getPath("userData"), "libre", "lite-icons.json");
+function rememberLiteIcons(
+  games: { shop: string; objectId: string; iconUrl?: string | null }[]
+) {
   const map: Record<string, string> = {};
   // Chave = shop:objectId (o "id" do item da biblioteca pode vir sobrescrito pelos dados da loja).
-  for (const game of games) if (game.iconUrl) map[`${game.shop}:${game.objectId}`] = game.iconUrl;
+  for (const game of games)
+    if (game.iconUrl) map[`${game.shop}:${game.objectId}`] = game.iconUrl;
   fs.promises
     .mkdir(path.dirname(liteIconsFile()), { recursive: true })
     .then(() => fs.promises.writeFile(liteIconsFile(), JSON.stringify(map)))
@@ -47,7 +55,8 @@ function sharperCover(url: string | null | undefined) {
 const HORIZONTAL_ART = /capsule_|header|library_hero|page_bg/i;
 function libraryIcon(game: Game, assetIcon: string | null): string | null {
   // Ícone escolhido pelo usuário num jogo personalizado vem primeiro.
-  if (game.shop === "custom" && game.iconUrl?.startsWith("local:")) return game.iconUrl;
+  if (game.shop === "custom" && game.iconUrl?.startsWith("local:"))
+    return game.iconUrl;
   const appId = game.shop === "steam" ? game.objectId : game.libreSteamAppId;
   const steam = squareIcon(appId);
   if (steam) return steam;
@@ -74,7 +83,9 @@ const collectLibrary = async (): Promise<LibraryGame[]> => {
           .map(async ([key, game]) => {
             const download = await downloadsSublevel.get(key);
             const storedAssets = await gamesShopAssetsSublevel.get(key);
-            const gameAssets = storedAssets ? dropIconCovers(storedAssets, game.iconUrl) : storedAssets;
+            const gameAssets = storedAssets
+              ? dropIconCovers(storedAssets, game.iconUrl)
+              : storedAssets;
             const achievements = await gameAchievementsSublevel
               .get(key)
               .catch(() => null);
@@ -148,7 +159,6 @@ const collectLibrary = async (): Promise<LibraryGame[]> => {
 
             // Imagens dos jogos da biblioteca vêm do cache local de capas (funcionam offline).
             return localizeArt({
-              id: key,
               ...game,
               installerSizeInBytes,
               installedSizeInBytes,
@@ -159,7 +169,13 @@ const collectLibrary = async (): Promise<LibraryGame[]> => {
               achievementsPointsTotal,
               // Spread gameAssets last to ensure all image URLs are properly set
               ...gameAssets,
-              coverImageUrl: sharperCover(gameAssets?.coverImageUrl ?? null) ?? null,
+              // Os dados da loja trazem um "id" próprio (só o número da Steam): sem isto, o jogo não
+              // batia com o download, o progresso ao vivo nem a lista de jogos abertos.
+              id: key,
+              shop: game.shop,
+              objectId: game.objectId,
+              coverImageUrl:
+                sharperCover(gameAssets?.coverImageUrl ?? null) ?? null,
               // Preserve custom image URLs from game if they exist
               customIconUrl: game.customIconUrl,
               customLogoImageUrl: game.customLogoImageUrl,
@@ -190,8 +206,13 @@ const getLiteLibrary = async (): Promise<LiteGame[]> => {
     .filter(([, game]) => !game.isDeleted)
     .map(([id, game]): LiteGame => {
       const download = downloads.get(id);
-      const custom = game.customIconUrl?.startsWith("local:") ? game.customIconUrl : null;
-      const own = game.shop === "custom" && game.iconUrl?.startsWith("local:") ? game.iconUrl : null;
+      const custom = game.customIconUrl?.startsWith("local:")
+        ? game.customIconUrl
+        : null;
+      const own =
+        game.shop === "custom" && game.iconUrl?.startsWith("local:")
+          ? game.iconUrl
+          : null;
       return {
         id,
         shop: game.shop,
@@ -202,7 +223,9 @@ const getLiteLibrary = async (): Promise<LiteGame[]> => {
         executablePath: game.executablePath ?? null,
         launchOptions: game.launchOptions ?? null,
         playTimeInMilliseconds: game.playTimeInMilliseconds ?? 0,
-        lastTimePlayed: game.lastTimePlayed ? new Date(game.lastTimePlayed).toISOString() : null,
+        lastTimePlayed: game.lastTimePlayed
+          ? new Date(game.lastTimePlayed).toISOString()
+          : null,
         favorite: game.favorite === true,
         download:
           download && download.status !== "removed"
@@ -218,7 +241,8 @@ const getLiteLibrary = async (): Promise<LiteGame[]> => {
     });
   return games.sort(
     (a, b) =>
-      (Date.parse(b.lastTimePlayed ?? "") || 0) - (Date.parse(a.lastTimePlayed ?? "") || 0) ||
+      (Date.parse(b.lastTimePlayed ?? "") || 0) -
+        (Date.parse(a.lastTimePlayed ?? "") || 0) ||
       Number(b.favorite) - Number(a.favorite) ||
       a.title.localeCompare(b.title)
   );

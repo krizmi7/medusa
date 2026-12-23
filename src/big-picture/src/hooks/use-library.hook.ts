@@ -34,6 +34,7 @@ function isGameHidden(game: LibraryGame): boolean {
 
 export function useLibrary() {
   const [library, setLibrary] = useState<LibraryGame[]>([]);
+  const [isLoaded, setIsLoaded] = useState(false);
 
   const updateLibrary = useCallback(async () => {
     if (!IS_DESKTOP) return;
@@ -42,6 +43,7 @@ export function useLibrary() {
       (game) => !isGameHidden(game)
     );
     setLibrary(filteredLibrary);
+    setIsLoaded(true);
   }, []);
 
   useEffect(() => {
@@ -72,5 +74,5 @@ export function useLibrary() {
     };
   }, [updateLibrary]);
 
-  return { library, updateLibrary };
+  return { library, isLoaded, updateLibrary };
 }

@@ -2,26 +2,24 @@ import { l } from "@shared/l";
 import { PauseIcon, PlayIcon } from "@phosphor-icons/react";
 import cn from "classnames";
 import type { CSSProperties, ReactNode } from "react";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getOptionalItemFocusTarget } from "../../../../helpers";
 import type { FocusOverrides } from "../../../../services";
 import type { FocusItemActions } from "../../../../types";
-import {
-  AnimatedHeroImage,
-  FocusItem,
-  HorizontalFocusGroup,
-  Typography,
-} from "../../../common";
+import { FocusItem, HorizontalFocusGroup, Typography } from "../../../common";
 import {
   DOWNLOADS_HERO_ACTIONS_REGION_ID,
   DOWNLOADS_HERO_CANCEL_BUTTON_ID,
   DOWNLOADS_HERO_PAUSE_RESUME_BUTTON_ID,
 } from "../navigation";
 import type {
+  DownloadsHeroProgressPanelState,
   DownloadsHeroSnapshot,
   DownloadsHeroSnapshotLayer,
 } from "./use-downloads-hero-visual-state";
 
+import { StoneReveal } from "../stone-reveal/stone-reveal";
+import type { StoneRevealStatus } from "../stone-reveal/draw";
 import "./hero.scss";
 
 interface DownloadsHeroProps {
@@ -32,6 +30,9 @@ interface DownloadsHeroProps {
     onError: () => void;
     onTransitionEnd: () => void;
   };
+  progressPanel: DownloadsHeroProgressPanelState | null;
+  speedLabel: string | null;
+  status: StoneRevealStatus;
   navigationOrder?: number;
   isInteractive?: boolean;
   onPauseOrResume: () => void;
@@ -106,6 +107,9 @@ export function DownloadsHero({
   snapshot,
   backgroundLayers,
   getLayerEventHandlers,
+  progressPanel,
+  speedLabel,
+  status,
   navigationOrder = 0,
   isInteractive = true,
   onPauseOrResume,
@@ -119,6 +123,8 @@ export function DownloadsHero({
   isMoveModeActive = false,
   nextListFocusId,
 }: Readonly<DownloadsHeroProps>) {
+  const heroRef = useRef<HTMLElement | null>(null);
+  const getScrollAnchor = useCallback(() => heroRef.current, []);
   const [shouldShowLogoFallback, setShouldShowLogoFallback] = useState(false);
 
   useEffect(() => {
@@ -182,6 +188,7 @@ export function DownloadsHero({
 
   return (
     <section
+      ref={heroRef}
       className="downloads-hero"
       aria-label={snapshot?.title ?? l("Download atual")}
     >
@@ -197,9 +204,10 @@ export function DownloadsHero({
             )}
             onTransitionEnd={layerHandlers.onTransitionEnd}
           >
-            <AnimatedHeroImage
-              className="downloads-hero__bg"
-              imageUrl={layer.snapshot.backgroundImageUrl ?? ""}
+            <StoneReveal
+              imageUrl={layer.snapshot.backgroundImageUrl}
+              progress={progressPanel?.progress ?? 0}
+              status={status}
               onLoad={layerHandlers.onLoad}
               onError={layerHandlers.onError}
             />
@@ -250,12 +258,41 @@ export function DownloadsHero({
                   </span>
                 )}
               </div>
+
+              {progressPanel && (
+                <div className="downloads-hero__progress">
+                  <strong className="downloads-hero__percent">
+                    {Math.floor(progressPanel.progress * 100)}
+                    <small>%</small>
+                  </strong>
+                  <div className="downloads-hero__facts">
+                    <span
+                      className="downloads-hero__state"
+                      data-status={status}
+                    >
+                      {progressPanel.title}
+                    </span>
+                    <span>
+                      {[
+                        progressPanel.transferLabel,
+                        status === "active" ? speedLabel : null,
+                        status === "active" && progressPanel.etaLabel !== "--"
+                          ? progressPanel.etaLabel
+                          : null,
+                      ]
+                        .filter(Boolean)
+                        .join("  ·  ")}
+                    </span>
+                  </div>
+                </div>
+              )}
             </button>
 
             <HorizontalFocusGroup
               className="downloads-hero__actions"
               regionId={DOWNLOADS_HERO_ACTIONS_REGION_ID}
               navigationOrder={navigationOrder}
+              getScrollAnchor={getScrollAnchor}
             >
               <HeroActionButton
                 focusId={DOWNLOADS_HERO_PAUSE_RESUME_BUTTON_ID}

@@ -18,8 +18,8 @@ import {
   DownloadsGameCard,
   DownloadsHero,
   DownloadsNetworkStats,
-  DownloadsProgressStats,
   Typography,
+  Button,
   VerticalFocusGroup,
 } from "../../components";
 import {
@@ -931,6 +931,7 @@ export default function Downloads() {
     pausedDownloads,
     completedDownloads,
     hasDownloads,
+    isLoaded,
     pauseDownload,
     resumeDownload,
     startNow,
@@ -1468,7 +1469,9 @@ export default function Downloads() {
           ? l("Começando o download")
           : sourceDownload.pauseOrResumeAction === "resume"
             ? l("Download pausado")
-            : l("Baixando agora"),
+            : activeDownload?.game.download?.extracting
+              ? l("Extraindo os arquivos")
+              : l("Baixando agora"),
         progress: isHeroOptimisticLoading ? 0 : (activeDownload?.progress ?? 0),
         progressLabel: isHeroOptimisticLoading
           ? "0%"
@@ -2499,6 +2502,17 @@ export default function Downloads() {
 
   const grabbedGameId = moveMode?.sourceGameId ?? null;
 
+  const heroStatus = (() => {
+    const download = activeDownload?.game.download;
+    if (download?.extracting) return "extracting" as const;
+    if (download?.status === "error") return "error" as const;
+    return activeDownload?.pauseOrResumeAction === "resume"
+      ? ("paused" as const)
+      : ("active" as const);
+  })();
+
+  if (!isLoaded) return <div className="downloads-page" />;
+
   if (!hasDownloads) {
     return (
       <div className="downloads-page downloads-page--empty">
@@ -2507,6 +2521,16 @@ export default function Downloads() {
           <Typography className="downloads-page__empty-copy">
             {l("Comece um download e ele aparece aqui.")}
           </Typography>
+          <VerticalFocusGroup regionId={DOWNLOADS_PAGE_REGION_ID} asChild>
+            <div>
+              <Button
+                variant="primary"
+                onClick={() => navigate("/big-picture/catalogue")}
+              >
+                {l("Abrir o catálogo")}
+              </Button>
+            </div>
+          </VerticalFocusGroup>
         </div>
       </div>
     );
@@ -2526,6 +2550,9 @@ export default function Downloads() {
             snapshot={displayedHeroSnapshot}
             backgroundLayers={heroBackgroundLayers}
             getLayerEventHandlers={getHeroLayerEventHandlers}
+            progressPanel={heroPanelState?.progressPanel ?? null}
+            speedLabel={heroPanelState?.networkPanel.speedLabel ?? null}
+            status={heroStatus}
             navigationOrder={DOWNLOADS_REGION_NAVIGATION_ORDER.hero}
             isInteractive={!heroInteractionDisabled}
             onPauseOrResume={() => {
@@ -2559,22 +2586,6 @@ export default function Downloads() {
           />
 
           <div className="downloads-page__hero-stats-stack">
-            <DownloadsProgressStats
-              title={
-                heroPanelState?.progressPanel.title ??
-                l("Esperando um download")
-              }
-              progress={heroPanelState?.progressPanel.progress ?? 0}
-              progressLabel={
-                heroPanelState?.progressPanel.progressLabel ?? "0%"
-              }
-              transferLabel={
-                heroPanelState?.progressPanel.transferLabel ?? "-- / --"
-              }
-              etaLabel={heroPanelState?.progressPanel.etaLabel ?? "--"}
-              accentColor={displayedHeroSnapshot?.accentColor ?? undefined}
-            />
-
             <DownloadsNetworkStats
               speedLabel={heroPanelState?.networkPanel.speedLabel ?? "0 B/s"}
               peakSpeedLabel={

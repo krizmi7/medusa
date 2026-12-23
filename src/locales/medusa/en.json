@@ -980,7 +980,6 @@
   "Voltar a semear": "Resume Seeding",
   "Nenhum download ainda": "No downloads yet",
   "Comece um download e ele aparece aqui.": "Start a download to see it here.",
-  "Esperando um download": "Waiting Download",
   "Arraste downloads para cá: eles começam sozinhos, um depois do outro.": "Drag downloads here to line them up for automatic start.",
   "O que você pausar fica aqui até você mover.": "Downloads you pause manually will stay here until you move them.",
   "Downloads terminados": "Downloads Completed",
@@ -1158,5 +1157,6 @@
   "Escolha o disco. O jogo é baixado e extraído nele.": "Pick a drive. The game is downloaded and extracted there.",
   "Escolher outra pasta": "Choose another folder",
   "Este disco tem menos espaço livre do que o tamanho do download ({{size}}).": "This drive has less free space than the download size ({{size}}).",
-  "Não foi possível gravar nesta pasta. Escolha outro disco.": "Couldn't write to this folder. Choose another drive."
+  "Não foi possível gravar nesta pasta. Escolha outro disco.": "Couldn't write to this folder. Choose another drive.",
+  "Extraindo os arquivos": "Extracting the files"
 }

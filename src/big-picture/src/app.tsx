@@ -1,11 +1,14 @@
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Outlet, useLocation } from "react-router-dom";
 import {
   BIG_PICTURE_APP_LAYER_ID,
   BIG_PICTURE_CONTENT_REGION_ID,
   BIG_PICTURE_SHELL_REGION_ID,
+  BIG_PICTURE_TABS,
   getBigPictureContentEntryRegionIdFromPathname,
+  getBigPictureTabFocusId,
+  getBigPictureTabFromPathname,
   HintBar,
   normalizeBigPicturePathname,
   QuickMenu,
@@ -27,16 +30,28 @@ import {
   VirtualKeyboardProvider,
 } from "./components";
 
+import { NavigationService } from "./services";
+import { initializeBigPictureDownloadsStore } from "./stores";
+
 import "./styles/globals.scss";
+
+const isTabFocusId = (id: string | null) =>
+  BIG_PICTURE_TABS.some(({ key }) => getBigPictureTabFocusId(key) === id);
 
 export default function App() {
   const { pathname, state } = useLocation();
   const opensInSearch = !!(state as { search?: boolean } | null)?.search;
   const { i18n } = useTranslation();
-  const { nodes, regions, setFocusRegion } = useNavigation();
+  const { currentFocusId, nodes, regions, setFocus, setFocusRegion } =
+    useNavigation();
   const [pendingRouteFocusPathname, setPendingRouteFocusPathname] = useState<
     string | null
   >(pathname);
+  // O progresso ao vivo vale para todas as telas, não só para a aba Downloads.
+  useEffect(() => {
+    if (IS_DESKTOP) initializeBigPictureDownloadsStore();
+  }, []);
+
   useEffect(() => {
     if (!IS_DESKTOP) {
       document.documentElement.style.colorScheme = "dark";
@@ -70,6 +85,28 @@ export default function App() {
       setPendingRouteFocusPathname(null);
     }
   }, [nodes, pathname, pendingRouteFocusPathname, regions, setFocusRegion]);
+
+  // Nas abas, o quadrado do foco começa sempre na aba aberta: ao subir do conteúdo, ao trocar de
+  // tela e quando o item em foco some (lista carregando). Dali o direcional anda à vontade.
+  const lastFocusRef = useRef<{ id: string | null; pathname: string }>({
+    id: null,
+    pathname,
+  });
+  useEffect(() => {
+    const last = lastFocusRef.current;
+    lastFocusRef.current = { id: currentFocusId, pathname };
+    if (!isTabFocusId(currentFocusId)) return;
+
+    const isDisplaced = NavigationService.getInstance().hasDisplacedFocus();
+    const hasEntered = !isTabFocusId(last.id) || last.pathname !== pathname;
+    const activeTab = getBigPictureTabFromPathname(pathname);
+
+    if (activeTab && (isDisplaced || hasEntered)) {
+      setFocus(getBigPictureTabFocusId(activeTab));
+    }
+    // Ninguém escolheu ir para as abas: volta para o conteúdo assim que der.
+    if (isDisplaced) setPendingRouteFocusPathname(pathname);
+  }, [currentFocusId, nodes, pathname, setFocus]);
 
   return (
     <Fragment>
