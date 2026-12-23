@@ -1,38 +1,23 @@
-import { l, msg } from "@shared/l";
+import { l } from "@shared/l";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Downloader, parseBytes } from "@shared";
 import { DOWNLOADER_NAME, IS_DESKTOP } from "../../../constants";
-import useEmblaCarousel from "embla-carousel-react";
-import {
-  getDownloaderAvailabilityOptions,
-  sortDownloadOptions,
-  type DownloadOptionsSortBy,
-} from "../../../helpers";
-import { SourceAnchor } from "../../common/source-anchor";
-import { DownloadSourceOption } from "../../common/download-source-option";
-import {
-  DownloadSourceOptionSkeleton,
-  SourceAnchorSkeleton,
-} from "../../skeletons";
+import { getDownloaderAvailabilityOptions } from "../../../helpers";
 import type { Game, GameRepack, LibraryGame } from "@types";
 import {
-  useGameDownloadOptions,
   useFeature,
   useNavigationActions,
   useNavigationScreenActions,
   useBigPictureToast,
   useUserPreferences,
 } from "../../../hooks";
-import { useNavigationStore } from "../../../stores";
 import {
   Button,
   Checkbox,
-  DropdownSelect,
   FocusItem,
   GridFocusGroup,
   HorizontalFocusGroup,
-  Input,
   Modal,
   Tabs,
   type TabsItem,
@@ -43,8 +28,6 @@ import {
   CheckCircle,
   DownloadSimpleIcon,
   FolderPlusIcon,
-  MagnifyingGlassIcon,
-  SortAscendingIcon,
   StarIcon,
 } from "@phosphor-icons/react";
 
@@ -53,12 +36,10 @@ import {
   getDownloadLocation,
   listDownloadLocations,
 } from "./download-locations";
+import { describeVersion, VersionsStep } from "./versions-step";
 import "./styles.scss";
 
 const DOWNLOAD_GAME_START_ID = "download-game-start";
-const DOWNLOAD_GAME_EMPTY_ACTION_ID = "download-game-empty-action";
-const getOptionFocusId = (optionId: string) =>
-  `download-game-option:${optionId}`;
 
 interface DownloadGameModalProps {
   visible: boolean;
@@ -72,13 +53,6 @@ interface DownloadGameModalProps {
     libraryImageUrl?: string | null;
     coverImageUrl?: string | null;
   };
-}
-
-interface DownloadGameSourceListProps {
-  game: DownloadGameModalProps["game"];
-  visible: boolean;
-  onSelectOption: (option: GameRepack) => void;
-  onClose: () => void;
 }
 
 interface DownloadGameOptionsProps {
@@ -103,133 +77,15 @@ function hasActiveLibraryDownload(
   });
 }
 
-const DOWNLOAD_SORT_OPTIONS: Array<{
-  value: DownloadOptionsSortBy;
-  label: string;
-}> = [
-  { value: "newest", label: msg("Mais novos") },
-  { value: "oldest", label: msg("Mais antigos") },
-  { value: "largest", label: msg("Maiores") },
-  { value: "smallest", label: msg("Menores") },
-];
-
 enum DownloadGameStep {
   SourceList,
   Options,
 }
 
-type SourceCarouselEmblaApi = ReturnType<typeof useEmblaCarousel>[1];
-type ResolvedSourceCarouselEmblaApi = NonNullable<SourceCarouselEmblaApi>;
-
-const PARTIAL_VISIBLE_SLIDE_RATIO = 0.5;
-const SLIDE_MEASUREMENT_EPSILON_PX = 1;
-const DOWNLOAD_GAME_SOURCE_CAROUSEL_REGION_ID =
-  "download-game-modal-source-carousel";
 const DOWNLOAD_GAME_AUTOMATIC_EXTRACT_CHECKBOX_ID =
   "download-game-modal-automatic-extract";
 const DOWNLOAD_GAME_DELETE_ARCHIVE_CHECKBOX_ID =
   "download-game-modal-delete-archive";
-
-function getSourceFocusId(sourceId: string, sourceName: string, index: number) {
-  const normalizedSource = sourceName
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-
-  return `download-game-source-${sourceId}-${normalizedSource || "source"}-${index}`;
-}
-
-function getSourceViewportSlideMetrics(
-  emblaApi: ResolvedSourceCarouselEmblaApi
-) {
-  const viewportRect = emblaApi.rootNode().getBoundingClientRect();
-  const slideRects = emblaApi
-    .slideNodes()
-    .map((slideNode) => slideNode.getBoundingClientRect());
-
-  if (slideRects.length === 0) return null;
-
-  const visibleIndexes = slideRects.reduce<number[]>(
-    (indexes, slideRect, index) => {
-      const visibleWidth = Math.max(
-        0,
-        Math.min(slideRect.right, viewportRect.right) -
-          Math.max(slideRect.left, viewportRect.left)
-      );
-
-      if (
-        visibleWidth + SLIDE_MEASUREMENT_EPSILON_PX >=
-        slideRect.width * PARTIAL_VISIBLE_SLIDE_RATIO
-      ) {
-        indexes.push(index);
-      }
-
-      return indexes;
-    },
-    []
-  );
-
-  if (visibleIndexes.length === 0) return null;
-
-  return {
-    firstVisibleIndex: visibleIndexes[0],
-    visibleCount: visibleIndexes.length,
-    visibleIndexes,
-  };
-}
-
-function syncSourceThresholdFocusScroll(
-  emblaApi: ResolvedSourceCarouselEmblaApi,
-  previousFocusedIndex: number | null,
-  nextFocusedIndex: number
-) {
-  const didNotChange =
-    previousFocusedIndex == null || previousFocusedIndex === nextFocusedIndex;
-
-  if (didNotChange) return;
-
-  const viewportMetrics = getSourceViewportSlideMetrics(emblaApi);
-
-  if (!viewportMetrics) return;
-
-  const { visibleIndexes } = viewportMetrics;
-  const visibleCount = visibleIndexes.length;
-  const visiblePosition = visibleIndexes.indexOf(nextFocusedIndex);
-  const isOutOfBounds = visiblePosition === -1;
-
-  if (isOutOfBounds) return;
-
-  const selectedPosition = Math.floor(visibleCount / 2) + 1;
-  const isMovingRight = nextFocusedIndex > previousFocusedIndex;
-  const shouldScroll = isMovingRight
-    ? visiblePosition + 1 > selectedPosition && emblaApi.canScrollNext()
-    : visiblePosition + 1 < selectedPosition && emblaApi.canScrollPrev();
-
-  if (!shouldScroll) return;
-
-  if (isMovingRight) emblaApi.scrollNext();
-  else emblaApi.scrollPrev();
-}
-
-function useSourceThresholdFocusScroll(emblaApi: SourceCarouselEmblaApi) {
-  const lastFocusedIndexRef = useRef<number | null>(null);
-
-  return useCallback(
-    (nextFocusedIndex: number) => {
-      const previousFocusedIndex = lastFocusedIndexRef.current;
-      lastFocusedIndexRef.current = nextFocusedIndex;
-
-      if (!emblaApi) return;
-
-      syncSourceThresholdFocusScroll(
-        emblaApi,
-        previousFocusedIndex,
-        nextFocusedIndex
-      );
-    },
-    [emblaApi]
-  );
-}
 
 export function DownloadGameModal({
   visible,
@@ -266,7 +122,9 @@ export function DownloadGameModal({
       visible={visible}
       onClose={onClose}
       title={game.title}
-      description={l("Escolha uma opção das suas fontes de download")}
+      description={
+        isntFirstStep ? l("Confira e comece o download") : l("Escolha a versão")
+      }
       coverImage={game.libraryHeroImageUrl ?? undefined}
       className="download-game-modal"
       closeOnB={!isntFirstStep}
@@ -287,10 +145,11 @@ export function DownloadGameModal({
             }}
           >
             {step === DownloadGameStep.SourceList && (
-              <DownloadGameSourceList
+              <VersionsStep
                 game={game}
                 visible={visible}
-                onSelectOption={handleNextStep}
+                lastOptionId={selectedOption?.id}
+                onSelect={handleNextStep}
                 onClose={onClose}
               />
             )}
@@ -308,303 +167,6 @@ export function DownloadGameModal({
         </AnimatePresence>
       </div>
     </Modal>
-  );
-}
-
-function DownloadGameSourceList({
-  game,
-  visible,
-  onSelectOption,
-  onClose,
-}: Readonly<DownloadGameSourceListProps>) {
-  const [searchTerm, setSearchTerm] = useState<string>("");
-  const [selectedSources, setSelectedSources] = useState<string[]>([]);
-  const [selectedSortOption, setSelectedSortOption] =
-    useState<DownloadOptionsSortBy>("newest");
-  const currentFocusId = useNavigationStore((state) => state.currentFocusId);
-  const rememberedFocusId = useNavigationStore(
-    (state) =>
-      state.debugSnapshot.lastFocusedByRegionId[
-        DOWNLOAD_GAME_SOURCE_CAROUSEL_REGION_ID
-      ] ?? null
-  );
-  const [sourcesViewportRef, sourcesEmblaApi] = useEmblaCarousel({
-    align: "start",
-    containScroll: "trimSnaps",
-    duration: 12,
-    dragFree: true,
-  });
-  const { setFocus } = useNavigationActions();
-  const hasInitialFocusRef = useRef(false);
-  const lastAlignedFocusIdRef = useRef<string | null>(null);
-
-  const { downloadOptions, localDownloadSources, isLoading } =
-    useGameDownloadOptions(game, visible);
-
-  const localDownloadSourceNameById = useMemo(
-    () =>
-      new Map(
-        localDownloadSources.map((downloadSource) => [
-          downloadSource.id,
-          downloadSource.name,
-        ])
-      ),
-    [localDownloadSources]
-  );
-  const downloadSources = useMemo(() => {
-    return localDownloadSources.map((downloadSource) => ({
-      id: downloadSource.id,
-      name: downloadSource.name,
-    }));
-  }, [localDownloadSources]);
-  const sourceItems = useMemo(
-    () =>
-      downloadSources.map((source, index) => ({
-        ...source,
-        focusId: getSourceFocusId(source.id, source.name, index),
-      })),
-    [downloadSources]
-  );
-
-  const filteredDownloadOptions = useMemo(() => {
-    const term = searchTerm.toLowerCase();
-
-    return downloadOptions
-      .filter((option) => option.title.toLowerCase().includes(term))
-      .filter((option) => {
-        if (selectedSources.length === 0) return true;
-
-        return selectedSources.includes(option.downloadSourceId);
-      });
-  }, [downloadOptions, searchTerm, selectedSources]);
-
-  const sortedDownloadOptions = useMemo(
-    () => sortDownloadOptions(filteredDownloadOptions, selectedSortOption),
-    [filteredDownloadOptions, selectedSortOption]
-  );
-  const handleSourceFocused = useSourceThresholdFocusScroll(sourcesEmblaApi);
-
-  useEffect(() => {
-    const getFocusedIndex = (focusId: string | null) => {
-      if (!focusId) return -1;
-
-      return sourceItems.findIndex(
-        (sourceItem) => sourceItem.focusId === focusId
-      );
-    };
-
-    const currentFocusedIndex = getFocusedIndex(currentFocusId);
-    const targetFocusId = currentFocusedIndex === -1 ? rememberedFocusId : null;
-    const focusedIndex = getFocusedIndex(targetFocusId);
-
-    if (!sourcesEmblaApi || focusedIndex === -1 || !targetFocusId) return;
-    if (lastAlignedFocusIdRef.current === targetFocusId) return;
-
-    const animationFrameId = globalThis.requestAnimationFrame(() => {
-      const viewportMetrics = getSourceViewportSlideMetrics(sourcesEmblaApi);
-
-      if (!viewportMetrics) return;
-
-      const selectedPosition = Math.floor(viewportMetrics.visibleCount / 2) + 1;
-      const maxStartIndex = Math.max(
-        0,
-        sourceItems.length - viewportMetrics.visibleCount
-      );
-      const targetStartIndex = Math.max(
-        0,
-        Math.min(focusedIndex - (selectedPosition - 1), maxStartIndex)
-      );
-
-      lastAlignedFocusIdRef.current = targetFocusId;
-
-      if (viewportMetrics.firstVisibleIndex !== targetStartIndex) {
-        sourcesEmblaApi.scrollTo(targetStartIndex, true);
-      }
-    });
-
-    return () => {
-      globalThis.cancelAnimationFrame(animationFrameId);
-    };
-  }, [currentFocusId, rememberedFocusId, sourceItems, sourcesEmblaApi]);
-
-  useEffect(() => {
-    lastAlignedFocusIdRef.current = null;
-  }, [sourceItems]);
-
-  const handleSourceClick = (sourceId: string) => {
-    setSelectedSources((previousSources) =>
-      previousSources.includes(sourceId)
-        ? previousSources.filter(
-            (previousSource) => previousSource !== sourceId
-          )
-        : [...previousSources, sourceId]
-    );
-  };
-
-  // O foco começa na primeira opção de download, e não na busca.
-  const firstOptionId = sortedDownloadOptions[0]?.id;
-  useEffect(() => {
-    if (isLoading || hasInitialFocusRef.current) return;
-
-    // A lista entra com uma transição curta: tenta até o item existir na tela.
-    let attempts = 0;
-    const timer = globalThis.setInterval(() => {
-      attempts += 1;
-      hasInitialFocusRef.current = !!setFocus(
-        firstOptionId
-          ? getOptionFocusId(firstOptionId)
-          : DOWNLOAD_GAME_EMPTY_ACTION_ID
-      );
-      if (hasInitialFocusRef.current || attempts >= 20) {
-        globalThis.clearInterval(timer);
-      }
-    }, 60);
-
-    return () => globalThis.clearInterval(timer);
-  }, [firstOptionId, isLoading, setFocus]);
-
-  if (!isLoading && downloadOptions.length === 0) {
-    const hasSources = localDownloadSources.length > 0;
-
-    return (
-      <VerticalFocusGroup className="download-game-modal__empty">
-        <h3>
-          {hasSources
-            ? l("Nenhum download para este jogo")
-            : l("Você ainda não tem fontes de download")}
-        </h3>
-        <p>
-          {hasSources
-            ? l(
-                "Este jogo não está em nenhuma das suas fontes. Se você já tem o jogo no PC, use “Escolher o .exe”."
-              )
-            : l(
-                "Para adicionar uma, abra os Ajustes da Medusa normal e escolha um arquivo .json. Depois é só voltar aqui e baixar."
-              )}
-        </p>
-        <Button
-          focusId={DOWNLOAD_GAME_EMPTY_ACTION_ID}
-          variant="primary"
-          onClick={onClose}
-        >
-          {l("Entendi")}
-        </Button>
-      </VerticalFocusGroup>
-    );
-  }
-
-  const optionsTransitionKey = isLoading
-    ? "loading"
-    : `sorted-${selectedSortOption}-${selectedSources.toSorted((a, b) => a.localeCompare(b)).join("|") || "all"}`;
-
-  return (
-    <VerticalFocusGroup className="download-game-modal__source-list">
-      <Input
-        placeholder={l("Procurar opções")}
-        value={searchTerm}
-        onChange={(e) => setSearchTerm(e.target.value)}
-        iconLeft={<MagnifyingGlassIcon size={24} />}
-      />
-
-      <HorizontalFocusGroup className="download-game-modal__source-list__toolbar">
-        <div className="download-game-modal__source-list__sources-carousel">
-          <div
-            className="download-game-modal__source-list__sources-viewport"
-            ref={sourcesViewportRef}
-          >
-            <HorizontalFocusGroup
-              className="download-game-modal__source-list__sources"
-              regionId={DOWNLOAD_GAME_SOURCE_CAROUSEL_REGION_ID}
-            >
-              {isLoading &&
-                Array.from({ length: 3 }, (_, index) => (
-                  <div
-                    key={`source-anchor-skeleton-${index}`}
-                    className="download-game-modal__source-list__source-slide"
-                  >
-                    <SourceAnchorSkeleton size="large" />
-                  </div>
-                ))}
-
-              {!isLoading &&
-                sourceItems.length > 1 &&
-                sourceItems.map(({ id, name, focusId }, index) => (
-                  <div
-                    key={focusId}
-                    className="download-game-modal__source-list__source-slide"
-                    onFocusCapture={() => handleSourceFocused(index)}
-                  >
-                    <SourceAnchor
-                      focusId={focusId}
-                      title={name}
-                      size="large"
-                      isSelected={selectedSources.includes(id)}
-                      onClick={() => handleSourceClick(id)}
-                    />
-                  </div>
-                ))}
-            </HorizontalFocusGroup>
-          </div>
-        </div>
-
-        <HorizontalFocusGroup className="download-game-modal__source-list__sort-options">
-          <DropdownSelect
-            value={selectedSortOption}
-            options={DOWNLOAD_SORT_OPTIONS.map((option) => ({
-              ...option,
-              label: l(option.label),
-            }))}
-            onValueChange={setSelectedSortOption}
-            leadingIcon={<SortAscendingIcon size={22} />}
-            ariaLabel={l("Ordenar opções")}
-            className="download-game-modal__source-list__sort-options-select"
-          />
-        </HorizontalFocusGroup>
-      </HorizontalFocusGroup>
-
-      <div className="download-game-modal__source-list__options">
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            key={optionsTransitionKey}
-            className="download-game-modal__source-list__options-transition"
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{
-              opacity: { duration: 0.18, ease: "easeOut" },
-              y: { duration: 0.18, ease: "easeOut" },
-            }}
-          >
-            {isLoading &&
-              Array.from({ length: 3 }, (_, index) => (
-                <DownloadSourceOptionSkeleton
-                  key={`download-source-option-skeleton-${index}`}
-                />
-              ))}
-
-            {!isLoading &&
-              sortedDownloadOptions.map((option) => (
-                <DownloadSourceOption
-                  key={option.id}
-                  focusId={getOptionFocusId(option.id)}
-                  option={
-                    localDownloadSourceNameById.has(option.downloadSourceId)
-                      ? {
-                          ...option,
-                          downloadSourceName:
-                            localDownloadSourceNameById.get(
-                              option.downloadSourceId
-                            ) ?? option.downloadSourceName,
-                        }
-                      : option
-                  }
-                  onSelect={() => onSelectOption(option)}
-                />
-              ))}
-          </motion.div>
-        </AnimatePresence>
-      </div>
-    </VerticalFocusGroup>
   );
 }
 
@@ -969,124 +531,131 @@ function DownloadGameOptions({
     }
   };
 
+  const { headline, edition, detail, size, date } = describeVersion(
+    option,
+    game.title
+  );
+
   return (
-    <div className="download-game-modal__options">
-      <VerticalFocusGroup className="download-game-modal__options-stack">
-        <div className="download-game-modal__chosen-repack">
-          <p className="download-game-modal__chosen-repack-label">
-            {l("Opção escolhida")}
-          </p>
-          <p className="download-game-modal__chosen-repack-title">
-            {option.title}
-          </p>
-        </div>
-
-        <div className="download-game-modal__downloader">
-          <div className="download-game-modal__downloader-copy">
-            <p className="download-game-modal__downloader-label">
-              {l("Baixar por")}
-            </p>
-            <p className="download-game-modal__downloader-description">
-              {l("Escolha por onde baixar")}
-            </p>
-          </div>
-
-          {hasAvailableDownloader ? (
-            <Tabs
-              items={downloaderItems}
-              value={selectedDownloader}
-              defaultValue={downloaderItems[0]?.value}
-              onValueChange={setSelectedDownloader}
-              variant="segmented"
-              ariaLabel={l("Formas de baixar")}
-              className="download-game-modal__downloader-tabs"
-            />
-          ) : (
-            <p className="download-game-modal__downloader-empty">
-              {l(
-                "Nenhuma forma de baixar está disponível com os seus ajustes atuais."
+    <HorizontalFocusGroup asChild>
+      <div className="download-setup">
+        <VerticalFocusGroup asChild>
+          <div className="download-setup__summary">
+            <strong className="download-setup__version">{headline}</strong>
+            <p>{[edition, detail].filter(Boolean).join(" · ")}</p>
+            <dl>
+              <dt>{l("Fonte")}</dt>
+              <dd>{option.downloadSourceName}</dd>
+              {size && (
+                <>
+                  <dt>{l("Tamanho")}</dt>
+                  <dd>
+                    {size.value} {size.unit}
+                  </dd>
+                </>
               )}
-            </p>
-          )}
-        </div>
-
-        <div className="download-game-modal__download-options">
-          <Checkbox
-            block
-            focusId={DOWNLOAD_GAME_AUTOMATIC_EXTRACT_CHECKBOX_ID}
-            label={l("Extrair os arquivos sozinha ao terminar")}
-            checked={automaticExtractionEnabled}
-            onChange={handleAutomaticExtractionChange}
-          />
-
-          <Checkbox
-            block
-            focusId={DOWNLOAD_GAME_DELETE_ARCHIVE_CHECKBOX_ID}
-            label={l("Apagar os compactados depois de extrair")}
-            checked={deleteArchiveFilesAfterExtraction}
-            onChange={handleDeleteArchiveFilesAfterExtractionChange}
-          />
-        </div>
-
-        <div className="download-game-modal__directory">
-          <div className="download-game-modal__directory-copy">
-            <p className="download-game-modal__directory-label">
-              {l("Onde baixar")}
-            </p>
-            <p className="download-game-modal__directory-description">
-              {l("Escolha o disco. O jogo é baixado e extraído nele.")}
-            </p>
+              {date && (
+                <>
+                  <dt>{l("Data")}</dt>
+                  <dd>{date}</dd>
+                </>
+              )}
+            </dl>
+            <Button
+              focusId={DOWNLOAD_GAME_START_ID}
+              icon={<DownloadSimpleIcon size={20} />}
+              loading={isSubmitting}
+              disabled={isSubmitDisabled}
+              onClick={handleStartDownload}
+            >
+              {hasActiveDownload ? l("Colocar na fila") : l("Baixar")}
+            </Button>
           </div>
+        </VerticalFocusGroup>
 
-          <GridFocusGroup className="download-game-modal__directory-disks">
-            {downloadDirectorySuggestions.map((directory) => (
-              <UserDiskItem
-                key={directory.path}
-                title={directory.title}
-                path={directory.path}
-                freeBytes={directory.freeBytes}
-                totalBytes={directory.totalBytes}
-                isSelected={selectedDownloadPath === directory.path}
-                showSelectedIndicator
-                onClick={() => handleSelectDownloadPath(directory.path)}
-                className="download-game-modal__directory-disk"
+        <VerticalFocusGroup asChild>
+          <div className="download-setup__settings">
+            <section>
+              <h5>{l("Onde baixar")}</h5>
+              <GridFocusGroup className="download-game-modal__directory-disks">
+                {downloadDirectorySuggestions.map((directory) => (
+                  <UserDiskItem
+                    key={directory.path}
+                    title={directory.title}
+                    path={directory.path}
+                    freeBytes={directory.freeBytes}
+                    totalBytes={directory.totalBytes}
+                    isSelected={selectedDownloadPath === directory.path}
+                    showSelectedIndicator
+                    onClick={() => handleSelectDownloadPath(directory.path)}
+                    className="download-game-modal__directory-disk"
+                  />
+                ))}
+
+                <FocusItem asChild>
+                  <button
+                    type="button"
+                    className="download-game-modal__directory-other"
+                    onClick={() => void handleChooseFolder()}
+                  >
+                    <FolderPlusIcon size={24} />
+                    {l("Escolher outra pasta")}
+                  </button>
+                </FocusItem>
+              </GridFocusGroup>
+
+              {isSpaceShort && (
+                <p className="download-game-modal__space-warning" role="status">
+                  {l(
+                    "Este disco tem menos espaço livre do que o tamanho do download ({{size}}).",
+                    { size: option.fileSize ?? "" }
+                  )}
+                </p>
+              )}
+            </section>
+
+            <section>
+              <h5>{l("Baixar por")}</h5>
+              {hasAvailableDownloader ? (
+                <Tabs
+                  items={downloaderItems}
+                  value={selectedDownloader}
+                  defaultValue={downloaderItems[0]?.value}
+                  onValueChange={setSelectedDownloader}
+                  variant="segmented"
+                  ariaLabel={l("Formas de baixar")}
+                  className="download-game-modal__downloader-tabs"
+                />
+              ) : (
+                <p className="download-game-modal__downloader-empty">
+                  {l(
+                    "Nenhuma forma de baixar está disponível com os seus ajustes atuais."
+                  )}
+                </p>
+              )}
+            </section>
+
+            <section>
+              <h5>{l("Ao terminar")}</h5>
+              <Checkbox
+                block
+                focusId={DOWNLOAD_GAME_AUTOMATIC_EXTRACT_CHECKBOX_ID}
+                label={l("Extrair os arquivos")}
+                checked={automaticExtractionEnabled}
+                onChange={handleAutomaticExtractionChange}
               />
-            ))}
 
-            <FocusItem asChild>
-              <button
-                type="button"
-                className="download-game-modal__directory-other"
-                onClick={() => void handleChooseFolder()}
-              >
-                <FolderPlusIcon size={24} />
-                {l("Escolher outra pasta")}
-              </button>
-            </FocusItem>
-          </GridFocusGroup>
-
-          {isSpaceShort && (
-            <p className="download-game-modal__space-warning" role="status">
-              {l(
-                "Este disco tem menos espaço livre do que o tamanho do download ({{size}}).",
-                { size: option.fileSize ?? "" }
-              )}
-            </p>
-          )}
-        </div>
-
-        <div className="download-game-modal__actions">
-          <Button
-            focusId={DOWNLOAD_GAME_START_ID}
-            icon={<DownloadSimpleIcon size={20} />}
-            loading={isSubmitting}
-            disabled={isSubmitDisabled}
-            onClick={handleStartDownload}
-          >
-            {hasActiveDownload ? l("Colocar na fila") : l("Começar o download")}
-          </Button>
-        </div>
-      </VerticalFocusGroup>
-    </div>
+              <Checkbox
+                block
+                focusId={DOWNLOAD_GAME_DELETE_ARCHIVE_CHECKBOX_ID}
+                label={l("Apagar os compactados depois de extrair")}
+                checked={deleteArchiveFilesAfterExtraction}
+                onChange={handleDeleteArchiveFilesAfterExtractionChange}
+              />
+            </section>
+          </div>
+        </VerticalFocusGroup>
+      </div>
+    </HorizontalFocusGroup>
   );
 }

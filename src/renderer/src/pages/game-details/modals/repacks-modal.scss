@@ -1,7 +1,7 @@
 // Medusa — opções de download / baixar nova versão.
-// Janela própria: capa do jogo no topo, fontes numa coluna à esquerda e as versões em cartões
-// comparáveis (tamanho em destaque, versão/edição, data e o botão Baixar sempre no mesmo lugar).
-// Cada fonte tem uma cor discreta (--vpick-hue) usada no marcador, na faixa e no bloco do tamanho.
+// Janela própria: arte do jogo no topo, fontes numa coluna à esquerda e as versões em linhas comparáveis
+// (versão/edição, tamanho, data e o botão Baixar sempre no mesmo lugar), da mais recente para a mais antiga.
+// Cinzas neutros, como o resto do launcher: o verde fica só no botão da primeira versão e no hover.
 
 html .modal:has(> .modal__content .vpick) {
   width: min(960px, calc(100vw - 48px));
@@ -18,7 +18,7 @@ html .modal:has(> .modal__content .vpick) {
 }
 
 .vpick {
-  --vpick-hue: 158;
+  background: var(--mds-bg-2);
   display: flex;
   flex-direction: column;
   max-height: min(680px, calc(100vh - 80px));
@@ -36,32 +36,30 @@ html .modal:has(> .modal__content .vpick) {
     justify-content: space-between;
     gap: 20px;
     padding: 26px 24px 18px;
-    min-height: 118px;
+    min-height: 136px;
     overflow: hidden;
     border-bottom: 1px solid var(--mds-line);
-    background:
-      radial-gradient(120% 140% at 0% 0%, rgba(47, 211, 154, 0.1), transparent 55%),
-      var(--mds-surface);
+    background: var(--mds-bg-2);
     flex-shrink: 0;
 
     &::after {
       content: "";
       position: absolute;
       inset: 0;
-      background: linear-gradient(0deg, var(--mds-surface) 0%, rgba(17, 22, 20, 0) 70%);
+      background: linear-gradient(0deg, var(--mds-bg-2) 0%, rgba(12, 16, 15, 0) 60%);
       pointer-events: none;
     }
   }
 
   &__hero-art {
     position: absolute;
-    inset: 0 0 0 30%;
-    width: 70%;
+    inset: 0 0 0 auto;
+    width: 60%;
     height: 100%;
     object-fit: cover;
     object-position: center 30%;
-    opacity: 0.32;
-    mask-image: linear-gradient(90deg, transparent 0%, #000 55%);
+    opacity: 0.75;
+    mask-image: linear-gradient(90deg, transparent 0%, #000 60%);
     pointer-events: none;
   }
 
@@ -91,7 +89,7 @@ html .modal:has(> .modal__content .vpick) {
     font-weight: 700;
     letter-spacing: 0.16em;
     text-transform: uppercase;
-    color: var(--mds-accent);
+    color: var(--mds-text-muted);
   }
 
   &__summary {
@@ -334,19 +332,8 @@ html .modal:has(> .modal__content .vpick) {
     }
 
     &--active {
-      background: var(--mds-surface-3);
+      background: rgba(255, 255, 255, 0.08);
       color: var(--mds-text);
-
-      &::before {
-        content: "";
-        position: absolute;
-        left: -10px;
-        top: 10px;
-        bottom: 10px;
-        width: 3px;
-        border-radius: 0 3px 3px 0;
-        background: hsl(var(--vpick-hue) 65% 62%);
-      }
     }
   }
 
@@ -360,15 +347,8 @@ html .modal:has(> .modal__content .vpick) {
     font-size: 10.5px;
     font-weight: 700;
     letter-spacing: 0.02em;
-    color: hsl(var(--vpick-hue) 70% 74%);
-    background: hsl(var(--vpick-hue) 55% 55% / 0.16);
-    border: 1px solid hsl(var(--vpick-hue) 60% 60% / 0.22);
-
-    &--all {
-      color: var(--mds-accent);
-      background: var(--mds-accent-soft);
-      border-color: var(--mds-line-accent);
-    }
+    color: var(--mds-text-soft);
+    background: rgba(255, 255, 255, 0.07);
   }
 
   &__rail-name {
@@ -417,39 +397,7 @@ html .modal:has(> .modal__content .vpick) {
   &__group {
     display: flex;
     flex-direction: column;
-    gap: 10px;
-
-    & + & {
-      margin-top: 22px;
-    }
-  }
-
-  &__group-title {
-    display: flex;
-    align-items: center;
     gap: 8px;
-    margin: 0 0 2px;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--mds-text-soft);
-  }
-
-  &__group-mark {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: hsl(var(--vpick-hue) 65% 62%);
-    box-shadow: 0 0 10px hsl(var(--vpick-hue) 65% 60% / 0.55);
-  }
-
-  &__group-count {
-    margin-left: auto;
-    font-weight: 600;
-    letter-spacing: 0;
-    text-transform: none;
-    color: var(--mds-text-muted);
   }
 
   // -------------------------------------------------------------------------------------------
@@ -544,29 +492,22 @@ html .modal:has(> .modal__content .vpick) {
   padding: 11px 14px 11px 11px;
   border-radius: 14px;
   border: 1px solid var(--mds-line);
-  background:
-    linear-gradient(90deg, hsl(var(--vpick-hue) 55% 50% / 0.07), transparent 42%),
-    var(--mds-surface-2);
+  background: rgba(255, 255, 255, 0.03);
   cursor: pointer;
   outline: none;
   transition:
     border-color var(--mds-ease),
     background var(--mds-ease),
-    transform var(--mds-ease),
     box-shadow var(--mds-ease);
 
   &:hover,
   &:focus-visible {
-    border-color: hsl(var(--vpick-hue) 60% 62% / 0.4);
-    background:
-      linear-gradient(90deg, hsl(var(--vpick-hue) 55% 50% / 0.12), transparent 50%),
-      var(--mds-surface-3);
-    transform: translateY(-1px);
-    box-shadow: 0 10px 26px -18px hsl(var(--vpick-hue) 60% 50% / 0.9);
+    border-color: rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.065);
   }
 
   &:focus-visible {
-    box-shadow: 0 0 0 2px var(--mds-line-accent);
+    box-shadow: 0 0 0 2px var(--mds-text-soft);
   }
 
   &__size {
@@ -576,8 +517,7 @@ html .modal:has(> .modal__content .vpick) {
     justify-content: center;
     height: 62px;
     border-radius: 11px;
-    background: hsl(var(--vpick-hue) 50% 50% / 0.11);
-    border: 1px solid hsl(var(--vpick-hue) 60% 62% / 0.2);
+    background: rgba(255, 255, 255, 0.05);
     line-height: 1;
 
     strong {
@@ -593,7 +533,7 @@ html .modal:has(> .modal__content .vpick) {
       font-size: 10px;
       font-weight: 700;
       letter-spacing: 0.14em;
-      color: hsl(var(--vpick-hue) 60% 72%);
+      color: var(--mds-text-muted);
     }
   }
 
@@ -651,19 +591,10 @@ html .modal:has(> .modal__content .vpick) {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 2px 8px 2px 7px;
-    border-radius: 999px;
-    font-size: 10.5px;
+    padding-right: 4px;
+    font-size: 12px;
     font-weight: 600;
     color: var(--mds-text-soft);
-    background: rgba(255, 255, 255, 0.05);
-
-    i {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: hsl(var(--vpick-hue) 65% 62%);
-    }
   }
 
   &__side {
@@ -688,21 +619,21 @@ html .modal:has(> .modal__content .vpick) {
     border-radius: 999px;
     font-size: 12.5px;
     font-weight: 700;
-    color: var(--mds-accent-strong);
-    background: var(--mds-accent-soft);
-    border: 1px solid var(--mds-line-accent);
+    color: var(--mds-text);
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid transparent;
     transition:
       background var(--mds-ease),
       color var(--mds-ease),
       box-shadow var(--mds-ease);
   }
 
+  &--first &__get,
   &:hover &__get,
   &:focus-visible &__get {
     color: var(--mds-accent-ink);
     background: var(--mds-accent);
     border-color: var(--mds-accent);
-    box-shadow: var(--mds-glow);
   }
 
   &--offline {
@@ -720,9 +651,9 @@ html .modal:has(> .modal__content .vpick) {
   font-weight: 700;
   white-space: nowrap;
 
-  &--accent {
-    color: var(--mds-accent-strong);
-    background: var(--mds-accent-soft);
+  &--strong {
+    color: var(--mds-bg);
+    background: var(--mds-text);
   }
 
   &--soft {
@@ -781,15 +712,6 @@ html .vpick__search input:focus-visible {
       flex-shrink: 0;
       grid-template-columns: 24px auto auto;
       min-height: 36px;
-
-      &--active::before {
-        left: 10px;
-        right: 10px;
-        top: auto;
-        bottom: -4px;
-        width: auto;
-        height: 2px;
-      }
     }
 
     &__search {

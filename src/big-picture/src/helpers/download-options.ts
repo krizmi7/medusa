@@ -20,7 +20,8 @@ function compareNullableNumbers(
 }
 
 function getDownloadOptionTimestamp(option: GameRepack) {
-  const value = option.uploadDate ?? option.createdAt;
+  // Só a data da fonte vale: a de cadastro faria uma versão sem data parecer a mais nova.
+  const value = option.uploadDate;
 
   if (!value) return null;
 

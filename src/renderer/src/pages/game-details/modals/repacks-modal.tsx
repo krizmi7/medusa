@@ -1,5 +1,5 @@
 import { useCallback, useContext, useEffect, useMemo, useState } from "react";
-import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent } from "react";
+import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import {
@@ -29,7 +29,8 @@ import { clearNewDownloadOptions } from "@renderer/features";
 import { levelDBService } from "@renderer/services/leveldb.service";
 import { getGameKey } from "@renderer/helpers";
 import "./repacks-modal.scss";
-import { l, ln, locale } from "@shared/l";
+import { l, ln } from "@shared/l";
+import { readRepackTitle, readSize, shortDate } from "@renderer/helpers/repack-title";
 import { lx } from "@renderer/lx";
 
 export interface RepacksModalProps {
@@ -68,109 +69,10 @@ interface VersionOption {
 interface SourceEntry {
   name: string;
   count: number;
-  hue: number;
   pinned: boolean;
 }
 
-// ---------------------------------------------------------------------------------------------
-// Leitura dos títulos das fontes (JSON): versão, edição e extras
-// ---------------------------------------------------------------------------------------------
-
-const VERSION =
-  /\b(?:builds?\s*\d[\d.]*[a-z]?(?:\s*\/\s*\d[\d.]*)*|v\s?\d+(?:[._]\d+)+[a-z]?|v\d{2,}|(?:version|versão|ver\.)\s*\d+(?:[._]\d+)*|update\s*\d+(?:[._]\d+)*)\b/i;
-const EDITION =
-  /\b(?:(?:digital\s+)?(?:ultimate|deluxe|complete|definitive|gold|premium|anniversary|enhanced|collector'?s|special|standard|legendary|royal|game of the year|goty)(?:\s+edition)?|director'?s\s+cut|remastered)\b/i;
-
-const escapeRegex = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-const formatVersion = (token: string) => {
-  const clean = token.replace(/\s+/g, " ").trim();
-  if (/^build/i.test(clean)) return "Build " + clean.replace(/^builds?\s*/i, "").replace(/\s*\/\s*/g, "/");
-  if (/^update/i.test(clean)) return "Update " + clean.replace(/^update\s*/i, "");
-  if (/^(version|versão|ver\.)/i.test(clean)) return "v" + clean.replace(/^(version|versão|ver\.)\s*/i, "");
-  return "v" + clean.replace(/^v\s?/i, "");
-};
-
-const titleCase = (text: string) =>
-  text
-    .toLowerCase()
-    .replace(/(^|\s)(\S)/g, (_, space: string, letter: string) => space + letter.toUpperCase())
-    .replace(/\bGoty\b/, "GOTY");
-
-/** Tira parênteses sobrando ou que embrulham o texto todo ("(extras)" → "extras"). */
-function balance(text: string) {
-  let out = text;
-  if (/^\([^()]*\)$/.test(out)) out = out.slice(1, -1);
-  let depth = 0;
-  out = [...out]
-    .filter((char) => {
-      if (char === "(") depth++;
-      if (char === ")") {
-        if (depth === 0) return false;
-        depth--;
-      }
-      return true;
-    })
-    .join("");
-  while (depth-- > 0) out = out.replace(/\((?!.*\()/, "");
-  return out.replace(/\s+/g, " ").trim();
-}
-
-export function readRepackTitle(title: string, gameTitle: string) {
-  let rest = ` ${title} `;
-  if (gameTitle.trim()) {
-    const words = gameTitle
-      .trim()
-      .split(/[^\p{L}\p{N}]+/u)
-      .filter(Boolean)
-      .map(escapeRegex);
-    // O nome do jogo sai junto com a pontuação colada nele ("Plus!", "2:").
-    if (words.length) rest = rest.replace(new RegExp(words.join("[^\\p{L}\\p{N}]*") + "[^\\p{L}\\p{N}\\s(]*", "iu"), " ");
-  }
-  const versionMatch = rest.match(VERSION);
-  if (versionMatch) rest = rest.replace(versionMatch[0], " ");
-  const editionMatch = rest.match(EDITION);
-  if (editionMatch) rest = rest.replace(editionMatch[0], " ");
-
-  const cleaned = rest
-    .replace(/\[[^\]]*\]/g, " ") // [FitGirl Repack], [DODI] — a fonte já aparece na janela
-    .replace(/\bfree\s+download\b/gi, " ")
-    .replace(/\(\s*[+&,]\s*/g, "(")
-    .replace(/\(\s*\)/g, " ")
-    .replace(/\s*[–—:|,]\s*/g, " ")
-    .replace(/\s+/g, " ")
-    .replace(/^[^\p{L}\p{N}(]+|[^\p{L}\p{N})]+$/gu, "")
-    .replace(/^\)+|\(+$/g, "")
-    .trim();
-  const detail = balance(cleaned);
-
-  const version = versionMatch ? formatVersion(versionMatch[0]) : null;
-  const edition = editionMatch ? titleCase(editionMatch[0].trim()) : null;
-  if (version) return { headline: version, edition, detail };
-  if (edition) return { headline: edition, edition: null, detail };
-  // Título é só o nome do jogo: não há o que destacar além de ser a versão padrão da fonte.
-  return { headline: detail || l("Versão padrão"), edition: null, detail: "" };
-}
-
-function readSize(fileSize: string | null) {
-  const match = fileSize?.replace(",", ".").match(/(\d+(?:\.\d+)?)\s*(TB|GB|MB|KB)/i);
-  if (!match) return { bytes: null, size: null };
-  const number = Number.parseFloat(match[1]);
-  const unit = match[2].toUpperCase();
-  const scale = { KB: 1e3, MB: 1e6, GB: 1e9, TB: 1e12 }[unit] ?? 1;
-  const value = number.toLocaleString(locale(), { maximumFractionDigits: number >= 100 ? 0 : 1 });
-  return { bytes: number * scale, size: { value, unit } };
-}
-
 const magnetHash = (uri: string) => uri.match(/xt=urn:btih:([a-z0-9]+)/i)?.[1]?.toLowerCase() ?? null;
-
-/** Paleta discreta para identificar cada fonte (mesma cor em toda a janela). */
-const SOURCE_HUES = [158, 196, 268, 32, 340, 222, 96, 12];
-const hueFor = (name: string) => {
-  let hash = 0;
-  for (const char of name) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
-  return SOURCE_HUES[hash % SOURCE_HUES.length];
-};
 
 const monogram = (name: string) => {
   const words = name.replace(/[^\p{L}\p{N}\s]/gu, " ").trim().split(/\s+/).filter(Boolean);
@@ -182,21 +84,11 @@ const monogram = (name: string) => {
   return (words[0][0] + words[1][0]).toUpperCase();
 };
 
-const shortDate = (time: number | null) => {
-  if (!time) return null;
-  return new Date(time)
-    .toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" })
-    .replace(/\./g, "")
-    .replace(/ de /g, " ");
-};
-
-const sourceStyle = (hue: number) => ({ "--vpick-hue": String(hue) }) as CSSProperties;
-
 const ALL = "__all__";
 
 /**
  * Opções de download (fontes JSON) — também usada pelo menu de versões ("Baixar nova versão").
- * Lista as versões agrupadas por fonte, com tamanho, data e o que cada uma traz; o download em si
+ * Lista as versões da mais recente para a mais antiga, com fonte, tamanho, data e o que cada uma traz; o download em si
  * continua com o fluxo de sempre (DownloadSettingsModal → startDownload).
  */
 export function RepacksModal({
@@ -417,7 +309,8 @@ export function RepacksModal({
       links.forEach((link) => byLink.set(link, option));
       result.push(option);
     }
-    return result;
+    // A regra da janela: a mais recente primeiro, seja de que fonte for. Sem data, vai para o fim.
+    return orderBy(result, (option) => option.date ?? 0, "desc");
   }, [sortedRepacks, gameTitle]);
 
   const sources = useMemo(() => {
@@ -426,7 +319,7 @@ export function RepacksModal({
       const name = option.repack.downloadSourceName;
       const entry = entries.get(name);
       if (entry) entry.count++;
-      else entries.set(name, { name, count: 1, hue: hueFor(name), pinned: pinnedSourceNames.has(name) });
+      else entries.set(name, { name, count: 1, pinned: pinnedSourceNames.has(name) });
     }
     const order = new Map(downloadSources.map((source, index) => [source.name, index]));
     return orderBy(
@@ -435,8 +328,6 @@ export function RepacksModal({
       ["asc", "asc"]
     );
   }, [options, downloadSources, pinnedSourceNames]);
-
-  const hueOf = useMemo(() => new Map(sources.map((source) => [source.name, source.hue])), [sources]);
 
   // Destaques para comparar: a mais recente e a mais leve (só quando há o que comparar).
   const highlights = useMemo(() => {
@@ -463,18 +354,6 @@ export function RepacksModal({
       );
     });
   }, [options, activeSource, filterTerm]);
-
-  const groups = useMemo(() => {
-    const bySource = new Map<string, VersionOption[]>();
-    for (const option of visibleOptions) {
-      const list = bySource.get(option.repack.downloadSourceName) ?? [];
-      list.push(option);
-      bySource.set(option.repack.downloadSourceName, list);
-    }
-    return sources
-      .filter((source) => bySource.has(source.name))
-      .map((source) => ({ source, options: bySource.get(source.name)! }));
-  }, [visibleOptions, sources]);
 
   const handleRepackClick = (repack: GameRepack) => {
     setRepack(repack);
@@ -581,13 +460,12 @@ export function RepacksModal({
       })
     : l("Nenhuma versão nas suas fontes");
 
-  const renderCard = (option: VersionOption, showSource: boolean) => {
+  const renderCard = (option: VersionOption, isFirst: boolean) => {
     const { repack } = option;
-    const hue = hueOf.get(repack.downloadSourceName) ?? 158;
     const tags: { key: string; label: string; tone: string; title?: string }[] = [];
-    if (highlights.newest === repack.id) tags.push({ key: "newest", label: l("Mais recente"), tone: "accent" });
+    if (highlights.newest === repack.id) tags.push({ key: "newest", label: l("Mais recente"), tone: "strong" });
     if (highlights.lightest === repack.id) tags.push({ key: "lightest", label: l("Mais leve"), tone: "soft" });
-    if (showBadges && isNewRepack(repack)) tags.push({ key: "new", label: t("new_download_option"), tone: "accent" });
+    if (showBadges && isNewRepack(repack)) tags.push({ key: "new", label: t("new_download_option"), tone: "strong" });
     if (checkIfLastDownloadedOption(repack)) tags.push({ key: "last", label: l("Já baixada"), tone: "soft" });
     if (option.availability !== "online") {
       tags.push({
@@ -613,8 +491,7 @@ export function RepacksModal({
         key={repack.id}
         role="button"
         tabIndex={0}
-        className={`vpick-card vpick-card--${option.availability}`}
-        style={sourceStyle(hue)}
+        className={`vpick-card vpick-card--${option.availability}${isFirst ? " vpick-card--first" : ""}`}
         onClick={() => handleRepackClick(repack)}
         onKeyDown={(event) => onCardKey(event, repack)}
         title={repack.title}
@@ -636,14 +513,9 @@ export function RepacksModal({
             {option.edition && <span className="vpick-card__edition">{option.edition}</span>}
           </div>
           {option.detail && <p className="vpick-card__detail">{option.detail}</p>}
-          {(showSource || tags.length > 0 || debrid) && (
+          {(activeSource === ALL || tags.length > 0 || debrid) && (
             <div className="vpick-card__tags">
-              {showSource && (
-                <span className="vpick-card__source">
-                  <i aria-hidden="true" />
-                  {repack.downloadSourceName}
-                </span>
-              )}
+              {activeSource === ALL && <span className="vpick-card__source">{repack.downloadSourceName}</span>}
               {tags.map((tag) => (
                 <span key={tag.key} className={`vpick-tag vpick-tag--${tag.tone}`} title={tag.title}>
                   {tag.label}
@@ -779,7 +651,6 @@ export function RepacksModal({
                   <button
                     key={source.name}
                     type="button"
-                    style={sourceStyle(source.hue)}
                     className={`vpick__rail-item${activeSource === source.name ? " vpick__rail-item--active" : ""}`}
                     onClick={() => setActiveSource(source.name)}
                     title={source.name}
@@ -806,23 +677,10 @@ export function RepacksModal({
                       {l("Limpar busca")}
                     </button>
                   </div>
-                ) : activeSource === ALL && groups.length > 1 ? (
-                  groups.map(({ source, options: list }) => (
-                    <section key={source.name} className="vpick__group" style={sourceStyle(source.hue)}>
-                      <h3 className="vpick__group-title">
-                        <span className="vpick__group-mark" aria-hidden="true" />
-                        {source.name}
-                        <span className="vpick__group-count">
-                          {ln(list.length, "{{count}} versão", "{{count}} versões")}
-                        </span>
-                      </h3>
-                      {list.map((option) => renderCard(option, false))}
-                    </section>
-                  ))
                 ) : (
-                  <section className="vpick__group">
-                    {visibleOptions.map((option) => renderCard(option, activeSource === ALL))}
-                  </section>
+                  <div className="vpick__group">
+                    {visibleOptions.map((option, index) => renderCard(option, index === 0))}
+                  </div>
                 )}
               </div>
             </div>

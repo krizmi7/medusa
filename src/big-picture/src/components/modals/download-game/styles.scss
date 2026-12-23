@@ -1,11 +1,60 @@
 .download-game-modal {
-  width: min(100%, calc(1040 * var(--d)));
-  --download-game-modal-source-outline-width: 1px;
-  --download-game-modal-source-outline-offset: 2px;
-  --download-game-modal-source-ring-space: calc(
-    var(--download-game-modal-source-outline-width) +
-      var(--download-game-modal-source-outline-offset)
-  );
+  width: min(100%, calc(1180 * var(--d)));
+  height: min(100%, calc(860 * var(--d)));
+
+  // Topo: a arte inteira à direita (1920×620) e o nome do jogo grande à esquerda.
+  .modal__header {
+    justify-content: flex-end;
+    gap: calc(4 * var(--d));
+    height: calc(190 * var(--d));
+    padding: calc(28 * var(--d)) calc(36 * var(--d));
+  }
+
+  .modal__header-cover-image {
+    inset: 0 0 0 auto;
+    width: calc(588 * var(--d));
+    margin: 0;
+
+    img {
+      object-fit: cover;
+      mask-image: linear-gradient(90deg, transparent, #000 45%);
+    }
+
+    &::before {
+      display: none;
+    }
+
+    &::after {
+      background: linear-gradient(0deg, var(--background), transparent 45%);
+    }
+  }
+
+  .modal__header-title {
+    max-width: 70%;
+    gap: calc(12 * var(--d));
+    opacity: 1;
+
+    h4 {
+      overflow: hidden;
+      color: var(--text-strong);
+      font-family: var(--font-heading);
+      font-size: calc(38 * var(--d));
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  .modal__header-description {
+    color: var(--text);
+    font-size: calc(18 * var(--d));
+  }
+
+  .modal__divider {
+    display: none;
+  }
 
   .modal__content {
     display: flex;
@@ -14,143 +63,13 @@
     padding: 0;
   }
 
-  &__content {
-    flex: 1;
-    min-height: 0;
-    width: 100%;
-    max-height: calc(900 * var(--d));
-    display: flex;
-    flex-direction: column;
-  }
-
+  &__content,
   &__step {
+    display: flex;
     flex: 1;
+    flex-direction: column;
+    width: 100%;
     min-height: 0;
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-  }
-
-  &__step--source-list {
-    overflow: hidden;
-  }
-
-  &__step--options {
-    overflow: auto;
-    padding: calc(var(--spacing-unit) * 6);
-  }
-
-  &__source-list {
-    flex: 1;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    gap: calc(var(--spacing-unit) * 6);
-    padding: calc(var(--spacing-unit) * 6) calc(var(--spacing-unit) * 6) 0;
-  }
-
-  &__source-list__sources {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    gap: calc(var(--spacing-unit) * 2) !important;
-    padding-inline-end: calc(
-      var(--download-game-modal-source-ring-space) + 1px
-    );
-  }
-
-  &__source-list__sources-carousel {
-    flex: 1 1 auto;
-    min-width: 0;
-    display: flex;
-    align-items: center;
-  }
-
-  &__source-list__sources-viewport {
-    flex: 1 1 auto;
-    min-width: 0;
-    overflow: hidden;
-  }
-
-  &__source-list__source-slide {
-    flex: 0 0 auto;
-    min-width: 0;
-    padding: var(--download-game-modal-source-ring-space);
-  }
-
-  &__source-list__toolbar {
-    flex-shrink: 0;
-    display: flex;
-    flex-direction: row;
-    justify-content: space-between;
-    align-items: center;
-    gap: calc(var(--spacing-unit) * 4);
-  }
-
-  &__source-list__options {
-    flex: 1;
-    min-height: 0;
-    overflow: auto;
-    padding-bottom: calc(var(--spacing-unit) * 6);
-    scrollbar-width: none;
-
-    &::-webkit-scrollbar {
-      display: none;
-    }
-  }
-
-  &__source-list__options-transition {
-    display: flex;
-    flex-direction: column;
-    gap: calc(var(--spacing-unit) * 2);
-    will-change: opacity, transform;
-  }
-
-  &__source-list__sort-options {
-    display: flex;
-    flex-direction: row;
-    gap: 1rem;
-    flex-shrink: 0;
-  }
-
-  &__source-list__sort-options-select {
-    width: fit-content;
-    min-width: 0;
-  }
-
-  &__options {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: calc(var(--spacing-unit) * 6);
-    width: 100%;
-  }
-
-  &__options-stack {
-    width: 100%;
-    min-width: 0;
-  }
-
-  &__chosen-repack {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: calc(var(--spacing-unit));
-    width: 100%;
-    max-width: 80%;
-  }
-
-  &__chosen-repack-label {
-    font-size: calc(16 * var(--px));
-    font-weight: 700;
-    color: var(--text);
-  }
-
-  &__chosen-repack-title {
-    font-size: calc(14 * var(--px));
-    font-weight: 400;
-    color: var(--text-secondary);
-    opacity: 0.8;
   }
 
   &__downloader-tabs {
@@ -196,112 +115,17 @@
     justify-content: flex-end;
   }
 
-  &__downloader {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: calc(var(--spacing-unit) * 2);
-    width: 100%;
-  }
-
-  &__downloader-copy {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: calc(var(--spacing-unit));
-    width: 100%;
-  }
-
-  &__downloader-label {
-    font-size: calc(16 * var(--px));
-    font-weight: 700;
-    color: var(--text);
-  }
-
-  &__downloader-description {
-    font-size: calc(14 * var(--px));
-    font-weight: 400;
-    color: var(--text-secondary);
-    opacity: 0.8;
-  }
-
   &__downloader-empty {
-    width: 100%;
-    padding: calc(var(--spacing-unit) * 3);
-    border-radius: calc(var(--spacing-unit) * 2);
-    background: color-mix(in srgb, var(--secondary) 80%, black 20%);
-    color: var(--text-secondary);
-    font-size: calc(14 * var(--px));
+    color: var(--alert);
+    font-size: calc(17 * var(--d));
     line-height: 1.4;
-  }
-
-  &__directory {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: calc(var(--spacing-unit) * 2);
-    width: 100%;
-  }
-
-  &__directory-copy {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--spacing-unit);
-    width: 100%;
-  }
-
-  &__directory-label {
-    font-size: calc(16 * var(--px));
-    font-weight: 700;
-    color: var(--text);
-    opacity: 0.8;
-  }
-
-  &__directory-description {
-    font-size: calc(14 * var(--px));
-    font-weight: 400;
-    color: var(--text-secondary);
-
-    span {
-      color: var(--text);
-    }
-  }
-
-  &__directory-controls {
-    width: 100%;
-    align-items: stretch;
-    gap: calc(var(--spacing-unit) * 2);
-
-    > .input-container {
-      flex: 1 1 0;
-    }
-  }
-
-  &__directory-input {
-    height: calc(40 * var(--d));
-    outline: 0 solid transparent;
-    outline-offset: 0;
-
-    &:focus-visible,
-    [data-focus-visible="true"] & {
-      border-color: var(--secondary-border);
-      outline: 3px solid var(--primary);
-    }
-  }
-
-  &__directory-button {
-    flex-shrink: 0;
-    min-width: calc(136 * var(--d));
-    white-space: nowrap;
   }
 
   &__directory-disks {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: calc(12 * var(--d));
     width: 100%;
-    margin-top: calc(6 * var(--d));
   }
 
   &__directory-disk {
@@ -360,21 +184,6 @@
     font-size: calc(14 * var(--px));
   }
 
-  &__download-options {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    gap: calc(var(--spacing-unit) * 2);
-  }
-
-  &__actions {
-    display: flex;
-    flex-direction: row;
-    justify-content: flex-end;
-    gap: calc(var(--spacing-unit) * 2);
-    width: 100%;
-  }
-
   &__empty {
     display: flex;
     flex-direction: column;
@@ -391,6 +200,280 @@
       max-width: 60ch;
       font-size: calc(16 * var(--px));
       line-height: 1.5;
+    }
+  }
+}
+
+// Primeiro passo: as versões.
+.download-versions {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: calc(18 * var(--d));
+  min-height: 0;
+  padding: calc(8 * var(--d)) calc(36 * var(--d)) calc(22 * var(--d));
+
+  &__tools {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: calc(12 * var(--d));
+
+    > :first-child {
+      flex: 1;
+    }
+  }
+
+  &__columns {
+    display: grid;
+    flex: 1;
+    grid-template-columns: minmax(0, 1fr);
+    gap: calc(24 * var(--d));
+    min-height: 0;
+  }
+
+  &[data-sources] &__columns {
+    grid-template-columns: calc(250 * var(--d)) minmax(0, 1fr);
+  }
+
+  &__sources,
+  &__list {
+    display: flex;
+    flex-direction: column;
+    gap: calc(6 * var(--d));
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+
+  &__summary,
+  &__nothing {
+    flex: none;
+    color: var(--text-secondary);
+    font-size: calc(16 * var(--d));
+  }
+
+  &--loading {
+    gap: calc(6 * var(--d));
+  }
+}
+
+.download-source,
+.download-version {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(20 * var(--d));
+  border-radius: calc(12 * var(--d));
+  outline: none;
+  color: var(--text-strong);
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.05);
+  }
+}
+
+.download-source {
+  height: calc(54 * var(--d));
+  padding: 0 calc(18 * var(--d));
+  color: var(--text);
+  font-size: calc(18 * var(--d));
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  small {
+    color: var(--text-secondary);
+    font-size: calc(16 * var(--d));
+  }
+
+  &[aria-pressed="true"] {
+    background: var(--surface-3);
+    color: var(--text-strong);
+    font-weight: 600;
+  }
+}
+
+.download-version {
+  min-height: calc(86 * var(--d));
+  padding: calc(12 * var(--d)) calc(22 * var(--d));
+  background: var(--surface);
+
+  small {
+    color: var(--text-secondary);
+    font-size: calc(16 * var(--d));
+    font-weight: 400;
+  }
+
+  &--ghost {
+    animation: download-version-ghost 1.2s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes download-version-ghost {
+  to {
+    opacity: 0.4;
+  }
+}
+
+.download-version__text,
+.download-version__numbers {
+  display: flex;
+  flex-direction: column;
+  gap: calc(5 * var(--d));
+}
+
+.download-version__text {
+  min-width: 0;
+
+  strong {
+    display: flex;
+    align-items: center;
+    gap: calc(12 * var(--d));
+    font-family: var(--font-heading);
+    font-size: calc(23 * var(--d));
+    font-weight: 600;
+  }
+
+  em {
+    font-size: calc(17 * var(--d));
+    font-style: normal;
+    font-weight: 500;
+  }
+
+  mark {
+    padding: calc(2 * var(--d)) calc(10 * var(--d));
+    border-radius: calc(6 * var(--d));
+    background: var(--text-strong);
+    color: var(--background);
+    font-family: var(--font-body);
+    font-size: calc(14 * var(--d));
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  > small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.download-version__numbers {
+  flex: none;
+  align-items: flex-end;
+
+  strong {
+    font-family: var(--font-heading);
+    font-size: calc(23 * var(--d));
+    font-weight: 600;
+  }
+}
+
+// O item em foco é verde, como na lista de jogos.
+.download-source,
+.download-version {
+  &[data-focus-visible] {
+    background: var(--primary);
+    color: var(--on-primary);
+
+    small {
+      color: inherit;
+    }
+
+    mark {
+      background: var(--on-primary);
+      color: var(--primary);
+    }
+  }
+}
+
+// Segundo passo: conferir e baixar.
+.download-setup {
+  display: grid;
+  flex: 1;
+  grid-template-columns: calc(330 * var(--d)) minmax(0, 1fr);
+  gap: calc(32 * var(--d));
+  min-height: 0;
+  padding: calc(8 * var(--d)) calc(36 * var(--d)) calc(32 * var(--d));
+
+  &__summary {
+    display: flex;
+    flex-direction: column;
+    gap: calc(12 * var(--d));
+    min-height: 0;
+    padding: calc(26 * var(--d));
+    border-radius: calc(16 * var(--d));
+    background: var(--surface);
+
+    > p {
+      font-size: calc(17 * var(--d));
+      line-height: 1.4;
+    }
+
+    dl {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: calc(10 * var(--d)) calc(18 * var(--d));
+      margin: calc(10 * var(--d)) 0 auto;
+      font-size: calc(17 * var(--d));
+    }
+
+    dt {
+      color: var(--text-secondary);
+    }
+
+    dd {
+      margin: 0;
+      color: var(--text-strong);
+      text-align: right;
+    }
+
+    .button {
+      width: 100%;
+      height: calc(64 * var(--d));
+      font-size: calc(20 * var(--d));
+      font-weight: 700;
+    }
+  }
+
+  &__version {
+    color: var(--text-strong);
+    font-family: var(--font-heading);
+    font-size: calc(32 * var(--d));
+    font-weight: 700;
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+  }
+
+  &__settings {
+    display: flex;
+    flex-direction: column;
+    gap: calc(28 * var(--d));
+    min-width: 0;
+    min-height: 0;
+    padding: calc(5 * var(--d));
+    overflow-y: auto;
+    scrollbar-width: none;
+
+    section {
+      display: flex;
+      flex: none;
+      flex-direction: column;
+      gap: calc(12 * var(--d));
+    }
+
+    h5 {
+      color: var(--text-strong);
+      font-family: var(--font-heading);
+      font-size: calc(21 * var(--d));
+      font-weight: 600;
     }
   }
 }
