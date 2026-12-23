@@ -14,7 +14,7 @@ import {
   getCatalogueFocusPosition,
   getClosestPositionInDirection,
 } from "./navigation-geometry";
-import { FilterType } from "./use-catalogue-data";
+import { CATALOGUE_FILTERS } from "./use-catalogue-data";
 
 interface GridItemPosition extends CatalogueFocusPosition {
   top: number;
@@ -24,9 +24,7 @@ interface GridItemPosition extends CatalogueFocusPosition {
 
 const ROW_TOLERANCE_PX = 24;
 const SIDEBAR_REGION_IDS = new Set(
-  Object.values(FilterType).map((filterKey) =>
-    getCatalogueFilterRegionId(filterKey)
-  )
+  CATALOGUE_FILTERS.map((filterKey) => getCatalogueFilterRegionId(filterKey))
 );
 
 function groupItemsIntoRows(items: GridItemPosition[]) {

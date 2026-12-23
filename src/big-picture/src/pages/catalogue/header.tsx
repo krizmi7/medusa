@@ -26,6 +26,7 @@ import {
   CATALOGUE_SORT_OPTIONS,
   type CatalogueSortValue,
   type CatalogueData,
+  CATALOGUE_FILTERS,
   FilterType,
   type SearchGamesFormValues,
 } from "./use-catalogue-data";
@@ -268,7 +269,7 @@ export function CatalogueHeader({
             ...navigationOverridesById[CATALOGUE_SORT_SELECT_ID],
             down: {
               type: "item",
-              itemId: getCatalogueFilterHeaderFocusId(FilterType.Genres),
+              itemId: getCatalogueFilterHeaderFocusId(CATALOGUE_FILTERS[0]),
             },
           }}
           value={selectedSortOption.value}

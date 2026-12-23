@@ -1,0 +1,37 @@
+.screen-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(20 * var(--u));
+  height: 100%;
+  text-align: center;
+
+  h1 {
+    color: var(--text-strong);
+    font-size: calc(48 * var(--u));
+  }
+
+  p {
+    font-size: calc(24 * var(--u));
+  }
+
+  button {
+    height: calc(72 * var(--u));
+    margin-top: calc(16 * var(--u));
+    padding: 0 calc(36 * var(--u));
+    border-radius: calc(14 * var(--u));
+    outline: none;
+    background: var(--primary);
+    color: var(--on-primary);
+    font-size: calc(24 * var(--u));
+    font-weight: 700;
+    cursor: pointer;
+
+    &[data-focus-visible] {
+      box-shadow:
+        0 0 0 calc(4 * var(--u)) var(--background),
+        0 0 0 calc(8 * var(--u)) var(--text-strong);
+    }
+  }
+}

@@ -430,12 +430,13 @@ export default function Game() {
       };
     }
 
-    return descriptionEntryTarget ?? commentsEntryTarget;
+    // Sem imagens nem descrição, o próximo bloco da página é o dos números do jogo.
+    return descriptionEntryTarget ?? sidebarStatsEntryTarget;
   }, [
     activeMediaItemId,
-    commentsEntryTarget,
     descriptionEntryTarget,
     hasMedia,
+    sidebarStatsEntryTarget,
   ]);
   const sidebarEntryTarget = useMemo(
     () => sidebarStatsEntryTarget,
@@ -632,9 +633,9 @@ export default function Game() {
   const sidebarStatsNavigationOverrides = useMemo(
     () => ({
       ...sidebarCarouselNavigationOverrides,
-      up: { type: "block" as const },
+      up: heroActionsLeftNavigationTarget,
     }),
-    [sidebarCarouselNavigationOverrides]
+    [heroActionsLeftNavigationTarget, sidebarCarouselNavigationOverrides]
   );
 
   const sidebarLanguagesNavigationOverrides = useMemo(
@@ -959,7 +960,7 @@ export default function Game() {
     return (
       <VerticalFocusGroup regionId={GAME_PAGE_REGION_ID} asChild>
         <div className="game-page">
-          <p style={{ color: "white" }}>{l("Carregando…")}</p>
+          <p className="game-page__loading">{l("Carregando…")}</p>
         </div>
       </VerticalFocusGroup>
     );

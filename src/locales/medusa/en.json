@@ -1133,5 +1133,10 @@
   "{{count}} opção": "{{count}} option",
   "{{count}} opções": "{{count}} options",
   "Última vez": "Last played",
-  "Procurar no catálogo": "Search the catalogue"
+  "Procurar no catálogo": "Search the catalogue",
+  "Esta tela não abriu": "This screen didn't open",
+  "As outras telas continuam funcionando.": "The other screens still work.",
+  "Tentar de novo": "Try again",
+  "Erro": "Error",
+  "Semeando: {{speed}}": "Seeding: {{speed}}"
 }

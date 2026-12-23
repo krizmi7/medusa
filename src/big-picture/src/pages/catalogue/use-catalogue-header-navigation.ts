@@ -12,7 +12,7 @@ import {
   getCatalogueFocusPosition,
   getClosestPositionInDirection,
 } from "./navigation-geometry";
-import { FilterType } from "./use-catalogue-data";
+import { CATALOGUE_FILTERS } from "./use-catalogue-data";
 
 export function useCatalogueHeaderNavigation(itemIds: string[]) {
   const [overridesByItemId, setOverridesByItemId] = useState<
@@ -61,7 +61,7 @@ export function useCatalogueHeaderNavigation(itemIds: string[]) {
             },
             down: {
               type: "item",
-              itemId: getCatalogueFilterHeaderFocusId(FilterType.Genres),
+              itemId: getCatalogueFilterHeaderFocusId(CATALOGUE_FILTERS[0]),
             },
           };
           return;

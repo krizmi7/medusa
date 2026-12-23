@@ -5,7 +5,6 @@ import type {
   DownloadSource,
 } from "@types";
 import { levelDBService } from "@renderer/services/leveldb.service";
-import axios from "axios";
 import {
   useCallback,
   useDeferredValue,
@@ -128,17 +127,14 @@ export interface SearchGamesResponseData {
   count: number;
 }
 
-interface SteamGenresResponse {
-  en: string[];
-}
-
-interface SteamTagsResponse {
-  en: Record<string, number>;
-}
-
-const externalResourcesInstance = axios.create({
-  baseURL: import.meta.env.RENDERER_VITE_EXTERNAL_RESOURCES_URL,
-});
+/**
+ * Filtros com dados na Medusa: tags e fontes vêm do próprio PC. Gêneros, desenvolvedoras e
+ * distribuidoras dependiam de um servidor de listas que a Medusa não usa.
+ */
+export const CATALOGUE_FILTERS = [
+  FilterType.Tags,
+  FilterType.DownloadSourceFingerprints,
+] as const;
 
 function parseJsonParam(value: string | null): unknown {
   if (!value) return undefined;
@@ -183,10 +179,7 @@ export function useCatalogueData() {
   const [pageSize, setPageSize] = useState(getCataloguePageSize);
   const [page, setPage] = useState(1);
 
-  const [steamGenres, setSteamGenres] = useState<string[]>([]);
   const [steamTags, setSteamTags] = useState<Record<string, number>>({});
-  const [steamDevelopers, setSteamDevelopers] = useState<string[]>([]);
-  const [steamPublishers, setSteamPublishers] = useState<string[]>([]);
   const [downloadSources, setDownloadSources] = useState<DownloadSource[]>([]);
   const [searchData, setSearchData] = useState<SearchGamesResponseData>();
   const [isLoadingSearch, setIsLoadingSearch] = useState(true);
@@ -271,40 +264,15 @@ export function useCatalogueData() {
     let cancelled = false;
 
     const loadMetadata = async () => {
-      const [
-        genresResponse,
-        tagsResponse,
-        developersResponse,
-        publishersResponse,
-        rawDownloadSources,
-      ] = await Promise.allSettled([
-        externalResourcesInstance.get<SteamGenresResponse>(
-          "/steam-genres.json"
-        ),
-        externalResourcesInstance.get<SteamTagsResponse>(
-          "/steam-user-tags.json"
-        ),
-        externalResourcesInstance.get<string[]>("/steam-developers.json"),
-        externalResourcesInstance.get<string[]>("/steam-publishers.json"),
+      const [tags, rawDownloadSources] = await Promise.allSettled([
+        globalThis.window.electron.getCatalogueTags(),
         levelDBService.values("downloadSources"),
       ]);
 
       if (cancelled) return;
 
-      if (genresResponse.status === "fulfilled") {
-        setSteamGenres(genresResponse.value.data.en);
-      }
-
-      if (tagsResponse.status === "fulfilled") {
-        setSteamTags(tagsResponse.value.data.en);
-      }
-
-      if (developersResponse.status === "fulfilled") {
-        setSteamDevelopers(developersResponse.value.data);
-      }
-
-      if (publishersResponse.status === "fulfilled") {
-        setSteamPublishers(publishersResponse.value.data);
+      if (tags.status === "fulfilled") {
+        setSteamTags(tags.value ?? {});
       }
 
       if (rawDownloadSources.status === "fulfilled") {
@@ -416,7 +384,7 @@ export function useCatalogueData() {
   const catalogueData = useMemo<CatalogueData>(() => {
     return {
       [FilterType.Genres]: {
-        data: steamGenres,
+        data: [],
         label: l("Gêneros"),
         color: "magenta",
       },
@@ -431,23 +399,17 @@ export function useCatalogueData() {
         color: "red",
       },
       [FilterType.Developers]: {
-        data: steamDevelopers,
+        data: [],
         label: l("Desenvolvedoras"),
         color: "cyan",
       },
       [FilterType.Publishers]: {
-        data: steamPublishers,
+        data: [],
         label: l("Distribuidoras"),
         color: "lime",
       },
     };
-  }, [
-    downloadSourcesAndFingerprints,
-    steamDevelopers,
-    steamGenres,
-    steamPublishers,
-    steamTags,
-  ]);
+  }, [downloadSourcesAndFingerprints, steamTags]);
   const totalPages = Math.ceil((searchData?.count ?? 0) / pageSize);
 
   const changePage = useCallback((nextPage: number) => {

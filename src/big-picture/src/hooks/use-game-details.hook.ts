@@ -6,6 +6,7 @@ import type {
   GameStats,
   HowLongToBeatCategory,
   LibraryGame,
+  ShopAssets,
   ProtonDBData,
   ShopDetailsWithAssets,
   UserAchievement,
@@ -16,6 +17,48 @@ import {
   getSteamLanguage,
 } from "../helpers";
 import { useBigPictureToast } from "./use-big-picture-toast.hook";
+
+const NO_REQUIREMENTS = { minimum: "", recommended: "" };
+
+/** Página de um jogo sem ficha da Steam (adicionado pelo .exe, fora da loja ou sem internet). */
+function buildLocalDetails(
+  objectId: string,
+  shop: GameShop,
+  game: LibraryGame | null,
+  assets: ShopAssets | null
+): ShopDetailsWithAssets {
+  const title = assets?.title ?? game?.title ?? "";
+
+  return {
+    objectId,
+    name: title,
+    steam_appid: 0,
+    detailed_description: "",
+    about_the_game: "",
+    short_description: "",
+    developers: [],
+    publishers: [],
+    genres: [],
+    supported_languages: "",
+    pc_requirements: NO_REQUIREMENTS,
+    mac_requirements: NO_REQUIREMENTS,
+    linux_requirements: NO_REQUIREMENTS,
+    release_date: { coming_soon: false, date: "" },
+    content_descriptors: { ids: [] },
+    assets: assets ?? {
+      objectId,
+      shop,
+      title,
+      iconUrl: game?.iconUrl ?? null,
+      libraryHeroImageUrl: game?.libraryHeroImageUrl ?? null,
+      libraryImageUrl: game?.libraryImageUrl ?? null,
+      logoImageUrl: game?.logoImageUrl ?? null,
+      logoPosition: null,
+      coverImageUrl: game?.coverImageUrl ?? null,
+      downloadSources: [],
+    },
+  };
+}
 
 export function useGameDetails(objectId: string, shop: GameShop) {
   const { showSuccessToast, showErrorToast } = useBigPictureToast();
@@ -46,15 +89,23 @@ export function useGameDetails(objectId: string, shop: GameShop) {
 
     setIsLoading(true);
 
-    const [userPreferences, statsResult, assets] = await Promise.all([
-      globalThis.window.electron
-        .getUserPreferences()
-        .catch(() => ({ language: "en" })),
-      shop === "custom"
-        ? Promise.resolve(null)
-        : globalThis.window.electron.getGameStats(objectId, shop),
-      globalThis.window.electron.getGameAssets(objectId, shop),
-    ]);
+    const [userPreferences, statsResult, assets, libraryGame] =
+      await Promise.all([
+        globalThis.window.electron
+          .getUserPreferences()
+          .catch(() => ({ language: "en" })),
+        shop === "custom"
+          ? Promise.resolve(null)
+          : globalThis.window.electron
+              .getGameStats(objectId, shop)
+              .catch(() => null),
+        globalThis.window.electron
+          .getGameAssets(objectId, shop)
+          .catch(() => null),
+        globalThis.window.electron
+          .getGameByObjectId(shop, objectId)
+          .catch(() => null),
+      ]);
 
     // Jogo personalizado: detalhes do jogo da Steam com o mesmo nome (ou null), como no modo normal.
     const shopDetailsResult = await globalThis.window.electron
@@ -65,11 +116,18 @@ export function useGameDetails(objectId: string, shop: GameShop) {
       )
       .catch(() => null);
 
-    if (shopDetailsResult) {
-      shopDetailsResult.assets = assets ?? shopDetailsResult.assets;
-    }
+    const localDetails = buildLocalDetails(objectId, shop, libraryGame, assets);
 
-    setShopDetails(shopDetailsResult);
+    // Fichas incompletas ganham os campos vazios, para nenhuma parte da página quebrar.
+    setShopDetails(
+      shopDetailsResult
+        ? {
+            ...localDetails,
+            ...shopDetailsResult,
+            assets: assets ?? shopDetailsResult.assets ?? localDetails.assets,
+          }
+        : localDetails
+    );
     setStats(statsResult);
     setIsLoading(false);
   }, [objectId, shop]);

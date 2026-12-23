@@ -15,6 +15,7 @@ import {
 } from "./navigation";
 import {
   type CatalogueData,
+  CATALOGUE_FILTERS,
   FilterType,
   type SearchGamesFormValues,
 } from "./use-catalogue-data";
@@ -57,7 +58,7 @@ export function CatalogueSidebar({
   const filterListRefs = useRef<
     Partial<Record<FilterType, CatalogueFilterListHandle | null>>
   >({});
-  const areAllFiltersOpen = Object.values(openFilters).every(Boolean);
+  const areAllFiltersOpen = CATALOGUE_FILTERS.every((key) => openFilters[key]);
 
   const setFilterSearchTerm = (key: FilterType, term: string) => {
     setFiltersSearchTerms((previousState) => ({
@@ -80,7 +81,7 @@ export function CatalogueSidebar({
   const filteredItems = useMemo(
     () =>
       Object.fromEntries(
-        Object.values(FilterType).map((filterKey) => [
+        CATALOGUE_FILTERS.map((filterKey) => [
           filterKey,
           getCatalogueFilterListItems(
             filterData[filterKey],
@@ -94,7 +95,7 @@ export function CatalogueSidebar({
 
   const navigationSections = useMemo(
     () =>
-      Object.values(FilterType).map((filterKey) => ({
+      CATALOGUE_FILTERS.map((filterKey) => ({
         key: filterKey,
         headerFocusId: getCatalogueFilterHeaderFocusId(filterKey),
         inputFocusId: getCatalogueFilterInputFocusId(filterKey),
@@ -123,7 +124,7 @@ export function CatalogueSidebar({
           : { gap: "calc(var(--spacing-unit) * 2)" }
       }
     >
-      {Object.values(FilterType).map((filterKey) => {
+      {CATALOGUE_FILTERS.map((filterKey) => {
         const data = filterData[filterKey];
         const length = Array.isArray(data)
           ? data.length

@@ -417,6 +417,13 @@
     }
   }
 
+  &__loading {
+    display: grid;
+    place-items: center;
+    height: 100%;
+    font-size: calc(28 * var(--u));
+  }
+
   &__hero {
     position: absolute;
     top: 0;

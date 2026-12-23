@@ -9,6 +9,7 @@ import {
   HintBar,
   normalizeBigPicturePathname,
   QuickMenu,
+  ScreenError,
   ShellActions,
   TopBar,
 } from "./layout";
@@ -104,7 +105,9 @@ export default function App() {
                       key={i18n.language}
                       className="big-picture__content"
                     >
-                      <Outlet />
+                      <ScreenError key={pathname}>
+                        <Outlet />
+                      </ScreenError>
                     </article>
 
                     <VirtualKeyboardProvider />

@@ -341,7 +341,7 @@ export function useBigPictureDownloadsPageData() {
     const canPauseOrResume = !isExtracting;
 
     if (download.status === "error") {
-      statusLabel = "Error";
+      statusLabel = l("Erro");
       statusTone = "error";
       speedLabel = l("Dá para tentar de novo");
       pauseOrResumeAction = "resume";
@@ -489,7 +489,7 @@ export function useBigPictureDownloadsPageData() {
           seedingStatus?.uploadSpeed ?? 0,
           userPreferences
         );
-        rightStatusLabel = `Seeding: ${trailingLabel}`;
+        rightStatusLabel = l("Semeando: {{speed}}", { speed: trailingLabel });
         seedAction = "pause";
       } else if (
         download?.status === "complete" &&
