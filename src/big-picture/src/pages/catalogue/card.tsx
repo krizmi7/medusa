@@ -2,7 +2,7 @@ import type { CatalogueSearchResult } from "@types";
 import { QuestionIcon } from "@phosphor-icons/react";
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { FocusItem, SourceAnchor, Typography } from "../../components";
+import { FocusItem, GameArt, SourceAnchor, Typography } from "../../components";
 import { getBigPictureGameDetailsPath } from "../../helpers";
 import type { FocusOverrides } from "../../services";
 import { getCatalogueCardFocusId } from "./navigation";
@@ -44,7 +44,7 @@ export function CatalogueCard({
           onClick={() => navigate(gamePath)}
         >
           {game.libraryImageUrl ? (
-            <img src={game.libraryImageUrl} alt={game.title} loading="lazy" />
+            <GameArt sources={[game.libraryImageUrl]} alt={game.title} />
           ) : (
             <div className="catalogue-card__image-placeholder">
               <QuestionIcon size={28} />

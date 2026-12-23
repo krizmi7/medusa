@@ -22,6 +22,7 @@ import {
   type GameActionKind,
   getGameActionKind,
   getGameActionLabel,
+  getGameBackdropSources,
   resolveImageSource,
 } from "../../../../helpers";
 import { useGameAction, useLiveDownloadProgress } from "../../../../hooks";
@@ -31,6 +32,7 @@ import {
   Divider,
   HorizontalFocusGroup,
   Typography,
+  GameArt,
 } from "../../../common";
 import {
   GAME_HERO_ACTIONS_REGION_ID,
@@ -114,7 +116,14 @@ export function Hero({
     };
   };
 
-  const heroImage = resolveImageSource(shopDetails.assets?.libraryHeroImageUrl);
+  // Jogo personalizado não tem página na loja: usa as artes da biblioteca.
+  const heroSources = [
+    ...new Set([
+      ...(game ? getGameBackdropSources(game).slice(0, 1) : []),
+      ...getGameBackdropSources(shopDetails.assets ?? {}),
+      ...(game ? getGameBackdropSources(game) : []),
+    ]),
+  ];
   const logo = resolveImageSource(shopDetails.assets?.logoImageUrl);
   const [hasLogoFailed, setHasLogoFailed] = useState(false);
 
@@ -123,11 +132,9 @@ export function Hero({
   return (
     <section ref={shellRef} className="game-page__hero-shell">
       <motion.div
-        initial={{ scale: 1, x: 0, y: 0 }}
+        initial={{ scale: 1 }}
         animate={{
-          scale: 1.1,
-          x: -10,
-          y: -10,
+          scale: 1.03,
         }}
         transition={{
           duration: 20,
@@ -136,12 +143,9 @@ export function Hero({
           repeatType: "mirror",
         }}
         className="game-page__hero"
-        style={{
-          backgroundImage: heroImage
-            ? `url(${JSON.stringify(heroImage)})`
-            : undefined,
-        }}
-      />
+      >
+        <GameArt sources={heroSources} />
+      </motion.div>
 
       <div className="game-page__hero-overlay">
         {logo && !hasLogoFailed ? (

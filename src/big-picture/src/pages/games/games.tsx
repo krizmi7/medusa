@@ -12,11 +12,11 @@ import {
 import medusaArt from "@renderer/assets/medusa-banner.svg?url";
 import type { LibraryGame } from "@types";
 import { l, ln } from "@shared/l";
-import { AnimatePresence, motion } from "framer-motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   FocusItem,
+  GameArt,
   HorizontalFocusGroup,
   Input,
   matchesSearchQuery,
@@ -29,6 +29,8 @@ import {
   getDownloadStateText,
   getGameActionKind,
   getGameActionLabel,
+  getGameBackdropSources,
+  getGameThumbnailSources,
   isDownloadPending,
 } from "../../helpers";
 import {
@@ -44,12 +46,8 @@ import {
 import { getBigPicturePath, isShellActive } from "../../layout";
 import type { FocusOverrides } from "../../services";
 import { useNavigationStore } from "../../stores";
-import {
-  getBackdropImage,
-  getLastPlayedText,
-  getPlaytimeText,
-  getThumbnailImage,
-} from "./game-text";
+import { GameBackdrop } from "./game-backdrop";
+import { getLastPlayedText, getPlaytimeText } from "./game-text";
 import {
   GAMES_ACTIONS_REGION_ID,
   GAMES_ADD_BUTTON_ID,
@@ -256,28 +254,14 @@ export default function Games() {
   const backToList: FocusOverrides["left"] = selected
     ? { type: "item", itemId: getGamesListItemId(selected.id) }
     : { type: "block" };
-  const backdrop = selected ? getBackdropImage(selected) : "";
   const isLibraryEmpty = isLoaded && library.length === 0;
 
   return (
     <HorizontalFocusGroup regionId={GAMES_PAGE_REGION_ID} asChild>
       <section className="games-page">
-        <div className="games-page__backdrop" aria-hidden="true">
-          <AnimatePresence initial={false}>
-            {backdrop && (
-              <motion.img
-                key={backdrop}
-                src={backdrop}
-                alt=""
-                draggable={false}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.35 }}
-              />
-            )}
-          </AnimatePresence>
-        </div>
+        <GameBackdrop
+          sources={selected ? getGameBackdropSources(selected) : []}
+        />
 
         <div className="games-page__list-column">
           <VerticalFocusGroup regionId={GAMES_LIST_REGION_ID} asChild>
@@ -309,7 +293,6 @@ export default function Games() {
 
               {games.map((game) => {
                 const focusId = getGamesListItemId(game.id);
-                const thumbnail = getThumbnailImage(game);
 
                 return (
                   <FocusItem
@@ -337,11 +320,10 @@ export default function Games() {
                       }}
                     >
                       <span className="games-row__image">
-                        {thumbnail ? (
-                          <img src={thumbnail} alt="" loading="lazy" />
-                        ) : (
-                          <GameControllerIcon />
-                        )}
+                        <GameArt
+                          sources={getGameThumbnailSources(game)}
+                          fallback={<GameControllerIcon />}
+                        />
                       </span>
                       <strong className="games-row__title">{game.title}</strong>
                       <span className="games-row__note">

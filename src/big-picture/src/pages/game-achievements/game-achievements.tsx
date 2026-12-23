@@ -6,6 +6,7 @@ import { useParams } from "react-router-dom";
 import {
   AchievementImage,
   FocusItem,
+  GameArt,
   HorizontalFocusGroup,
   VerticalFocusGroup,
 } from "../../components";
@@ -20,7 +21,7 @@ import {
   getRarityText,
   getUnlockText,
   isSecret,
-  resolveImageSource,
+  getGameBackdropSources,
   sortAchievements,
 } from "../../helpers";
 import {
@@ -51,12 +52,12 @@ export default function GameAchievements() {
     sorted[0];
   const unlocked = sorted.filter((item) => item.unlocked).length;
   const title = game?.title ?? shopDetails?.assets?.title ?? "";
-  const cover = resolveImageSource(
-    game?.customHeroImageUrl ||
-      shopDetails?.assets?.libraryHeroImageUrl ||
-      game?.libraryHeroImageUrl ||
-      game?.libraryImageUrl
-  );
+  const covers = [
+    ...new Set([
+      ...getGameBackdropSources(game ?? {}),
+      ...getGameBackdropSources(shopDetails?.assets ?? {}),
+    ]),
+  ];
   const origin = selected?.origin && ACHIEVEMENT_ORIGINS[selected.origin];
   const percent = getPercentText(selected?.percent);
   const unlockText = getUnlockText(selected?.unlockTime);
@@ -141,7 +142,7 @@ export default function GameAchievements() {
         {selected && (
           <article className="split-page__card">
             <div className="split-page__cover">
-              {cover && <img src={cover} alt="" />}
+              <GameArt sources={covers} />
             </div>
             <div className="split-page__body">
               <AchievementImage

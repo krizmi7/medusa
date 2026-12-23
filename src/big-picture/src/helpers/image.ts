@@ -40,17 +40,58 @@ export function resolveImageSource(
   return normalizedPath;
 }
 
-export function getGameImageSources(game: LibraryGame) {
-  return [
-    game.customIconUrl,
+type GameArtFields = Partial<
+  Pick<
+    LibraryGame,
+    | "customHeroImageUrl"
+    | "customIconUrl"
+    | "libraryHeroImageUrl"
+    | "libraryImageUrl"
+    | "capsuleImageUrl"
+    | "coverImageUrl"
+    | "iconUrl"
+  >
+>;
+
+function getImageSources(images: (string | null | undefined)[]) {
+  const sources = images.map((image) => resolveImageSource(image));
+
+  return [...new Set(sources)].filter(Boolean);
+}
+
+/** Artes para um espaço vertical (2:3), da mais parecida com ele para a menos. */
+export function getGameImageSources(game: GameArtFields) {
+  return getImageSources([
     game.coverImageUrl,
     game.libraryImageUrl,
+    game.capsuleImageUrl,
+    game.customIconUrl,
     game.iconUrl,
-  ]
-    .map((source) => resolveImageSource(source))
-    .filter((source, index, array) => {
-      return source !== "" && array.indexOf(source) === index;
-    });
+  ]);
+}
+
+/** Artes para uma miniatura larga (460×215), com o nome do jogo quando existir. */
+export function getGameThumbnailSources(game: GameArtFields) {
+  return getImageSources([
+    game.libraryImageUrl,
+    game.capsuleImageUrl,
+    game.customHeroImageUrl,
+    game.libraryHeroImageUrl,
+    game.coverImageUrl,
+    game.customIconUrl,
+    game.iconUrl,
+  ]);
+}
+
+/** Artes para um fundo ou faixa larga (1920×620), da mais larga para a mais estreita. */
+export function getGameBackdropSources(game: GameArtFields) {
+  return getImageSources([
+    game.customHeroImageUrl,
+    game.libraryHeroImageUrl,
+    game.capsuleImageUrl,
+    game.libraryImageUrl,
+    game.coverImageUrl,
+  ]);
 }
 
 export function getGameCoverImageSource(game: GameCoverImageSource) {

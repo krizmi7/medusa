@@ -7,6 +7,7 @@ export * from "./checkbox";
 export * from "./challenge-game-card";
 export * from "./chip";
 export * from "./divider";
+export * from "./game-art";
 export * from "./game-card";
 export * from "./horizontal-card";
 export * from "./horizontal-library-game-card";

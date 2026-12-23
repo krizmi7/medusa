@@ -1,3 +1,4 @@
+import { GameArt } from "../game-art";
 import "./styles.scss";
 
 import { SparkleIcon, TrophyIcon } from "@phosphor-icons/react";
@@ -82,11 +83,9 @@ export function HorizontalLibraryGameCard({
     >
       <div className="horizontal-library-game-card__cover">
         {coverImageUrl ? (
-          <img
-            className="horizontal-library-game-card__cover-image"
-            src={coverImageUrl}
+          <GameArt
+            sources={[coverImageUrl]}
             alt={gameTitle}
-            draggable={false}
             onError={onCoverImageError}
           />
         ) : (

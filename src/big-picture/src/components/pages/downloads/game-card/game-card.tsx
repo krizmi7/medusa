@@ -8,7 +8,12 @@ import cn from "classnames";
 import type { MouseEvent as ReactMouseEvent } from "react";
 import type { FocusItemActions } from "../../../../types";
 import type { FocusOverrides } from "../../../../services";
-import { Button, FocusItem, HorizontalFocusGroup } from "../../../common";
+import {
+  Button,
+  FocusItem,
+  GameArt,
+  HorizontalFocusGroup,
+} from "../../../common";
 
 import "./game-card.scss";
 
@@ -125,12 +130,7 @@ export function DownloadsGameCard({
         >
           <div className="downloads-game-card__cover">
             {coverImageUrl ? (
-              <img
-                className="downloads-game-card__cover-image"
-                src={coverImageUrl}
-                alt={title}
-                draggable={false}
-              />
+              <GameArt sources={[coverImageUrl]} alt={title} />
             ) : (
               <div
                 className="downloads-game-card__cover-placeholder"

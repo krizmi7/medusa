@@ -101,6 +101,22 @@
   }
 }
 
+.split-row__art {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: calc(146 * var(--u));
+  aspect-ratio: 460 / 215;
+  overflow: hidden;
+  border-radius: calc(10 * var(--u));
+  background: var(--surface-3);
+
+  svg {
+    width: calc(32 * var(--u));
+    height: calc(32 * var(--u));
+  }
+}
+
 .split-row__text {
   display: flex;
   flex: 1;
@@ -136,16 +152,8 @@
 }
 
 .split-page__cover {
-  height: 38%;
+  aspect-ratio: 1920 / 620; // a proporção das artes de fundo: nada é cortado
   background: var(--surface-3);
-
-  img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: 50% 30%;
-  }
 }
 
 .split-page__body {

@@ -1,3 +1,4 @@
+import { GameArt } from "../game-art";
 import "./styles.scss";
 
 import { SparkleIcon, TrophyIcon } from "@phosphor-icons/react";
@@ -80,10 +81,9 @@ export function VerticalGameCard({
     >
       <div className="vertical-game-card__cover">
         {coverImageUrl ? (
-          <img
-            src={coverImageUrl}
+          <GameArt
+            sources={[coverImageUrl]}
             alt={gameTitle}
-            draggable={false}
             onError={onCoverImageError}
           />
         ) : (

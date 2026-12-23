@@ -1,0 +1,61 @@
+.game-backdrop,
+.game-backdrop__layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.game-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      var(--background) 34%,
+      rgba(9, 12, 11, 0.2) 52%,
+      rgba(9, 12, 11, 0) 70%
+    ),
+    linear-gradient(0deg, var(--background) 4%, rgba(9, 12, 11, 0) 46%);
+}
+
+.game-backdrop__fill {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(calc(48 * var(--u))) brightness(0.45);
+  transform: scale(1.15);
+}
+
+/* Entre a lista e a borda da tela, abaixo do topo e acima do nome do jogo. */
+.game-backdrop__stage {
+  --stage-width: calc(1180 * var(--u));
+  --stage-height: calc(560 * var(--u));
+  position: absolute;
+  top: var(--big-picture-header-height);
+  right: 0;
+  display: flex;
+  justify-content: center;
+  width: var(--stage-width);
+  height: var(--stage-height);
+}
+
+/* O maior tamanho que cabe sem cortar, pela proporção real da imagem. */
+.game-backdrop__art {
+  flex: none;
+  align-self: flex-start;
+  width: min(var(--stage-width), calc(var(--stage-height) * var(--art-ratio)));
+  aspect-ratio: var(--art-ratio);
+  opacity: 0;
+  mask-image:
+    linear-gradient(90deg, transparent, #000 9%),
+    linear-gradient(0deg, transparent, #000 16%);
+  mask-composite: intersect;
+  transition: opacity 200ms ease;
+
+  &[data-ready] {
+    opacity: 1;
+  }
+}

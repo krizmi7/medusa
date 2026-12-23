@@ -1,0 +1,26 @@
+.game-art {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+
+  .game-art__image,
+  .game-art__fill {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  &[data-whole] .game-art__image {
+    object-fit: contain;
+  }
+
+  .game-art__fill {
+    filter: blur(calc(14 * var(--u))) brightness(0.6);
+    transform: scale(1.2);
+  }
+}

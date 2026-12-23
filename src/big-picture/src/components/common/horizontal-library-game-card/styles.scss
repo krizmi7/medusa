@@ -30,13 +30,6 @@
       display: block;
     }
 
-    .horizontal-library-game-card__cover-image {
-      width: 100%;
-      height: 100%;
-      display: block;
-      object-fit: cover;
-    }
-
     &::before {
       content: "";
       position: absolute;

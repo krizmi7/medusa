@@ -1,4 +1,5 @@
 import type { AchievementOrigin, GameShop } from "@types";
+import { GameControllerIcon } from "@phosphor-icons/react";
 import { l, ln } from "@shared/l";
 import cn from "classnames";
 import { useEffect, useMemo, useState } from "react";
@@ -6,6 +7,7 @@ import { useNavigate } from "react-router-dom";
 import {
   AchievementImage,
   FocusItem,
+  GameArt,
   HorizontalFocusGroup,
   VerticalFocusGroup,
 } from "../../components";
@@ -13,11 +15,12 @@ import { IS_DESKTOP } from "../../constants";
 import {
   ACHIEVEMENT_ORIGINS,
   getBigPictureGameAchievementsPath,
+  getGameBackdropSources,
+  getGameThumbnailSources,
   getUnlockText,
 } from "../../helpers";
 import { useButtonHints, useLibrary, useNavigationActions } from "../../hooks";
 import { useNavigationStore } from "../../stores";
-import { getBackdropImage, getThumbnailImage } from "../games/game-text";
 import {
   ACHIEVEMENTS_STATS_LIST_REGION_ID,
   ACHIEVEMENTS_STATS_PAGE_REGION_ID,
@@ -112,7 +115,6 @@ export default function AchievementsStats() {
     [selected]
   );
   const done = rows.reduce((total, row) => total + row.unlocked, 0);
-  const cover = selected ? getBackdropImage(selected.game) : "";
 
   useButtonHints([
     { button: "a", label: l("Ver conquistas") },
@@ -158,7 +160,12 @@ export default function AchievementsStats() {
                       onClick={() => setFocus(focusId)}
                       onDoubleClick={open}
                     >
-                      <AchievementImage src={getThumbnailImage(row.game)} />
+                      <span className="split-row__art">
+                        <GameArt
+                          sources={getGameThumbnailSources(row.game)}
+                          fallback={<GameControllerIcon />}
+                        />
+                      </span>
                       <span className="split-row__text">
                         <strong>{row.game.title}</strong>
                         <span className="achievements-row__progress">
@@ -191,7 +198,7 @@ export default function AchievementsStats() {
         {selected && (
           <article className="split-page__card">
             <div className="split-page__cover">
-              {cover && <img src={cover} alt="" />}
+              <GameArt sources={getGameBackdropSources(selected.game)} />
             </div>
             <div className="split-page__body achievements-card">
               <h1>{selected.game.title}</h1>

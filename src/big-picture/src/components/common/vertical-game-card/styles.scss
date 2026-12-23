@@ -19,20 +19,15 @@
   &__cover {
     position: relative;
     width: 100%;
-    aspect-ratio: 268 / 400;
+    aspect-ratio: 2 / 3;
     border-radius: var(--spacing-unit);
     overflow: hidden;
     background-color: var(--surface);
 
-    img,
     &-placeholder {
       width: 100%;
       height: 100%;
       display: block;
-    }
-
-    img {
-      object-fit: cover;
     }
 
     &::before {

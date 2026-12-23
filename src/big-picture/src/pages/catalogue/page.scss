@@ -346,7 +346,7 @@
       flex: none;
       overflow: hidden;
       width: 100%;
-      aspect-ratio: 2 / 1;
+      aspect-ratio: 460 / 215;
       position: relative;
       border-radius: var(--spacing-unit);
       cursor: pointer;
@@ -373,13 +373,6 @@
           transform 0.3s ease;
         pointer-events: none;
         z-index: 1;
-      }
-
-      > img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        display: block;
       }
     }
 

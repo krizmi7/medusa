@@ -7,35 +7,6 @@
   background: var(--background);
 }
 
-.games-page__backdrop {
-  position: absolute;
-  inset: 0 0 0 calc(600 * var(--u));
-  overflow: hidden;
-
-  img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: 60% 30%;
-  }
-
-  &::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background:
-      linear-gradient(
-        90deg,
-        var(--background) 0%,
-        rgba(9, 12, 11, 0.35) 40%,
-        rgba(9, 12, 11, 0.1) 100%
-      ),
-      linear-gradient(0deg, var(--background) 4%, rgba(9, 12, 11, 0) 52%);
-  }
-}
-
 .games-page__list-column {
   position: absolute;
   top: calc(var(--big-picture-header-height) + 8 * var(--u));
@@ -110,12 +81,13 @@
     color: var(--on-primary);
 
     .games-row__image {
-      width: calc(84 * var(--u));
-      height: calc(84 * var(--u));
+      width: calc(171 * var(--u));
     }
 
     .games-row__title {
-      font-size: calc(31 * var(--u));
+      font-size: calc(28 * var(--u));
+      line-height: 1.15;
+      white-space: normal;
     }
 
     .games-row__note {
@@ -137,20 +109,12 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: calc(64 * var(--u));
-  height: calc(64 * var(--u));
+  width: calc(146 * var(--u));
+  aspect-ratio: 460 / 215; // a proporção das artes largas: nada é cortado
   overflow: hidden;
-  border-radius: calc(12 * var(--u));
+  border-radius: calc(10 * var(--u));
   background: var(--surface-3);
-  transition:
-    width 140ms ease,
-    height 140ms ease;
-
-  img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
+  transition: width 140ms ease;
 
   svg {
     width: calc(32 * var(--u));
@@ -159,6 +123,8 @@
 }
 
 .games-row__title {
+  min-width: 0;
+  max-height: 2.4em;
   overflow: hidden;
   font-family: var(--font-heading);
   font-size: calc(25 * var(--u));

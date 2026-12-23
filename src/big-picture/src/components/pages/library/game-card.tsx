@@ -11,7 +11,9 @@ import {
   formatPlayedTime,
   getBigPictureGameDetailsPath,
   getGameAchievementProgress,
+  getGameBackdropSources,
   getGameImageSources,
+  getGameThumbnailSources,
   resolveImageSource,
 } from "../../../helpers";
 import type { FocusOverrides } from "../../../services";
@@ -52,17 +54,11 @@ function useLibraryGameCardPresentation(
   const imageSources = useMemo(() => {
     if (variant === "horizontal") {
       return [
-        game.customHeroImageUrl,
-        game.libraryHeroImageUrl,
-        game.coverImageUrl,
-        game.libraryImageUrl,
-        game.customIconUrl,
-        game.iconUrl,
-      ]
-        .map((source) => resolveImageSource(source))
-        .filter((source, index, array) => {
-          return source !== "" && array.indexOf(source) === index;
-        });
+        ...new Set([
+          ...getGameBackdropSources(game),
+          ...getGameThumbnailSources(game),
+        ]),
+      ];
     }
 
     return getGameImageSources(game);

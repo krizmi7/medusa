@@ -1,6 +1,5 @@
 import type { LibraryGame } from "@types";
 import { l, locale } from "@shared/l";
-import { resolveImageSource } from "../../helpers";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -38,23 +37,4 @@ export function getLastPlayedText(game: LibraryGame) {
   if (!game.lastTimePlayed) return l("Nunca jogado");
 
   return l("Última vez {{when}}", { when: getDayText(game.lastTimePlayed) });
-}
-
-/** Primeira imagem que existir, da mais larga para a mais estreita. */
-export function getBackdropImage(game: LibraryGame) {
-  return resolveImageSource(
-    game.customHeroImageUrl ||
-      game.libraryHeroImageUrl ||
-      game.libraryImageUrl ||
-      game.coverImageUrl
-  );
-}
-
-export function getThumbnailImage(game: LibraryGame) {
-  return resolveImageSource(
-    game.customIconUrl ||
-      game.libraryImageUrl ||
-      game.coverImageUrl ||
-      game.iconUrl
-  );
 }
