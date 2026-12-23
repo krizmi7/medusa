@@ -7,12 +7,9 @@ import {
   SignOutIcon,
   SquaresFourIcon,
   TrophyIcon,
-  UserIcon,
 } from "@phosphor-icons/react";
-import medusaArt from "@renderer/assets/medusa-banner.svg?url";
 import { l } from "@shared/l";
 import cn from "classnames";
-import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
@@ -21,11 +18,10 @@ import {
   NavigationLayer,
   VerticalFocusGroup,
 } from "../../components";
-import { IS_DESKTOP } from "../../constants";
-import { resolveImageSource } from "../../helpers";
-import { useNavigationScreenActions, useUserDetails } from "../../hooks";
+import { useNavigationScreenActions } from "../../hooks";
 import { useBigPictureDownloadsStore, useShellStore } from "../../stores";
 import { getBigPicturePath, normalizeBigPicturePathname } from "../navigation";
+import { ProfileCard } from "./profile-card";
 import "./styles.scss";
 
 const QUICK_MENU_REGION_ID = "quick-menu";
@@ -34,22 +30,10 @@ const getItemId = (path: string) => `quick-menu-item:${path}`;
 function QuickMenuPanel({ onClose }: Readonly<{ onClose: () => void }>) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const { userDetails } = useUserDetails();
-  const [level, setLevel] = useState<number | null>(null);
   const progress = useBigPictureDownloadsStore(
     (state) => state.lastPacket?.progress
   );
   const current = normalizeBigPicturePathname(pathname);
-  const avatar = resolveImageSource(userDetails?.profileImageUrl);
-
-  useEffect(() => {
-    if (!IS_DESKTOP) return;
-
-    globalThis.window.electron.hydraApi
-      .get<{ level?: number } | null>("/local/progression")
-      .then((summary) => setLevel(summary?.level ?? null))
-      .catch(() => setLevel(null));
-  }, []);
 
   useNavigationScreenActions({
     press: { b: onClose, start: onClose },
@@ -99,23 +83,7 @@ function QuickMenuPanel({ onClose }: Readonly<{ onClose: () => void }>) {
       >
         <VerticalFocusGroup regionId={QUICK_MENU_REGION_ID} asChild>
           <aside className="quick-menu__panel" aria-label={l("Menu")}>
-            <img className="quick-menu__art" src={medusaArt} alt="Medusa" />
-
-            <div className="quick-menu__profile">
-              <span className="quick-menu__avatar">
-                {avatar ? (
-                  <img src={avatar} alt="" />
-                ) : (
-                  <UserIcon weight="fill" />
-                )}
-              </span>
-              <span className="quick-menu__name">
-                <strong>{userDetails?.displayName ?? "Medusa"}</strong>
-                {level !== null && (
-                  <small>{l("Nível {{level}}", { level })}</small>
-                )}
-              </span>
-            </div>
+            <ProfileCard />
 
             {items.map((item) => (
               <FocusItem key={item.path} id={getItemId(item.path)} asChild>
