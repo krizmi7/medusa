@@ -1,5 +1,5 @@
 import { useGamepad, useNavigationActions, useRunningGames } from "../../hooks";
-import { GamepadService } from "../../services";
+import { type FocusDirection, GamepadService } from "../../services";
 import { useNavigationStore } from "../../stores";
 import { GamepadAxisDirection, GamepadButtonType } from "../../types";
 import { type ReactNode, useCallback, useEffect, useRef } from "react";
@@ -16,6 +16,8 @@ type HoldSession = {
   releaseTimerId: number | null;
 };
 
+/** O Steam aberto pode repetir o direcional do controle como setas do teclado. */
+const MIRRORED_INPUT_MS = 90;
 const HOLD_THRESHOLD_MS = 400;
 const HOLD_RELEASE_GRACE_MS = 80;
 
@@ -112,6 +114,35 @@ export function NavigationInputProvider({
     GamepadService.getInstance().setGameRunning(isGameRunning);
   }, [isGameRunning]);
 
+  const lastMoveRef = useRef<{
+    source: "keyboard" | "gamepad";
+    direction: FocusDirection;
+    at: number;
+  } | null>(null);
+  const move = useCallback(
+    (
+      direction: FocusDirection,
+      source: "keyboard" | "gamepad",
+      event?: KeyboardEvent
+    ) => {
+      const last = lastMoveRef.current;
+      const now = performance.now();
+
+      // O mesmo toque chegando pelos dois caminhos andaria duas casas.
+      if (
+        last?.direction === direction &&
+        last.source !== source &&
+        now - last.at < MIRRORED_INPUT_MS
+      ) {
+        return;
+      }
+
+      lastMoveRef.current = { source, direction, at: now };
+      if (!triggerScreenDirection(direction, event)) moveFocus(direction);
+    },
+    [moveFocus, triggerScreenDirection]
+  );
+
   const holdSessionsRef = useRef(createInitialHoldSessions());
   const warnedConflictsRef = useRef(new Set<string>());
 
@@ -169,30 +200,22 @@ export function NavigationInputProvider({
 
       if (event.key === "ArrowUp" || key === "w") {
         event.preventDefault();
-        if (!triggerScreenDirection("up", event)) {
-          moveFocus("up");
-        }
+        move("up", "keyboard", event);
       }
 
       if (event.key === "ArrowLeft" || key === "a") {
         event.preventDefault();
-        if (!triggerScreenDirection("left", event)) {
-          moveFocus("left");
-        }
+        move("left", "keyboard", event);
       }
 
       if (event.key === "ArrowDown" || key === "s") {
         event.preventDefault();
-        if (!triggerScreenDirection("down", event)) {
-          moveFocus("down");
-        }
+        move("down", "keyboard", event);
       }
 
       if (event.key === "ArrowRight" || key === "d") {
         event.preventDefault();
-        if (!triggerScreenDirection("right", event)) {
-          moveFocus("right");
-        }
+        move("right", "keyboard", event);
       }
 
       if ((key === "x" || key === "y") && !event.repeat && !event.ctrlKey) {
@@ -224,21 +247,13 @@ export function NavigationInputProvider({
     return () => {
       globalThis.removeEventListener("keydown", handleKeyDown);
     };
-  }, [
-    moveFocus,
-    triggerItemPress,
-    triggerPrimary,
-    triggerScreenDirection,
-    triggerScreenPress,
-  ]);
+  }, [move, triggerItemPress, triggerPrimary, triggerScreenPress]);
 
   useEffect(() => {
     const unsubDpadUp = onButtonPressed(GamepadButtonType.DPAD_UP, (event) => {
       if (!isActiveGamepadEvent(event)) return;
 
-      if (!triggerScreenDirection("up")) {
-        moveFocus("up");
-      }
+      move("up", "gamepad");
     });
 
     const unsubDpadLeft = onButtonPressed(
@@ -246,9 +261,7 @@ export function NavigationInputProvider({
       (event) => {
         if (!isActiveGamepadEvent(event)) return;
 
-        if (!triggerScreenDirection("left")) {
-          moveFocus("left");
-        }
+        move("left", "gamepad");
       }
     );
 
@@ -257,9 +270,7 @@ export function NavigationInputProvider({
       (event) => {
         if (!isActiveGamepadEvent(event)) return;
 
-        if (!triggerScreenDirection("down")) {
-          moveFocus("down");
-        }
+        move("down", "gamepad");
       }
     );
 
@@ -268,9 +279,7 @@ export function NavigationInputProvider({
       (event) => {
         if (!isActiveGamepadEvent(event)) return;
 
-        if (!triggerScreenDirection("right")) {
-          moveFocus("right");
-        }
+        move("right", "gamepad");
       }
     );
 
@@ -280,9 +289,7 @@ export function NavigationInputProvider({
       (event) => {
         if (!isActiveGamepadEvent(event)) return;
 
-        if (!triggerScreenDirection("up")) {
-          moveFocus("up");
-        }
+        move("up", "gamepad");
       }
     );
 
@@ -292,9 +299,7 @@ export function NavigationInputProvider({
       (event) => {
         if (!isActiveGamepadEvent(event)) return;
 
-        if (!triggerScreenDirection("left")) {
-          moveFocus("left");
-        }
+        move("left", "gamepad");
       }
     );
 
@@ -304,9 +309,7 @@ export function NavigationInputProvider({
       (event) => {
         if (!isActiveGamepadEvent(event)) return;
 
-        if (!triggerScreenDirection("down")) {
-          moveFocus("down");
-        }
+        move("down", "gamepad");
       }
     );
 
@@ -316,9 +319,7 @@ export function NavigationInputProvider({
       (event) => {
         if (!isActiveGamepadEvent(event)) return;
 
-        if (!triggerScreenDirection("right")) {
-          moveFocus("right");
-        }
+        move("right", "gamepad");
       }
     );
 
@@ -332,13 +333,7 @@ export function NavigationInputProvider({
       unsubStickLeft();
       unsubStickRight();
     };
-  }, [
-    isActiveGamepadEvent,
-    moveFocus,
-    onButtonPressed,
-    onStickMove,
-    triggerScreenDirection,
-  ]);
+  }, [isActiveGamepadEvent, move, onButtonPressed, onStickMove]);
 
   useEffect(() => {
     resetHoldSessions();

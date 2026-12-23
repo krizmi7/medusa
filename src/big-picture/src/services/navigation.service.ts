@@ -950,10 +950,25 @@ export class NavigationService {
     );
   }
 
-  private sortRegionChildren(regionId: string) {
+  private sortRegionChildren(regionId: string, followScreen = false) {
     const children = this.regionChildren.get(regionId);
 
     if (!children) return;
+
+    // Sem ordem definida, vale a posição na tela: numa lista que se reorganiza (o jogo aberto
+    // há pouco sobe), a ordem de chegada ficaria velha e o direcional pularia itens.
+    const elements = new Map(
+      followScreen
+        ? children.map((child) => [child, this.getTargetElement(child)])
+        : []
+    );
+    const canUseScreenOrder =
+      followScreen &&
+      children.every(
+        (child) =>
+          this.getNavigationOrderForTarget(child) != null ||
+          elements.get(child)?.isConnected
+      );
 
     children.sort((left, right) => {
       const leftNavigationOrder = this.getNavigationOrderForTarget(left);
@@ -973,6 +988,21 @@ export class NavigationService {
 
       if (leftNavigationOrder == null && rightNavigationOrder != null) {
         return 1;
+      }
+
+      const leftElement = elements.get(left);
+      const rightElement = elements.get(right);
+
+      if (
+        canUseScreenOrder &&
+        leftElement &&
+        rightElement &&
+        leftElement !== rightElement
+      ) {
+        return leftElement.compareDocumentPosition(rightElement) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+          ? -1
+          : 1;
       }
 
       return (
@@ -1216,6 +1246,8 @@ export class NavigationService {
     if (!this.doesDirectionMatchOrientation(direction, region.orientation)) {
       return null;
     }
+
+    this.sortRegionChildren(regionId, true);
 
     const children = this.regionChildren.get(regionId) ?? [];
     const currentTarget = this.getDirectChildTargetForNode(
@@ -1542,6 +1574,8 @@ export class NavigationService {
     if (region?.layerId !== this.getActiveLayerId()) {
       return null;
     }
+
+    this.sortRegionChildren(regionId, true);
 
     const children = this.regionChildren.get(regionId) ?? [];
     const orderedChildren =
