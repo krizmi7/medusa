@@ -95,11 +95,25 @@ export interface AdaptedText {
   missing: number;
 }
 
+/** Aspas curvas, reticências e travessões do Windows: 128 a 159, que em latin1 são outra coisa. */
+const WINDOWS_SIGNS = "€\x81‚ƒ„…†‡ˆ‰Š‹Œ\x8dŽ\x8f\x90‘’“”•–—˜™š›œ\x9džŸ";
+const withWindowsSigns = (text: string) =>
+  text.replace(
+    /[\x80-\x9f]/g,
+    (sign) => WINDOWS_SIGNS[sign.charCodeAt(0) - 128]
+  );
+/** Um ou outro sinal num texto em inglês. Com muitos, é outro alfabeto, e as letras sairiam trocadas. */
+const hasFewSigns = (text: string) =>
+  (text.match(/[^\0-\x7f]/g)?.length ?? 0) <= text.length * 0.005;
+
 /** Em que codificação gravar para o jogo entender os acentos. null = as duas não combinam. */
 function targetEncoding(game: Decoded, translated: Decoded) {
   if (game.encoding.startsWith("utf16")) return game;
-  if (translated.encoding.startsWith("utf16"))
-    return translated.bom && game.ascii ? translated : null;
+  // Quem traduziu trocou para UTF-16, e a marca no começo avisa o jogo.
+  if (translated.encoding.startsWith("utf16")) {
+    const isReadable = game.encoding === "utf8" || hasFewSigns(game.text);
+    return translated.bom && isReadable ? translated : null;
+  }
   if (game.ascii) return translated;
   const isSame = translated.encoding === game.encoding;
   return isSame || translated.ascii ? game : null;
@@ -129,6 +143,10 @@ export function adaptText(
   const game = decodeText(gameBytes);
   const translated = decodeText(translatedBytes);
   if (!game || !translated) return null;
+  const target = targetEncoding(game, translated);
+  // As posições não mudam: cada sinal continua sendo uma letra só.
+  if (game.encoding === "latin1" && target?.encoding.startsWith("utf16"))
+    game.text = withWindowsSigns(game.text);
 
   const [own, other] = isScript
     ? readScripts(game.text, translated.text)
@@ -137,7 +155,6 @@ export function adaptText(
   const total = own.entries.filter((entry) => isPhrase(valueOf(entry))).length;
   // Não poder juntar não prova nada sobre a versão.
   const untouched = { bytes: gameBytes, done: 0, total, missing: 0 };
-  const target = targetEncoding(game, translated);
   if (!target) return untouched;
 
   const ownGroups = groupByKey(own.entries);

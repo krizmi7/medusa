@@ -388,6 +388,28 @@ await test("acentos: cada codificação volta igual, e as que não combinam não
   assert.ok(adapt(wide(own), wide(other)).bytes.equals(wide(other)));
   assert.equal(adapt(Buffer.from("A=Café\nB=Leave now\nC=Options\n"), latin(other)).done, 0);
   assert.equal(T.adaptText(Buffer.from([1, 0, 77, 0, 2, 0, 65, 0, 3, 0]), latin(other)), null);
+
+  // O jogo em 8 bits com um "…" do Windows, e a tradução em UTF-16: o sinal continua sendo o mesmo.
+  const long = Array.from({ length: 60 }, (_, at) => `D${"abcdefghij"[at % 10]}${"abcdefghij"[Math.floor(at / 10)]}=Leave now\n`).join("");
+  const eightBits = Buffer.concat([latin(own + long), Buffer.from("E=Wait here"), Buffer.from([0x85]), Buffer.from("\n")]);
+  const mixed = adapt(eightBits, wide(other)).bytes;
+  assert.ok(mixed.equals(wide(`${other}${long}E=Wait here…\n`)));
+  // Com muitas letras fora do inglês, é outro alfabeto, e elas sairiam trocadas.
+  assert.equal(adapt(Buffer.from("A=\xcf\xf0\xe8\xe2\nB=\xcf\xee\xea\xe0 now\nC=\xce\xef\xf6\n", "latin1"), wide(other)).done, 0);
+});
+await test("planilha com erro no XML: o original ao lado da tradução não esconde a frase", () => {
+  const row = (n, left, right) => `<Row>\n <Data>${left}</Data>\n <Data>${right}</Data>\n <Data>ID0${n}</Data>\n</Row>\n`;
+  const all = Array.from({ length: 60 }, (_, at) => at + 100);
+  const text = (n) => sentence(n) + ` now ${n}`;
+  const own = `<Table>\n${all.map((n) => row(n, text(n), text(n))).join("")}</Table>`;
+  // Uma marca quebrada no começo, como em traduções feitas à mão, e uma linha que só o jogo tem.
+  const other = `<Table>\n<Data>Nome/Data>\n${all.filter((n) => n !== 130).map((n) => row(n, text(n), `então ${sentence(n, 3)}`)).join("")}</Table>`;
+  const result = T.adaptText(Buffer.from(own), Buffer.from(other));
+  const lines = result.bytes.toString().split("\n");
+  assert.equal(lines.length, own.split("\n").length);
+  const translated = all.filter((n) => own && result.bytes.toString().includes(row(n, text(n), `então ${sentence(n, 3)}`)));
+  assert.ok(translated.length >= 56, String(translated.length));
+  assert.ok(result.bytes.toString().includes(row(130, text(130), text(130))));
 });
 await test("pacote de outra versão: só textos são adaptados; com programa ou dados do jogo, nada", async () => {
   const at = path.join(dir, "adaptar"), jogo = path.join(at, "jogo"), novo = path.join(at, "novo");

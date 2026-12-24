@@ -131,6 +131,39 @@ const spokenPlaces = (text: string, lines: Line[]) =>
     )
   );
 
+/**
+ * Um trecho curto, entre duas linhas certas, com os mesmos comandos nos dois arquivos: cada linha é a sua par, mesmo
+ * que o texto original ainda apareça em outro lugar da tradução (numa coluna ao lado, por exemplo).
+ */
+function pairByShape(
+  own: { text: string; lines: Line[] },
+  other: { text: string; lines: Line[] },
+  shared: (value: string) => boolean
+): [Line, Line][] | null {
+  const isSame =
+    own.lines.length === other.lines.length &&
+    own.lines.length <= MAX_SURE &&
+    own.lines.every(({ frame }, at) => frame === other.lines[at].frame);
+  if (!isSame) return null;
+  return own.lines.map((line, at) => {
+    const twin = other.lines[at];
+    const changed = line.entries.flatMap((entry, item) => {
+      const value = own.text.slice(entry.start, entry.end);
+      const { start, end } = twin.entries[item];
+      const translated = other.text.slice(start, end);
+      // Os dois existem nos dois arquivos: são nomes internos em outra ordem, não uma tradução.
+      return value === translated || (shared(value) && shared(translated))
+        ? []
+        : [item];
+    });
+    const only = ({ frame, entries }: Line) => ({
+      frame,
+      entries: changed.map((item) => entries[item]),
+    });
+    return [only(line), only(twin)];
+  });
+}
+
 /** null = os esqueletos não combinam. */
 export function readAligned(
   own: string,
@@ -140,14 +173,30 @@ export function readAligned(
   const shared = (value: string) =>
     ownValues.has(value) && otherValues.has(value);
   const [a, b] = [linesOf(own, shared), linesOf(other, shared)];
-  const total = a.reduce((sum, { entries }) => sum + entries.length, 0);
-  if (total < 5) return null;
+  const count = (lines: Line[]) =>
+    lines.reduce((sum, { entries }) => sum + entries.length, 0);
+  if (Math.max(count(a), count(b)) < 5) return null;
+  // As mesmas linhas, sem nenhum texto.
+  const [bareA, bareB] = [own, other].map((text) => linesOf(text, () => false));
 
   const pairs: [Line, Line, isSure: boolean][] = [];
   const ranges: Range[] = [[0, a.length, 0, b.length]];
   while (ranges.length) {
     const range = ranges.pop()!;
     const [ownFrom, ownTo, from, to] = range;
+    const shaped = pairByShape(
+      { text: own, lines: bareA.slice(ownFrom, ownTo) },
+      { text: other, lines: bareB.slice(from, to) },
+      shared
+    );
+    if (shaped) {
+      shaped.forEach(([line, twin], at) => {
+        a[ownFrom + at] = line;
+        b[from + at] = twin;
+        pairs.push([line, twin, true]);
+      });
+      continue;
+    }
     const hasText = ({ entries }: Line) => entries.length > 0;
     const left = a.slice(ownFrom, ownTo).filter(hasText);
     const right = b.slice(from, to).filter(hasText);
@@ -186,7 +235,7 @@ export function readAligned(
     (sum, line) => sum + (known.has(line) ? line.entries.length : 0),
     0
   );
-  if (matched < total * 0.5) return null;
+  if (!matched || matched < count(a) * 0.5) return null;
   const spoken = spokenPlaces(own, a);
   const entriesOf = (text: string, lines: Line[], side: string) =>
     lines.flatMap((line, at) =>
