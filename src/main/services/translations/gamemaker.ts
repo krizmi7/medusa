@@ -66,13 +66,14 @@ interface Place {
   /** Posição na lista de frases. */
   index: number;
   text: string;
-  /** O que o código faz antes e depois, com e sem os números. */
+  /** O que o código faz antes e depois, sem e com os números. */
   near: string;
-  exact: string;
+  around: string[];
   codes: string;
   ending: string;
   size: number;
   words: Set<string>;
+  numbers: string;
 }
 
 const CONTEXT = 3;
@@ -117,7 +118,7 @@ function placesOf(
       {
         index,
         text,
-        exact: around.join("|"),
+        around,
         near: around
           .map((token) => (token.startsWith("n:") ? "n" : token))
           .join("|"),
@@ -125,6 +126,7 @@ function placesOf(
         ending: endingOf(text),
         size: Math.log(text.length + 2),
         words: new Set(text.match(/\p{Lu}[\p{L}]{3,}|\d+/gu) ?? []),
+        numbers: (text.match(/\d+(?:\.\d+)*/g) ?? []).join(),
       },
     ];
   });
@@ -132,12 +134,21 @@ function placesOf(
 
 /** O quanto duas frases parecem ser a mesma, uma em cada versão. Abaixo de zero, não são. */
 function likeness(a: Place, b: Place) {
-  let score = a.exact === b.exact ? 2 : a.near === b.near ? 1 : -1;
+  // Ao lado de uma frase, o código de sempre pode ter mudado só os números (posição na tela).
+  const equal =
+    a.around.filter((token, at) => token === b.around[at]).length /
+    (a.around.length || 1);
+  let score = -1;
+  if (equal === 1) score = 2;
+  else if (a.near === b.near) score = 1 + equal / 2;
   if (a.text === b.text) return score + (a.text.length > 3 ? 4 : 1);
   // Uma frase não vira um nome interno, nem o contrário.
   if (isPhrase(a.text) !== isPhrase(b.text)) return -4;
   const gap = Math.abs(a.size - b.size);
-  score += gap < 0.45 ? 1 : gap < 0.8 ? 0 : -2.5;
+  if (gap < 0.45 || Math.abs(a.text.length - b.text.length) <= 4) score += 1;
+  // Bem mais longa: o jogo pode ter passado a montar a frase em pedaços.
+  else score -= gap < 0.8 ? 0.6 : 2.5;
+  if (a.numbers !== b.numbers && a.numbers && b.numbers) score -= 2;
   if (a.ending || b.ending) score += a.ending === b.ending ? 1 : -2;
   if (a.codes || b.codes) score += a.codes === b.codes ? 1 : -0.3;
   let shared = 0;
