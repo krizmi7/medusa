@@ -4,6 +4,7 @@
  * Lê JSON, XML, "nome = valor", tabelas e linhas soltas. Só aponta posições: o arquivo nunca é remontado, então
  * tudo o que não for frase fica idêntico. Testado em scripts/medusa/test-traducoes.mjs.
  */
+import { quotedTexts, readAligned } from "./skeleton";
 
 // ===== Codificação =====
 
@@ -88,6 +89,8 @@ export interface Entry {
 }
 export interface Phrases {
   format: string;
+  /** Os dois arquivos têm as mesmas linhas: nenhuma frase entrou nem saiu. */
+  isWhole?: boolean;
   entries: Entry[];
 }
 
@@ -377,23 +380,30 @@ const READERS: ((text: string) => Phrases | null)[] = [
     (delimiter) => (text: string) => readTable(text, delimiter)
   ),
   readTitled,
-  readLines,
 ];
 
 export const readPhrases = (text: string): Phrases =>
   READERS.reduce<Phrases | null>(
     (found, reader) => found ?? reader(text),
     null
-  )!;
+  ) ?? readLines(text);
 
-/** Lê os dois arquivos do mesmo jeito. null = nenhum formato serve para ambos. */
-export function readBoth(
-  own: string,
-  other: string
-): [Phrases, Phrases] | null {
+/** Lê os dois arquivos do mesmo jeito. */
+export function readBoth(own: string, other: string): [Phrases, Phrases] {
   for (const reader of READERS) {
     const [a, b] = [reader(own), reader(other)];
     if (a && b && a.format === b.format) return [a, b];
   }
-  return null;
+  return readAligned(own, other) ?? [readLines(own), readLines(other)];
 }
+
+const quotedOnly = (text: string): Phrases => ({
+  format: "roteiro",
+  entries: quotedTexts(text).map((entry, at) => ({ ...entry, key: `${at}` })),
+});
+/** Dois roteiros: fora das aspas é código. */
+export const readScripts = (own: string, other: string): [Phrases, Phrases] =>
+  readAligned(own, other) ?? [
+    quotedOnly(own),
+    { format: "roteiro", entries: [] },
+  ];

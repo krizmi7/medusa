@@ -145,6 +145,6 @@ Boa parte do código, dos textos e das ferramentas da Medusa foi escrita com ass
 
 - [Hydra Launcher](https://github.com/hydralauncher/hydra), Copyright © 2024 Los Broxas: o aplicativo original.
 - [Orthrus](https://github.com/mentalblank/orthrus): o fork usado como ponto de partida.
-- [Ludusavi](https://github.com/mtkennerly/ludusavi), [Rclone](https://github.com/rclone/rclone), [libtorrent](https://libtorrent.org), [Tauri](https://tauri.app), [Node.js](https://nodejs.org) e [7-Zip](https://www.7-zip.org).
+- [Ludusavi](https://github.com/mtkennerly/ludusavi), [Rclone](https://github.com/rclone/rclone), [libtorrent](https://libtorrent.org), [Tauri](https://tauri.app), [Node.js](https://nodejs.org), [7-Zip](https://www.7-zip.org) e [innoextract](https://constexpr.org/innoextract/).
 
 Distribuída sob a [licença MIT](LICENSE). Os componentes de terceiros mantêm as próprias licenças.

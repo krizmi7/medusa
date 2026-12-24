@@ -15,7 +15,7 @@ import {
   decodeText,
   encodeText,
   readBoth,
-  readPhrases,
+  readScripts,
   type Decoded,
   type Entry,
 } from "./phrases";
@@ -117,26 +117,31 @@ const groupByKey = (entries: Entry[]) => {
 /** Trocado de propósito por alguns tradutores para o jogo abrir no idioma certo. */
 const LANGUAGE_SETTING = /[/_.@](?:language|locale|idioma|lang)$/i;
 
-/** Junta o arquivo do jogo com o da tradução. null = não é texto. */
+/**
+ * Junta o arquivo do jogo com o da tradução. null = não é texto. Num roteiro (`isScript`), só o que está entre
+ * aspas pode ser frase.
+ */
 export function adaptText(
   gameBytes: Buffer,
-  translatedBytes: Buffer
+  translatedBytes: Buffer,
+  isScript = false
 ): AdaptedText | null {
   const game = decodeText(gameBytes);
   const translated = decodeText(translatedBytes);
   if (!game || !translated) return null;
 
-  const both = readBoth(game.text, translated.text);
-  const own = both?.[0] ?? readPhrases(game.text);
+  const [own, other] = isScript
+    ? readScripts(game.text, translated.text)
+    : readBoth(game.text, translated.text);
   const valueOf = ({ start, end }: Entry) => game.text.slice(start, end);
   const total = own.entries.filter((entry) => isPhrase(valueOf(entry))).length;
   // Não poder juntar não prova nada sobre a versão.
   const untouched = { bytes: gameBytes, done: 0, total, missing: 0 };
   const target = targetEncoding(game, translated);
-  if (!target || !both) return untouched;
+  if (!target) return untouched;
 
   const ownGroups = groupByKey(own.entries);
-  const otherGroups = groupByKey(both[1].entries);
+  const otherGroups = groupByKey(other.entries);
   const pairs: Pair[] = [];
   const settings: Pair[] = [];
   let missing = 0;
@@ -148,7 +153,7 @@ export function adaptText(
       const original = valueOf(entry);
       const isText = isPhrase(original);
       if (!isKnown) {
-        if (isText) missing++;
+        if (isText && !own.isWhole) missing++;
         return;
       }
       const { start, end } = matches[at];
@@ -179,9 +184,15 @@ export function adaptText(
 
 // ===== O pacote inteiro =====
 
-/** Código que o jogo lê: trocar pelo de outra versão quebra o jogo, mesmo quando é texto. */
-const CODE =
-  /\.(?:lua|js|py|c|h|hs|cs|rb|gsc|script|ltx|sh|bat|cmd|ps1|vbs|psc|as|nut|sc|fx|hlsl|glsl|shader|uc|exe|dll|asi)$/i;
+/** Programas: os de outra versão quebram o jogo, e sem eles a tradução pode não funcionar. */
+const CODE = /\.(?:exe|dll|asi)$/i;
+/** Roteiros e código que o jogo lê: vale sempre o dele, só com as frases trocadas. */
+const SCRIPT =
+  /\.(?:lua|js|py|rb|gsc|script|ltx|psc|as|nut|sc|c|h|hs|cs|uc|fx|hlsl|glsl|shader)$/i;
+/** Ferramentas de quem traduziu, que o jogo não usa. */
+const TOOL = /\.(?:sh|bat|cmd|ps1|vbs)$/i;
+/** Quem fez o jogo: não conta para saber quanto dele ficou traduzido. */
+const CREDITS = /credits|creditos|cr\u00e9ditos/i;
 const FONT = /\.(?:ttf|otf|ttc)$/i;
 /** Vídeos e sons: a adaptação é dos textos, e o jogo já tem os dele. */
 const MEDIA =
@@ -232,7 +243,7 @@ export async function adaptPackage(
 
   for (const { name, original, translated } of pairs) {
     signal?.throwIfAborted();
-    if (MEDIA.test(name)) continue;
+    if (MEDIA.test(name) || TOOL.test(name)) continue;
     const contents = await readAll(
       [original, translated],
       GAME_DATA.test(name) ? MAX_GAME_DATA : MAX_TEXT
@@ -256,10 +267,12 @@ export async function adaptPackage(
 
     const adapted = GAME_DATA.test(name)
       ? await adaptGameMaker(own, other, signal)
-      : adaptText(own, other);
+      : adaptText(own, other, SCRIPT.test(name));
     if (!adapted) return null;
-    result.done += adapted.done;
-    result.total += adapted.total;
+    if (!CREDITS.test(path.basename(name))) {
+      result.done += adapted.done;
+      result.total += adapted.total;
+    }
     result.missing += adapted.missing;
     if (adapted.bytes.equals(own)) continue;
     const from = path.join(destination, name);
@@ -272,9 +285,9 @@ export async function adaptPackage(
   }
 
   for (const { name, file } of added) {
-    if (MEDIA.test(name)) continue;
+    if (MEDIA.test(name) || TOOL.test(name)) continue;
     const [bytes] = (await readAll([file])) ?? [];
-    if (!bytes || CODE.test(name)) return null;
+    if (!bytes || CODE.test(name) || SCRIPT.test(name)) return null;
     if (!FONT.test(name) && !pictureHeader(name, bytes) && !decodeText(bytes))
       return null;
     result.files.push({ from: file, name });

@@ -12,7 +12,7 @@ const esbuild = createRequire(path.join(root, "package.json"))("esbuild");
 const dir = await fs.mkdtemp(path.join(os.tmpdir(), "medusa-traducoes-"));
 await esbuild.build({
   stdin: {
-    contents: ["site", "matching", "package", "game-files", "game-facts", "compat", "phrases", "adapt", "gamemaker", "gamemaker-file", "png"].map((name) => `export * from "./${name}";`).join("\n"),
+    contents: ["site", "matching", "package", "game-files", "game-facts", "compat", "phrases", "skeleton", "inno", "adapt", "gamemaker", "gamemaker-file", "png"].map((name) => `export * from "./${name}";`).join("\n"),
     resolveDir: path.join(root, "src/main/services/translations"),
     loader: "ts",
   },
@@ -404,12 +404,61 @@ await test("pacote de outra versão: só textos são adaptados; com programa ou 
   await T.undoTranslation(jogo);
   assert.ok(before.equals(await fs.readFile(path.join(jogo, "loc/a.int"))));
 
-  for (const [name, data] of [["game.dll", "MZ"], ["data.win", Buffer.from([70, 79, 82, 77, 0, 1])], ["scripts/main.lua", "x = 1"]]) {
+  for (const [name, data] of [["game.dll", "MZ"], ["data.win", Buffer.from([70, 79, 82, 77, 0, 1])]]) {
     await write(jogo, name, data);
     await write(novo, name, Buffer.concat([Buffer.from(data), Buffer.from("!")]));
     const extra = { name, original: path.join(jogo, name), translated: path.join(novo, name) };
     assert.equal(await T.adaptPackage([...pairs, extra], [], path.join(at, "pronto")), null, name);
   }
+
+  // Roteiros: o código que fica é o do jogo; ferramentas de quem traduziu não entram; créditos não pesam na conta.
+  const others = [
+    ["scripts/main.lua", "x = 1 -- novo", "x = 1"],
+    ["on.sh", "ls", "ls -l"],
+    ["Credits.int", ids.map((id) => `${id}2=Some Person Here`).join("\n"), "A=1\nB=2\nC=3"],
+  ];
+  const extras = [];
+  for (const [name, own, translated] of others) {
+    await write(jogo, name, own);
+    await write(novo, name, translated);
+    extras.push({ name, original: path.join(jogo, name), translated: path.join(novo, name) });
+  }
+  const mixed = await T.adaptPackage([...pairs, ...extras], [], path.join(at, "pronto"));
+  assert.deepEqual([mixed.done, mixed.total, mixed.files.map(({ name }) => name)], [40, 41, ["loc/a.int"]]);
+});
+await test("roteiro: as frases são casadas pelo que não é traduzido, e o código do jogo não muda", () => {
+  const block = (n, text) => `  *${n}\n  {\n    *sound D_Guard_${n}\n    *subtitle "${text}"\n    *flag "0"\n  }\n`;
+  const all = Array.from({ length: 60 }, (_, at) => at);
+  const own = `require "MenuNovo"\nlocal speed = 3\n${all.filter((n) => n !== 9).map((n) => block(n, sentence(n + 1))).join("")}`;
+  const other = `require "MenuVelho"\nlocal speed = 2\n${all.filter((n) => n !== 30 && n !== 31).map((n) => block(n, `frase ${sentence(n + 1, 3)}`)).join("")}`;
+  const expected = `require "MenuNovo"\nlocal speed = 3\n${all.filter((n) => n !== 9).map((n) => block(n, [8, 29, 30, 31].includes(n) ? sentence(n + 1) : `frase ${sentence(n + 1, 3)}`)).join("")}`;
+  // A frase ao lado de um bloco que entrou ou saiu também fica como está: não há como saber qual das duas é ela.
+  for (const isScript of [true, false]) {
+    const result = T.adaptText(Buffer.from(own), Buffer.from(other), isScript);
+    assert.equal(result.bytes.toString(), expected);
+    assert.deepEqual([result.done, result.total, result.missing], [55, 59, 4]);
+  }
+  // Fora das aspas nada é frase num roteiro, mesmo com cara de nome = valor.
+  const code = (name) => Array.from({ length: 30 }, (_, at) => `value_${at} = Get${name}(Player)`).join("\n");
+  assert.ok(T.adaptText(Buffer.from(code("Old")), Buffer.from(code("New")), true).bytes.equals(Buffer.from(code("Old"))));
+});
+await test("Inno Setup: separa o que vai para o jogo do que é do instalador", async () => {
+  const at = path.join(dir, "inno");
+  const write = async (base, name, data) => { await fs.mkdir(path.dirname(path.join(at, base, name)), { recursive: true }); await fs.writeFile(path.join(at, base, name), data); };
+  for (const name of ["tmp/isgsg.dll", "tmp/splash-jogo.png", "tmp/Carbon.vsf", "app/icone.ico", "app/1-Notes.rtf"]) await write("a", name, "x");
+  await write("a", "app/Text/a.EN", "oi");
+  await write("a", "app/Text/a.EN#Plataforma_Gog", "oi");
+  const good = await T.readInno(path.join(at, "a"));
+  assert.deepEqual([good.simple, good.files], [true, [{ path: "Text/a.EN", size: 2, folder: false }]]);
+  // Opções com conteúdo diferente, remendos e programas auxiliares: só o instalador sabe.
+  await write("a", "app/Text/a.EN#Plataforma_Gog", "tchau");
+  assert.equal((await T.readInno(path.join(at, "a"))).simple, false);
+  for (const name of ["tmp/Traducao/xdelta3.exe", "PatchData/data.pak.xdelta", "tmp/OnFinishCode.bat"]) {
+    await write(name.replaceAll("/", "_"), "app/Text/a.EN", "oi");
+    await write(name.replaceAll("/", "_"), name, "x");
+    assert.equal((await T.readInno(path.join(at, name.replaceAll("/", "_")))).simple, false, name);
+  }
+  await assert.rejects(T.extractInno(path.join(at, "nao-existe"), "x.exe", path.join(at, "z")), /Inno/);
 });
 /** Um jogo do GameMaker de mentira: frases, rotinas, uma fonte, uma página de imagem por fonte e um som. */
 const buildGame = ({ routines, letters, lower = 0, format = 16 }) => {

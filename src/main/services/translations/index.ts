@@ -56,6 +56,7 @@ import {
   type Origin,
   type Snapshot,
 } from "./game-files";
+import { extractInno, innoBinary, readInno, type InnoContents } from "./inno";
 import { runInstaller } from "./installer";
 import {
   findTranslations,
@@ -586,15 +587,17 @@ async function applyDirectly(
 ): Promise<AppliedTranslation | null> {
   const { signal } = job.abort;
   const { game, root } = work;
-  if (installer && installer.kind !== "nsis") {
+  const content = installer
+    ? await openInstaller(installer, `${unpacked}-arquivos`, signal)
+    : { source: unpacked, files: await listFolder(unpacked), simple: true };
+  if (!content) {
     assertVersion(work, []);
     return null;
   }
 
-  const listed = installer
-    ? await listArchive(SevenZip.binaryPath, installer.file).catch(() => [])
-    : await listFolder(unpacked);
-  const plan = planInstaller(listed);
+  const { source } = content;
+  const plan = planInstaller(content.files);
+  plan.simple &&= content.simple;
   if (!plan.files.length) {
     assertVersion(work, []);
     return null;
@@ -608,28 +611,6 @@ async function applyDirectly(
     match.folder,
     plan.simple ? "" : "(só com o instalador)"
   );
-  let source = unpacked;
-  if (installer) {
-    source = `${unpacked}-arquivos`;
-    await fs.rm(source, { recursive: true, force: true });
-    try {
-      await extractArchive(
-        SevenZip.binaryPath,
-        installer.file,
-        source,
-        undefined,
-        signal
-      );
-    } catch (error) {
-      signal.throwIfAborted();
-      logger.warn(
-        "Traduções: o 7-Zip não extraiu tudo; fica com o instalador",
-        error
-      );
-      assertVersion(work, []);
-      return null;
-    }
-  }
   const pairs = pairsOf(plan.files, source, match.folder);
   const wrong = versionProblem(work, pairs);
   const adapted =
@@ -678,6 +659,31 @@ async function applyDirectly(
   return applyFiles(base, files, record, () =>
     update(job, { stage: "aplicando", progress: ++done / files.length })
   );
+}
+
+/** O que há dentro do instalador, sem executá-lo. null = não dá para ver tudo. */
+async function openInstaller(
+  { file, kind }: Installer,
+  destination: string,
+  signal: AbortSignal
+): Promise<InnoContents | null> {
+  await fs.rm(destination, { recursive: true, force: true });
+  const { binaryPath } = SevenZip;
+  try {
+    if (kind === "nsis") {
+      const files = await listArchive(binaryPath, file);
+      await extractArchive(binaryPath, file, destination, undefined, signal);
+      return { source: destination, files, simple: true };
+    }
+    if (kind === "inno") {
+      await extractInno(innoBinary(binaryPath), file, destination, signal);
+      return await readInno(destination);
+    }
+  } catch (error) {
+    signal.throwIfAborted();
+    logger.warn("Traduções: não abriu por dentro; fica o instalador", error);
+  }
+  return null;
 }
 
 /** Leva os textos da tradução para os arquivos do jogo instalado. null = não dá para fazer com segurança. */

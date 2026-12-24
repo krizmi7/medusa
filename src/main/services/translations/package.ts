@@ -3,7 +3,7 @@
  *
  * Quase todos trazem um instalador. Os da Nullsoft (NSIS) deixam ler a lista de arquivos do jogo que eles
  * trocam: comparando com a pasta, a Medusa sabe se a tradução é desta versão e, quando é só troca de
- * arquivos, aplica sozinha. Os outros (Inno Setup, instalador próprio do site) são abertos para a pessoa.
+ * arquivos, aplica sozinha. Os do Inno Setup são vistos em inno.ts; os outros são abertos para a pessoa.
  * Sem Electron nem banco: testado em scripts/medusa/test-traducoes.mjs.
  */
 import { execFile } from "node:child_process";

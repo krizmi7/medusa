@@ -404,6 +404,8 @@ function packageApp() {
   if (process.platform === "win32") {
     copyIfExists(path.join(root, "binaries", "7z.exe"), path.join(resources, "7z.exe"));
     copyIfExists(path.join(root, "binaries", "7z.dll"), path.join(resources, "7z.dll"));
+    for (const file of ["innoextract.exe", "innoextract-LICENSE.txt"])
+      copyIfExists(path.join(root, "binaries", file), path.join(resources, file));
   }
   const extra = path.join(root, "tauri", "extra-resources");
   if (fs.existsSync(extra)) fs.cpSync(extra, resources, { recursive: true });
