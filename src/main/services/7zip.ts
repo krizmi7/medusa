@@ -21,7 +21,7 @@ export interface ExtractionResult {
 }
 
 export class SevenZip {
-  private static readonly binaryPath = app.isPackaged
+  public static readonly binaryPath = app.isPackaged
     ? path.join(process.resourcesPath, binaryName[process.platform])
     : path.join(
         __dirname,

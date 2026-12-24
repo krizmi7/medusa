@@ -5,6 +5,7 @@ import { Ludusavi } from "./ludusavi";
 import { uniteLibraryDuplicates } from "./library-duplicates";
 import { compatibilityReport, setCompatFix } from "./compatibility";
 import * as GameVersions from "./game-versions";
+import * as Translations from "./translations";
 import { achievementOverview, getProgressionSummary, syncAllProgression } from "./progression";
 import { applyAssistantRequest, publishDriveStatus, warmSteamCache, activeSources, matchUnknownTitles, notifyCatalogueUpdated, processPendingSaves, refreshSources, refreshSteamLanguage, driveKeyInfo, checkDriveKey, gameSave, saveInfo, saveVersions, relocateSaves, enrichCustomGames, locateSaves, prefetchArt, preferences, setPreference, store, testDrive, withArt } from "./libre-runtime";
 import { getUserData } from "./user/get-user-data";
@@ -234,6 +235,29 @@ export class HydraApi {
       if (url === "/local/versions/select") return await versions.selectVersion(ref, String(p.id)) as T;
       if (url === "/local/versions/rename") return await versions.renameVersion(ref, String(p.id), String(p.name ?? "")) as T;
       if (url === "/local/versions/remove") return await versions.removeVersion(ref, String(p.id)) as T;
+    }
+    if (url.startsWith("/local/translations")) {
+      // Medusa: traduções feitas por fãs (Central de Traduções).
+      if (typeof p?.shop !== "string" || typeof p?.objectId !== "string") throw Error("Jogo inválido.");
+      const ref = { shop: p.shop as GameShop, objectId: p.objectId };
+      if (url === "/local/translations") {
+        return await Translations.getGameTranslations(ref, {
+          title: String(p.title ?? ""),
+          languages: typeof p.languages === "string" ? p.languages : null,
+        }) as T;
+      }
+      if (url === "/local/translations/job") return Translations.getJob(ref) as T;
+      if (url === "/local/translations/apply") {
+        return await Translations.applyTranslation(ref, {
+          id: String(p.id),
+          file: typeof p.file === "string" ? p.file : undefined,
+          installer: typeof p.installer === "string" ? p.installer : undefined,
+          withoutBackup: p.withoutBackup === true,
+        }) as T;
+      }
+      if (url === "/local/translations/verify") return await Translations.verifyAgain(ref) as T;
+      if (url === "/local/translations/close") return await Translations.closeJob(ref) as T;
+      if (url === "/local/translations/remove") return await Translations.removeTranslation(ref) as T;
     }
     if(url==="/local/drive/assistente"){
       const assistant=path.join(path.dirname(process.execPath),"Assistente-Google-Drive-Medusa.exe");

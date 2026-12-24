@@ -1,0 +1,240 @@
+// Medusa — traduções do Central de Traduções: leitura das postagens, qual serve para qual jogo, conteúdo do
+// instalador e troca de arquivos com volta. Nenhum jogo é tratado à parte. node scripts/medusa/test-traducoes.mjs
+import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { createRequire } from "node:module";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+const esbuild = createRequire(path.join(root, "package.json"))("esbuild");
+const dir = await fs.mkdtemp(path.join(os.tmpdir(), "medusa-traducoes-"));
+await esbuild.build({
+  stdin: {
+    contents: ["site", "matching", "package", "game-files", "game-facts"].map((name) => `export * from "./${name}";`).join("\n"),
+    resolveDir: path.join(root, "src/main/services/translations"),
+    loader: "ts",
+  },
+  bundle: true, format: "esm", platform: "node", outfile: path.join(dir, "alvo.mjs"), logLevel: "error",
+});
+const T = await import(pathToFileURL(path.join(dir, "alvo.mjs")).href);
+const test = async (name, fn) => { await fn(); console.log("ok - " + name); };
+
+const HF = "https://huggingface.co/CentralDeTraducoes/TraducoesPC/resolve/main/";
+const post = (title, { supported = "1.00", date = "14/12/2012", href = `${HF}TRADU%C3%87%C3%95ES%20TG/A/Jogo%20%5BCentralDeTraducoes.net.br%5D.rar?download=true`, extra = "" } = {}) => ({
+  id: { $t: "tag:blogger.com,1999:post-" + title },
+  title: { $t: title },
+  updated: { $t: "2026-01-02T03:04:05.000-03:00" },
+  link: [{ rel: "self", href: "x" }, { rel: "alternate", href: "https://www.centraldetraducoes.net.br/2012/12/jogo.html" }],
+  content: { $t: `<ul><li><b>Plataforma:</b> PC</li><li><b>Versão:</b> 1.2</li><li><b>Versão Suportada:</b> ${supported}</li><li><b>Idioma Suportado:</b> Inglês</li>${date ? `<li><b>Lançamento:</b> ${date}</li>` : ""}<li><b>Tamanho:</b> 82,4 MB</li></ul><div>Créditos Tribo Gamer:</div><div>Tradutor(es): Fulano &amp; Beltrano</div><div>Observações:</div><div>Testada na loja.</div><div>Senha para Descompactar: centraldetraducoes.net.br</div><a href="${href}">DOWNLOAD</a>${extra}` },
+});
+const read = (...args) => T.parseEntry(post(...args));
+const game = (title, date, store = null, versions = []) => ({ title, releaseDate: date ? Date.parse(date) : null, store, versions });
+const verdicts = (facts, list) => T.findTranslations(facts, list).map((item) => [item.translation.title, item.verdict]);
+
+await test("postagem vira tradução com versão, créditos e arquivo", () => {
+  const item = read("Tradução do Jogo d&#39;Ouro – PC [PT-BR]", { supported: "Steam (v1.3) e GOG (v1.4g)" });
+  assert.equal(item.game, "Jogo d'Ouro");
+  assert.deepEqual([item.version, item.supported, item.size, item.released], ["1.2", "Steam (v1.3) e GOG (v1.4g)", "82,4 MB", "2012-12-14"]);
+  assert.equal(item.credits, "Tribo Gamer · Fulano & Beltrano");
+  assert.deepEqual(item.notes, ["Testada na loja."]);
+  assert.deepEqual([item.files[0].name, item.files[0].team], ["Jogo", "Tribo Gamer"]);
+});
+await test("consoles ficam de fora; dublagem, DLC e português de Portugal são reconhecidos", () => {
+  assert.equal(read("Tradução do Jogo – PS2 [PT-BR]"), null);
+  assert.equal(read("Dublagem do Jogo – PC [PT-BR]").kind, "dublagem");
+  assert.equal(read("Tradução + Dublagem do Jogo – PC [PT-BR]").kind, "texto-dublagem");
+  assert.equal(read("Tradução do Jogo – PC [PT-PT]").language, "pt-PT");
+  assert.ok(read("Tradução do Jogo: Ilha (DLC) – PC [PT-BR]").addon);
+});
+await test("só o repositório oficial do site é baixado", () => {
+  for (const href of ["https://huggingface.co/Outro/x/resolve/main/a.rar", "http://huggingface.co/CentralDeTraducoes/a.rar", "https://exemplo.com/CentralDeTraducoes/a.rar", `${HF}a.exe`]) {
+    assert.equal(read("Tradução do Jogo – PC [PT-BR]", { href }).files.length, 0, href);
+  }
+});
+await test("nomes iguais escritos de outro jeito casam; continuação e remasterização, não", () => {
+  const list = ["Jogo II", "Jogo", "Jogo Remastered"].map((name) => read(`Tradução do ${name} – PC [PT-BR]`));
+  assert.deepEqual(verdicts(game("JOGO™ 2", "2012-01-01"), list), [["Tradução do Jogo II – PC [PT-BR]", "boa"]]);
+  assert.deepEqual(verdicts(game("Jogo", "2012-01-01"), list), [["Tradução do Jogo – PC [PT-BR]", "boa"]]);
+  assert.deepEqual(verdicts(game("Outro Jogo", "2012-01-01"), list), []);
+});
+await test("jogo mais novo que a tradução (remake com o mesmo nome) não é indicado", () => {
+  const list = [read("Tradução do Jogo – PC [PT-BR]", { supported: "Todas" })];
+  assert.equal(verdicts(game("Jogo", "2023-01-27"), list)[0][1], "improvavel");
+  assert.equal(verdicts(game("Jogo", "2008-10-20"), list)[0][1], "boa");
+  assert.deepEqual(verdicts(game("Jogo: Gold Edition", "2023-01-27"), list), []);
+});
+await test("dois jogos com o mesmo nome: vale o que o site identifica pelo ano ou por Remake", () => {
+  const list = [
+    read("Tradução do Corrida – PC [PT-BR]", { supported: "Todas", date: "10/09/2026" }),
+    read("Tradução do Corrida (2012) – PC [PT-BR]", { supported: "Todas", date: "28/12/2012" }),
+  ];
+  assert.deepEqual(verdicts(game("Corrida", "2012-10-30"), list).map((item) => item[1]), ["boa", "improvavel"]);
+  assert.equal(verdicts(game("Corrida", "2012-10-30"), list)[0][0], "Tradução do Corrida (2012) – PC [PT-BR]");
+  const remake = [read("Dublagem do Mansão 2 Remake – PC [PT-BR]", { date: "25/01/2025" })];
+  assert.equal(verdicts(game("Mansão 2", "2019-01-24"), remake)[0][1], "boa");
+  assert.deepEqual(verdicts(game("Mansão 2", "1999-01-24"), remake), []);
+});
+await test("versão e loja da instalação são comparadas com as suportadas", () => {
+  const judge = (supported, store, versions) => {
+    const [item] = T.findTranslations(game("Jogo", "2012-01-01", store, versions), [read("Tradução do Jogo – PC [PT-BR]", { supported })]);
+    return [item.verdict, ...item.reasons.slice(1)];
+  };
+  assert.deepEqual(judge("Steam (v1.3) e GOG (v1.4g)", "GOG", ["1.4"]), ["boa", "loja-certa", "versao-certa"]);
+  assert.deepEqual(judge("1.00 até 1.20", null, ["1.10.0.0"]), ["boa", "versao-certa"]);
+  assert.deepEqual(judge("1.00 até 1.20", null, ["1.30"]), ["talvez", "versao-diferente"]);
+  assert.deepEqual(judge("1.10 ou Superior", null, ["2.5"]), ["boa", "versao-certa"]);
+  assert.deepEqual(judge("GOG", "Steam", []), ["talvez", "loja-diferente"]);
+  // 1.0.0.0 é o padrão dos compiladores: não prova versão nenhuma.
+  assert.deepEqual(judge("1.05", null, ["1.0.0.0"]), ["boa", "versao-desconhecida"]);
+  assert.deepEqual(judge("Todas", "Steam", ["9.9"]), ["boa"]);
+});
+await test("português oficial é lido em qualquer idioma da Steam", () => {
+  assert.equal(T.officialPortuguese("English<strong>*</strong>, Portuguese - Brazil, French"), "br");
+  assert.equal(T.officialPortuguese("Inglês<strong>*</strong>, Português (Brasil)<br><strong>*</strong>com áudio"), "br");
+  assert.equal(T.officialPortuguese("English, Portuguese - Portugal"), "pt");
+  assert.equal(T.officialPortuguese("English, Spanish - Spain"), "nao");
+  assert.equal(T.officialPortuguese(""), "desconhecido");
+});
+
+const entries = (...names) => names.map((name) => ({ path: name, size: 1, folder: false }));
+await test("instalador que só troca arquivos é aplicado direto; o resto fica com o instalador", () => {
+  const parts = ["$PLUGINSDIR/modern.bmp", "$PLUGINSDIR/$_1_/a.dll", "$R0", "$R1", "$R2", "Desinstalar a Tradução.exe", "$PROGRAMFILES/x/a.ico"];
+  const plan = T.planInstaller(entries(...parts, "Data/en.pak", "Data/font.dat"));
+  assert.ok(plan.simple);
+  assert.deepEqual(plan.files.map((file) => file.path), ["Data/en.pak", "Data/font.dat"]);
+  for (const extra of ["tr.exe", "a.xdelta", "$INSTDIR$_24_/en.pak", "data/EN.pak", "noname.2", "$R7"]) {
+    assert.ok(!T.planInstaller(entries(...parts, "Data/en.pak", extra)).simple, extra);
+  }
+  assert.ok(!T.planInstaller(entries(...parts)).simple);
+});
+await test("pacote com um instalador por loja usa o da loja do jogo", () => {
+  const list = ["Steam", "GOG"].map((store) => ({ file: `/p/${store}/Instalador.exe`, kind: "nsis" }));
+  assert.equal(T.pickInstaller(list, "GOG"), list[1]);
+  assert.equal(T.pickInstaller(list, "Epic Games"), null);
+  assert.equal(T.pickInstaller(list, null), null);
+});
+
+const newGame = async () => {
+  const folder = await fs.mkdtemp(path.join(dir, "jogo-"));
+  await fs.mkdir(path.join(folder, "bin"), { recursive: true });
+  await fs.mkdir(path.join(folder, "Dados/textos"), { recursive: true });
+  for (const [name, text] of [["bin/jogo.exe", "exe"], ["Dados/textos/en.txt", "hello"], ["Dados/som.dat", "som"]]) await fs.writeFile(path.join(folder, name), text);
+  return folder;
+};
+const content = (folder, name) => fs.readFile(path.join(folder, name), "utf8").catch(() => null);
+const everything = async (folder) => {
+  const { files } = await T.takeSnapshot(folder);
+  const all = {};
+  for (const name of [...files.keys()].sort()) all[name] = [await content(folder, name), files.get(name).size];
+  return all;
+};
+const origin = { id: "1", title: "Tradução", version: "1", updated: "", link: "", file: "" };
+const pack = path.join(dir, "pacote");
+await fs.mkdir(pack);
+await fs.writeFile(path.join(pack, "en"), "olá");
+await fs.writeFile(path.join(pack, "novo"), "fonte");
+const files = [{ from: path.join(pack, "en"), to: "Dados/textos/en.txt" }, { from: path.join(pack, "novo"), to: "Dados/extra/fonte.ttf" }];
+
+await test("a pasta certa do jogo é achada pelos arquivos", async () => {
+  const folder = await newGame();
+  const match = T.matchFolder(folder, path.join(folder, "bin/jogo.exe"), entries("textos/en.txt", "som.dat"));
+  assert.deepEqual([match.folder, match.existing, match.total], [path.join(folder, "Dados"), 2, 2]);
+});
+await test("aplicar e desfazer deixa o jogo idêntico", async () => {
+  const folder = await newGame();
+  const before = await everything(folder);
+  const record = await T.applyFiles(folder, files, origin);
+  assert.equal(await content(folder, "Dados/textos/en.txt"), "olá");
+  assert.equal(await content(folder, "Dados/extra/fonte.ttf"), "fonte");
+  assert.ok(await T.isIntact(folder, record));
+  assert.deepEqual(await T.undoTranslation(folder), { restored: 1, kept: 0 });
+  assert.deepEqual(await everything(folder), before);
+  assert.ok(!(await fs.readdir(folder)).includes(T.KEEP_FOLDER));
+  assert.ok(!(await fs.readdir(path.join(folder, "Dados"))).includes("extra"));
+});
+await test("falha no meio volta tudo como estava", async () => {
+  const folder = await newGame();
+  const before = await everything(folder);
+  await assert.rejects(T.applyFiles(folder, [...files, { from: path.join(pack, "falta"), to: "Dados/som.dat" }], origin));
+  assert.deepEqual(await everything(folder), before);
+  await assert.rejects(T.applyFiles(folder, [{ from: files[0].from, to: "../fora.txt" }], origin), /inválido/);
+});
+await test("arquivo que o jogo atualizou depois não é sobrescrito ao desfazer", async () => {
+  const folder = await newGame();
+  const record = await T.applyFiles(folder, files, origin);
+  await fs.writeFile(path.join(folder, "Dados/textos/en.txt"), "hello v2");
+  await fs.rm(path.join(folder, "Dados/extra/fonte.ttf"));
+  assert.equal(await T.isIntact(folder, record), false);
+  assert.deepEqual(await T.undoTranslation(folder), { restored: 0, kept: 1 });
+  assert.equal(await content(folder, "Dados/textos/en.txt"), "hello v2");
+});
+
+const withInstaller = async (folder, change) => {
+  const before = await T.takeSnapshot(folder);
+  await T.backUp(folder, [...before.files.keys()]);
+  await T.startInstaller(folder, origin, before, true);
+  await change();
+  return before;
+};
+const installer = (folder) => async () => {
+  await fs.writeFile(path.join(folder, "Dados/textos/en.txt"), "traduzido");
+  await fs.writeFile(path.join(folder, "Desinstalar.exe"), "x");
+  await fs.rm(path.join(folder, "Dados/som.dat"));
+};
+await test("instalador original: só o que mudou fica guardado, e desfazer volta tudo", async () => {
+  const folder = await newGame();
+  const original = await everything(folder);
+  const before = await withInstaller(folder, installer(folder));
+  const record = await T.recordInstaller(folder, before, true, origin);
+  assert.deepEqual(record.replaced.map((file) => file.path).sort(), ["Dados/som.dat", "Dados/textos/en.txt"]);
+  assert.deepEqual(record.added.map((file) => file.path), ["Desinstalar.exe"]);
+  assert.equal(await content(folder, `${T.KEEP_FOLDER}/originais/bin/jogo.exe`), null);
+  await T.undoTranslation(folder);
+  assert.deepEqual(await everything(folder), original);
+});
+await test("instalador que não mudou nada é reconhecido", async () => {
+  const folder = await newGame();
+  const before = await withInstaller(folder, async () => fs.utimes(path.join(folder, "bin/jogo.exe"), 1, 1));
+  assert.equal(await T.recordInstaller(folder, before, true, origin), null);
+});
+await test("Medusa fechada com o instalador aberto: termina na próxima vez", async () => {
+  const folder = await newGame();
+  const original = await everything(folder);
+  await withInstaller(folder, installer(folder));
+  await T.recover(folder);
+  assert.equal((await T.readApplied(folder)).added.length, 1);
+  await T.undoTranslation(folder);
+  assert.deepEqual(await everything(folder), original);
+});
+await test("PC desligado no meio da troca ou da cópia: o jogo volta ao original", async () => {
+  const folder = await newGame();
+  const original = await everything(folder);
+  await T.backUp(folder, ["Dados/textos/en.txt"]);
+  await T.recover(folder);
+  assert.deepEqual(await fs.readdir(folder), ["Dados", "bin"]);
+  await T.backUp(folder, ["Dados/textos/en.txt"]);
+  await fs.writeFile(path.join(folder, T.KEEP_FOLDER, "pendente.json"), JSON.stringify({ mode: "automatico", existing: ["Dados/textos/en.txt"], added: ["novo.txt"] }));
+  await fs.writeFile(path.join(folder, "Dados/textos/en.txt"), "meta");
+  await fs.writeFile(path.join(folder, "novo.txt"), "x");
+  await T.recover(folder);
+  assert.deepEqual(await everything(folder), original);
+});
+await test("loja e versão saem da pasta do jogo", async () => {
+  const folder = await newGame();
+  const exe = path.join(folder, "bin/jogo.exe");
+  assert.equal(T.detectStore(folder, exe), null);
+  await fs.writeFile(path.join(folder, "steam_api64.dll"), "");
+  assert.equal(T.detectStore(folder, exe), "Steam");
+  await fs.writeFile(path.join(folder, "goggame-123.info"), "");
+  assert.equal(T.detectStore(folder, exe), "GOG");
+  const info = Buffer.alloc(200);
+  info.set([0xbd, 0x04, 0xef, 0xfe, 0, 0, 1, 0], 40);
+  info.writeUInt32LE((1 << 16) | 2, 48);
+  info.writeUInt32LE(3 << 16, 52);
+  await fs.writeFile(exe, info);
+  assert.deepEqual(T.executableVersions(exe), ["1.2.3"]);
+  assert.deepEqual(T.versionsInName("Jogo v1.4.2 [grupo]"), ["1.4.2"]);
+});
+await fs.rm(dir, { recursive: true, force: true });

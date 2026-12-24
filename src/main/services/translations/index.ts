@@ -1,0 +1,649 @@
+/**
+ * A Medusa — traduções para português do Brasil na página do jogo.
+ *
+ * Junta as partes: a lista do site (catalog), qual serve para o jogo (matching), o pacote (download e
+ * package) e a troca dos arquivos com volta (game-files). Um trabalho por vez; a tela acompanha pelo job.
+ */
+import { clipboard } from "electron";
+import { existsSync } from "node:fs";
+import fs from "node:fs/promises";
+import path from "node:path";
+import { findGameRootFromExe } from "@main/events/helpers/find-game-root";
+import { gamesSublevel, levelKeys } from "@main/level";
+import type {
+  Game,
+  GameShop,
+  GameTranslations,
+  TranslationFile,
+  TranslationJob,
+  TranslationOption,
+} from "@types";
+import { SevenZip } from "../7zip";
+import { isLiteMode } from "../lite-mode";
+import { logger } from "../logger";
+import { customGameSteamAppId } from "../libre-runtime";
+import { getSteamAppDetails } from "../steam";
+import { SystemPath } from "../system-path";
+import { getTranslations } from "./catalog";
+import { downloadPackage, packageInfo } from "./download";
+import { detectStore, executableVersions, versionsInName } from "./game-facts";
+import {
+  applyFiles,
+  backUp,
+  canWrite,
+  discardBackup,
+  hasRoomFor,
+  isIntact,
+  KEEP_FOLDER,
+  readApplied,
+  recordInstaller,
+  recover,
+  startInstaller,
+  takeSnapshot,
+  undoTranslation,
+  type AppliedTranslation,
+  type Origin,
+  type Snapshot,
+} from "./game-files";
+import { runInstaller } from "./installer";
+import {
+  findTranslations,
+  officialPortuguese,
+  type MatchedTranslation,
+} from "./matching";
+import {
+  countExisting,
+  extractArchive,
+  findInstallers,
+  listArchive,
+  matchFolder,
+  pickInstaller,
+  planInstaller,
+  type FolderMatch,
+  type Installer,
+} from "./package";
+import { SITE_DONATION_URL, type Translation } from "./site";
+
+export interface GameRef {
+  shop: GameShop;
+  objectId: string;
+}
+
+/** Parte dos arquivos da tradução que precisa existir no jogo para aplicar sem o instalador. */
+const SURE_MATCH = 0.9;
+const ACTIVE: TranslationJob["stage"][] = [
+  "baixando",
+  "conferindo",
+  "guardando",
+  "aplicando",
+  "instalador",
+];
+
+const keyOf = (ref: GameRef) => levelKeys.game(ref.shop, ref.objectId);
+const getGame = async (ref: GameRef): Promise<Game | null> => {
+  const game = await gamesSublevel.get(keyOf(ref)).catch(() => null);
+  return game && !game.isDeleted ? game : null;
+};
+
+// ===== Pasta do jogo =====
+
+/** Pastas que guardam vários jogos ou o sistema: nunca são "a pasta do jogo". */
+const SHARED_FOLDERS =
+  /^(?:program files(?: \(x86\))?|users|windows|system32|appdata|programdata|steamapps|common|desktop|documents|downloads|games|jogos|área de trabalho|documentos)$/i;
+const isShared = (folder: string) =>
+  path.dirname(folder) === folder || SHARED_FOLDERS.test(path.basename(folder));
+
+async function gameFolder(executable: string): Promise<string | null> {
+  const found = await findGameRootFromExe(executable);
+  if (found && !isShared(found)) return found;
+  const own = path.dirname(executable);
+  return isShared(own) ? null : own;
+}
+
+/** A tradução pode ter partido de uma pasta acima da do executável. */
+async function appliedFolder(root: string) {
+  let folder = root;
+  for (let level = 0; level < 3 && !isShared(folder); level++) {
+    if (existsSync(path.join(folder, KEEP_FOLDER)) && !isBusy(folder)) {
+      await recover(folder).catch((error) =>
+        logger.warn("Traduções: retomar", error)
+      );
+    }
+    if (await readApplied(folder)) return folder;
+    folder = path.dirname(folder);
+  }
+  return null;
+}
+
+// ===== O que existe para um jogo =====
+
+interface Details {
+  name: string;
+  released: number | null;
+  languages: string;
+}
+const detailsCache = new Map<string, Details | null>();
+async function steamDetails(id: string): Promise<Details | null> {
+  if (!detailsCache.has(id)) {
+    const details = await getSteamAppDetails(id, "english");
+    if (!details) return null;
+    const released = Date.parse(`${details.release_date?.date} UTC`);
+    detailsCache.set(id, {
+      name: details.name,
+      released: Number.isNaN(released) ? null : released,
+      languages: details.supported_languages ?? "",
+    });
+  }
+  return detailsCache.get(id) ?? null;
+}
+
+const toOption = ({
+  translation,
+  verdict,
+  reasons,
+}: MatchedTranslation): TranslationOption => ({
+  id: translation.id,
+  title: translation.title,
+  game: translation.game,
+  kind: translation.kind,
+  language: translation.language,
+  version: translation.version,
+  supported: translation.supported,
+  size: translation.size,
+  credits: translation.credits,
+  notes: translation.notes,
+  link: translation.link,
+  verdict,
+  reasons,
+  files: translation.files.map(({ url, name, team }) => ({ url, name, team })),
+});
+
+const isNewer = (
+  applied: AppliedTranslation,
+  translation: Translation | undefined
+) =>
+  !!translation &&
+  (translation.version !== applied.version ||
+    !translation.files.some((file) => file.url === applied.file));
+
+/** Título de download ("Jogo v1.2 [grupo]") → só o nome. */
+const cleanTitle = (title: string) =>
+  title.replace(/\s*[[(]?\bv\.?\s?\d+(?:\.\d+)+.*$/i, "").trim() || title;
+
+export async function getGameTranslations(
+  ref: GameRef,
+  page: { title: string; languages: string | null }
+): Promise<GameTranslations | null> {
+  if (isLiteMode()) return null;
+  const game = await getGame(ref);
+  const executable = game?.executablePath ?? null;
+  const root = executable ? await gameFolder(executable) : null;
+  const folder = root ? await appliedFolder(root) : null;
+  const applied = folder ? await readApplied(folder) : null;
+  const list = await getTranslations();
+
+  const appId =
+    game?.shop === "custom" ? await customGameSteamAppId(game) : ref.objectId;
+  const titles = new Set(
+    [game?.title, page.title].filter(Boolean).map((title) => cleanTitle(title!))
+  );
+  const facts = {
+    store: root && executable ? detectStore(root, executable) : null,
+    versions: executable
+      ? [
+          ...executableVersions(executable),
+          ...versionsInName([root ?? "", game?.title ?? ""].join(" ")),
+        ]
+      : [],
+  };
+  const search = (title: string, releaseDate: number | null) =>
+    findTranslations({ title, releaseDate, ...facts }, list ?? []);
+
+  let options: MatchedTranslation[] = [];
+  let official = officialPortuguese(page.languages);
+  // A data de lançamento (que separa um remake do original) só é pedida quando há o que separar.
+  const isPossible = [...titles].some((title) => search(title, null).length);
+  const details =
+    appId && /^\d+$/.test(appId) && (isPossible || official === "desconhecido")
+      ? await steamDetails(appId)
+      : null;
+  if (details) {
+    if (ref.shop === "custom") titles.add(details.name);
+    if (official === "desconhecido")
+      official = officialPortuguese(details.languages);
+  }
+  for (const title of titles) {
+    options = search(title, details?.released ?? null);
+    if (options.length) break;
+  }
+  // O jogo já vem com textos em português do Brasil: só interessa a dublagem feita por fãs.
+  if (official === "br") {
+    options = options.filter(({ translation }) => translation.kind !== "texto");
+  }
+
+  const source = applied
+    ? list?.find((item) => item.id === applied.id)
+    : undefined;
+  return {
+    official,
+    available: list !== null,
+    installed: !!root,
+    folder: folder ?? root,
+    store: facts.store,
+    options: options.map(toOption),
+    applied: applied && {
+      id: applied.id,
+      title: applied.title,
+      version: applied.version,
+      link: applied.link,
+      appliedAt: applied.appliedAt,
+      undo: applied.undo,
+      intact: await isIntact(folder!, applied),
+      update: isNewer(applied, source) ? source!.version : null,
+    },
+    donationUrl: SITE_DONATION_URL,
+    job: jobs.get(keyOf(ref))?.view ?? null,
+  };
+}
+
+// ===== Trabalho em andamento =====
+
+interface Job {
+  view: TranslationJob;
+  abort: AbortController;
+  folder: string | null;
+  /** O instalador fechou sem mudar nada: guarda o que é preciso para conferir de novo. */
+  waiting: { before: Snapshot; backedUp: boolean; origin: Origin } | null;
+}
+
+const jobs = new Map<string, Job>();
+const isActive = (job: Job | undefined) =>
+  !!job && ACTIVE.includes(job.view.stage);
+const isBusy = (folder: string) =>
+  [...jobs.values()].some(
+    (job) => job.folder === folder && (isActive(job) || job.waiting)
+  );
+
+export const getJob = (ref: GameRef) => jobs.get(keyOf(ref))?.view ?? null;
+
+const workFolder = (id: string) =>
+  path.join(
+    SystemPath.getPath("temp"),
+    "medusa-traducoes",
+    id.replace(/\D/g, "").slice(-19) || "pacote"
+  );
+
+async function assertClosed(ref: GameRef) {
+  const { gamesPlaytime } = await import("../process-watcher");
+  if (gamesPlaytime.has(keyOf(ref)))
+    throw new Error("Feche o jogo antes de mexer na tradução");
+}
+
+export interface ApplyRequest {
+  /** Postagem do site. */
+  id: string;
+  file?: string;
+  /** Instalador escolhido, quando o pacote traz um para cada loja. */
+  installer?: string;
+  /** A pessoa aceitou continuar sem cópia de segurança (falta de espaço). */
+  withoutBackup?: boolean;
+}
+
+export async function applyTranslation(ref: GameRef, request: ApplyRequest) {
+  const key = keyOf(ref);
+  if ([...jobs.values()].some(isActive)) {
+    throw new Error(
+      "Já existe uma tradução sendo aplicada. Espere ela terminar."
+    );
+  }
+  const game = await getGame(ref);
+  if (!game?.executablePath) {
+    throw new Error(
+      "Instale o jogo e escolha o executável dele antes de traduzir"
+    );
+  }
+  await assertClosed(ref);
+  const root = await gameFolder(game.executablePath);
+  if (!root)
+    throw new Error("Não foi possível saber qual é a pasta deste jogo");
+
+  const translation = (await getTranslations())?.find(
+    (item) => item.id === request.id
+  );
+  const file =
+    translation?.files.find((item) => item.url === request.file) ??
+    translation?.files[0];
+  if (!translation || !file)
+    throw new Error("Esta tradução não está mais na lista do site");
+
+  await discardWaiting(jobs.get(key));
+  const job: Job = {
+    view: {
+      stage: "baixando",
+      id: translation.id,
+      progress: 0,
+      message: null,
+      folder: root,
+      installers: [],
+    },
+    abort: new AbortController(),
+    folder: root,
+    waiting: null,
+  };
+  jobs.set(key, job);
+  void run(job, { game, root, translation, file, request }).catch((error) => {
+    const cancelled = job.abort.signal.aborted;
+    if (!cancelled) logger.error("Traduções", translation.title, error);
+    update(job, {
+      stage: cancelled ? "cancelado" : "erro",
+      message: cancelled ? null : friendlyError(error),
+    });
+  });
+  return job.view;
+}
+
+const update = (job: Job, change: Partial<TranslationJob>) => {
+  job.view = { ...job.view, progress: 0, ...change };
+};
+
+const friendlyError = (error: unknown) => {
+  const { code, message } = error as NodeJS.ErrnoException;
+  if (code === "EBUSY")
+    return "Um arquivo do jogo está em uso. Feche o jogo e tente de novo.";
+  if (code === "EPERM" || code === "EACCES") {
+    return "O Windows não deixou mexer na pasta do jogo. Feche o jogo e confira se a pasta não está protegida.";
+  }
+  if (code === "ENOSPC") return "Falta espaço no disco para aplicar a tradução";
+  if (/fetch failed|network|aborted|timeout/i.test(message ?? "")) {
+    return "Não foi possível baixar a tradução. Confira a internet e tente de novo.";
+  }
+  if (/^7-Zip/.test(message ?? ""))
+    return "Não foi possível abrir o pacote desta tradução";
+  return message || "Algo deu errado ao aplicar a tradução";
+};
+
+interface Work {
+  game: Game;
+  root: string;
+  translation: Translation;
+  file: TranslationFile;
+  request: ApplyRequest;
+}
+
+async function run(job: Job, work: Work) {
+  const { translation, file, request } = work;
+  const { signal } = job.abort;
+  const folder = workFolder(translation.id);
+
+  const info = await packageInfo(file.url, signal);
+  await fs.mkdir(folder, { recursive: true });
+  // Pacote, conteúdo dele e conteúdo do instalador.
+  if (!(await hasRoomFor(folder, info.size * 4))) {
+    throw Object.assign(new Error("Falta espaço"), { code: "ENOSPC" });
+  }
+  const archive = path.join(
+    folder,
+    `pacote${path.extname(new URL(file.url).pathname)}`
+  );
+  await downloadPackage(
+    file.url,
+    archive,
+    info,
+    (received) => info.size && update(job, { progress: received / info.size }),
+    signal
+  );
+
+  update(job, { stage: "conferindo" });
+  const unpacked = path.join(folder, "pacote");
+  await fs.rm(unpacked, { recursive: true, force: true });
+  await extractArchive(
+    SevenZip.binaryPath,
+    archive,
+    unpacked,
+    translation.password,
+    signal
+  );
+
+  const installers = findInstallers(unpacked);
+  const nameOf = (item: Installer) => path.relative(unpacked, item.file);
+  const installer =
+    installers.find((item) => nameOf(item) === request.installer) ??
+    pickInstaller(
+      installers,
+      detectStore(work.root, work.game.executablePath!)
+    );
+  if (!installer && installers.length) {
+    update(job, { stage: "escolher", installers: installers.map(nameOf) });
+    return;
+  }
+
+  // Tradução aplicada antes sai primeiro: a cópia de segurança é sempre do jogo original.
+  const previous = await appliedFolder(work.root);
+  if (previous && (await readApplied(previous))?.undo)
+    await undoTranslation(previous);
+
+  const origin: Origin = {
+    id: translation.id,
+    title: translation.title,
+    version: translation.version,
+    updated: translation.updated,
+    link: translation.link,
+    file: file.url,
+  };
+  const applied =
+    (await applyDirectly(job, work, origin, installer, unpacked)) ??
+    (installer ? await applyWithInstaller(job, work, origin, installer) : null);
+  if (applied) {
+    update(job, { stage: "pronto", message: null });
+    await fs
+      .rm(folder, { recursive: true, force: true })
+      .catch(() => undefined);
+  } else if (!installer) {
+    // Pacote sem instalador que não se encaixa na pasta: a pessoa segue as instruções da postagem.
+    update(job, { stage: "pasta", folder: unpacked });
+  }
+}
+
+/** Troca os arquivos sem abrir instalador nenhum. null = não há certeza suficiente para isso. */
+async function applyDirectly(
+  job: Job,
+  { game, root }: Work,
+  origin: Origin,
+  installer: Installer | null,
+  unpacked: string
+): Promise<AppliedTranslation | null> {
+  const { signal } = job.abort;
+  if (installer && installer.kind !== "nsis") return null;
+
+  const listed = installer
+    ? await listArchive(SevenZip.binaryPath, installer.file).catch(() => [])
+    : await listFolder(unpacked);
+  const plan = planInstaller(listed);
+  if (!plan.files.length) return null;
+
+  const match = bestFolder(root, game.executablePath!, plan.files);
+  logger.info(
+    "Traduções:",
+    origin.title,
+    `${match.existing}/${match.total} arquivos existem em`,
+    match.folder,
+    plan.simple ? "" : "(só com o instalador)"
+  );
+  if (!plan.simple || match.existing < match.total * SURE_MATCH) return null;
+  if (!(await canWrite(match.folder))) {
+    throw Object.assign(new Error("Sem permissão"), { code: "EPERM" });
+  }
+
+  let source = unpacked;
+  if (installer) {
+    source = `${unpacked}-arquivos`;
+    await fs.rm(source, { recursive: true, force: true });
+    await extractArchive(
+      SevenZip.binaryPath,
+      installer.file,
+      source,
+      undefined,
+      signal
+    );
+  }
+  const files = plan.files.map((entry) => ({
+    from: path.join(source, entry.path),
+    to: entry.path,
+  }));
+  // Tudo precisa ter saído do pacote antes de tocar no jogo.
+  for (const { from } of files) await fs.access(from);
+  signal.throwIfAborted();
+
+  job.folder = match.folder;
+  let done = 0;
+  update(job, { stage: "aplicando", folder: match.folder });
+  return applyFiles(match.folder, files, origin, () =>
+    update(job, { stage: "aplicando", progress: ++done / files.length })
+  );
+}
+
+async function listFolder(
+  folder: string,
+  prefix = ""
+): ReturnType<typeof listArchive> {
+  const entries = await fs.readdir(folder, { withFileTypes: true });
+  const lists = await Promise.all(
+    entries.map(async (entry) =>
+      entry.isDirectory()
+        ? listFolder(path.join(folder, entry.name), `${prefix}${entry.name}/`)
+        : [{ path: prefix + entry.name, size: 0, folder: false }]
+    )
+  );
+  return lists.flat().filter((entry) => !/^SENHA\.txt$/i.test(entry.path));
+}
+
+/** A melhor pasta dentro do jogo ou, se os caminhos começarem antes, uma acima dela. */
+function bestFolder(
+  root: string,
+  executable: string,
+  files: Parameters<typeof matchFolder>[2]
+) {
+  let best: FolderMatch = matchFolder(root, executable, files);
+  let folder = path.dirname(root);
+  for (let level = 0; level < 2 && !isShared(folder); level++) {
+    // Só a própria pasta de cima, nunca as outras que ela tem dentro (outros jogos).
+    const existing = countExisting(folder, files);
+    if (existing > best.existing)
+      best = { folder, existing, total: files.length };
+    folder = path.dirname(folder);
+  }
+  return best;
+}
+
+async function applyWithInstaller(
+  job: Job,
+  { root, request }: Work,
+  origin: Origin,
+  installer: Installer
+): Promise<AppliedTranslation | null> {
+  const { signal } = job.abort;
+  if (!(await canWrite(root)))
+    throw Object.assign(new Error("Sem permissão"), { code: "EPERM" });
+
+  const before = await takeSnapshot(root);
+  const backedUp = !request.withoutBackup;
+  if (backedUp) {
+    if (!(await hasRoomFor(root, before.bytes))) {
+      update(job, { stage: "sem-espaco" });
+      return null;
+    }
+    let copied = 0;
+    update(job, { stage: "guardando" });
+    try {
+      await backUp(
+        root,
+        [...before.files.keys()],
+        (relative) => {
+          copied += before.files.get(relative)?.size ?? 0;
+          update(job, { stage: "guardando", progress: copied / before.bytes });
+        },
+        signal
+      );
+    } catch (error) {
+      await discardBackup(root);
+      throw error;
+    }
+  }
+  await startInstaller(root, origin, before, backedUp);
+
+  clipboard.writeText(root);
+  update(job, { stage: "instalador", folder: root });
+  job.waiting = { before, backedUp, origin };
+  const opened = await runInstaller(installer, root);
+  return verify(
+    job,
+    opened
+      ? null
+      : "A permissão do Windows para abrir o instalador não foi dada"
+  );
+}
+
+/** Vê o que o instalador mudou no jogo. */
+async function verify(job: Job, reason: string | null = null) {
+  if (!job.waiting) return null;
+  const { before, backedUp, origin } = job.waiting;
+  update(job, { stage: "conferindo" });
+  const applied = await recordInstaller(job.folder!, before, backedUp, origin);
+  if (!applied) {
+    update(job, { stage: "nada-mudou", message: reason });
+    return null;
+  }
+  job.waiting = null;
+  return applied;
+}
+
+async function discardWaiting(job: Job | undefined) {
+  if (!job?.waiting || !job.folder) return;
+  const { before, backedUp, origin } = job.waiting;
+  // Algo pode ter mudado depois da última conferência: nesse caso a cópia continua valendo.
+  if (!(await recordInstaller(job.folder, before, backedUp, origin)))
+    await discardBackup(job.folder);
+  job.waiting = null;
+}
+
+/** O instalador terminou depois de a Medusa ter conferido: confere de novo. */
+export async function verifyAgain(ref: GameRef) {
+  const job = jobs.get(keyOf(ref));
+  if (job && !isActive(job) && (await verify(job)))
+    update(job, { stage: "pronto", message: null });
+  return job?.view ?? null;
+}
+
+/** Cancela o que está em andamento ou fecha o aviso do que terminou. */
+export async function closeJob(ref: GameRef) {
+  const key = keyOf(ref);
+  const job = jobs.get(key);
+  if (!job) return null;
+  if (isActive(job)) {
+    // Com os arquivos do jogo sendo trocados ou o instalador aberto, não há como parar no meio.
+    if (job.view.stage !== "aplicando" && job.view.stage !== "instalador")
+      job.abort.abort();
+    return job.view;
+  }
+  await discardWaiting(job);
+  jobs.delete(key);
+  return null;
+}
+
+export async function removeTranslation(ref: GameRef) {
+  if (isActive(jobs.get(keyOf(ref))))
+    throw new Error("Espere a tradução terminar de ser aplicada");
+  await assertClosed(ref);
+  const game = await getGame(ref);
+  const root = game?.executablePath
+    ? await gameFolder(game.executablePath)
+    : null;
+  const folder = root ? await appliedFolder(root) : null;
+  if (!folder)
+    throw new Error("Nenhuma tradução aplicada pela Medusa neste jogo");
+  try {
+    return await undoTranslation(folder);
+  } catch (error) {
+    throw new Error(friendlyError(error));
+  }
+}

@@ -11,7 +11,12 @@ import path from "node:path";
 /** Cria a pasta escolhida (um disco novo ainda não tem a dela) e diz se dá para gravar nela. */
 export const ensureDownloadFolder = async (folder: string) => {
   try {
-    await fs.mkdir(folder, { recursive: true });
+    // Raiz de um disco (E:\\): já existe, e o Windows recusa "criar" mesmo assim.
+    const exists = await fs.stat(folder).then(
+      (info) => info.isDirectory(),
+      () => false
+    );
+    if (!exists) await fs.mkdir(folder, { recursive: true });
     // No Windows só uma gravação de verdade mostra se a pasta aceita arquivos.
     await fs.rmdir(await fs.mkdtemp(path.join(folder, ".medusa-")));
     return true;
