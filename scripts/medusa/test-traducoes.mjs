@@ -412,6 +412,16 @@ await test("pacote de outra versão: só textos são adaptados; com programa ou 
     assert.equal(await T.adaptPackage([...pairs, extra], [], path.join(at, "pronto")), null, name);
   }
 
+  // Uma tela em JPG vem junto se tiver o mesmo tamanho; de outro tamanho, fica a do jogo.
+  const jpeg = (width, end) => Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 4, 1, 1, 0xff, 0xc0, 0, 8, 8, 1, 0, 0, width, 3, end, 0xff, 0xd9]);
+  for (const [width, isTaken] of [[50, true], [60, false]]) {
+    await write(jogo, "tela.jpg", jpeg(50, 1));
+    await write(novo, "tela.jpg", jpeg(width, 2));
+    const screen = { name: "tela.jpg", original: path.join(jogo, "tela.jpg"), translated: path.join(novo, "tela.jpg") };
+    const ready = await T.adaptPackage([...pairs, screen], [], path.join(at, "pronto"));
+    assert.equal(ready.files.some(({ name }) => name === "tela.jpg"), isTaken);
+  }
+
   // Roteiros: o código que fica é o do jogo; ferramentas de quem traduziu não entram; créditos não pesam na conta.
   const others = [
     ["scripts/main.lua", "x = 1 -- novo", "x = 1"],

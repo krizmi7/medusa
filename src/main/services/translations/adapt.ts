@@ -206,12 +206,25 @@ const MIN_PHRASES = 20;
 /** Com menos que isto em português, o jogo ficaria misturado demais. */
 const MIN_COVERAGE = 0.7;
 
+/** Altura, largura e cores de um JPG, no primeiro bloco SOF. Vazio = não é um JPG que dê para ler. */
+function jpegFrame(bytes: Buffer): Buffer {
+  for (let at = 2; at + 10 <= bytes.length && bytes[at] === 0xff; ) {
+    const marker = bytes[at + 1];
+    const isFrame =
+      marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker);
+    if (isFrame) return bytes.subarray(at + 5, at + 10);
+    at += 2 + bytes.readUInt16BE(at + 2);
+  }
+  return Buffer.alloc(0);
+}
+
 /** Tamanho e formato da imagem, que o jogo espera encontrar iguais. */
 const pictureHeader = (name: string, bytes: Buffer) => {
   if (/\.png$/i.test(name)) return bytes.subarray(16, 26);
   if (/\.dds$/i.test(name)) return bytes.subarray(0, 128);
   if (/\.tga$/i.test(name)) return bytes.subarray(0, 18);
   if (/\.bmp$/i.test(name)) return bytes.subarray(14, 34);
+  if (/\.jpe?g$/i.test(name)) return jpegFrame(bytes);
   return null;
 };
 
@@ -258,7 +271,7 @@ export async function adaptPackage(
     }
     const picture = pictureHeader(name, own);
     if (picture) {
-      if (picture.equals(pictureHeader(name, other)!))
+      if (picture.length && picture.equals(pictureHeader(name, other)!))
         result.files.push({ from: translated, name });
       // Sem a fonte da tradução, os acentos podem sumir.
       else if (FONT_NAME.test(name)) return null;
