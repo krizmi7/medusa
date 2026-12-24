@@ -65,6 +65,23 @@ await test("jogo mais novo que a tradução (remake com o mesmo nome) não é in
   assert.equal(verdicts(game("Jogo", "2008-10-20"), list)[0][1], "boa");
   assert.deepEqual(verdicts(game("Jogo: Gold Edition", "2023-01-27"), list), []);
 });
+await test("clássico que chegou à loja anos depois é o mesmo jogo; os requisitos separam do remake", () => {
+  const list = [read("Tradução do Jogo – PC [PT-BR]", { supported: "1.00 e Steam", date: "22/07/2005" })];
+  const at = (date, requirements, title = "Jogo") => T.findTranslations({ ...game(title, date), requirements }, list)[0]?.verdict;
+  assert.equal(at("2008-01-04", "<strong>Memory:</strong> 256MB of RAM"), "boa");
+  assert.equal(at("2025-10-14", "Memory: 256 MB"), "boa");
+  assert.equal(at("2008-01-04", null), "boa");
+  assert.equal(at("2023-01-19", "Memory: 8 GB RAM"), "improvavel");
+  assert.equal(at("2023-01-19", null), "improvavel");
+  assert.equal(at("2023-01-19", "Memory: 8 GB RAM", "Jogo – The Definitive Edition"), undefined);
+});
+await test("o mesmo jogo escrito ou vendido com outro nome", () => {
+  const same = (site, store, date = "2012-12-01") => T.findTranslations(game(store, date), [read(`Tradução do ${site} – PC [PT-BR]`)])[0]?.verdict ?? null;
+  for (const [site, store] of [["S.O.M.B.R.A.", "SOMBRA"], ["Bio Vale", "BioVale"], ["Vale V", "Vale 5"], ["Vale: A Torre", "Vale Classic: A Torre"], ["Vale 12 (A Experiência)", "A Experiência"], ["Vale", "Vale (2003 re-release)"], ["Vale", "Vale 光明重影"]]) assert.equal(same(site, store), "boa", `${site} = ${store}`);
+  for (const [site, store] of [["Vale", "Vale: Full Clip Edition"], ["Vale", "Vale - Nightmare Edition"], ["Vale 3", "Vale™ 3 N7 Digital Deluxe Edition (2012)"], ["Vale: Peste", "Vale: Peste Gold Edition"], ["Vale", "Vale Enhanced"], ["Vale", "Vale I & II"], ["Vale II", "Vale I & II"], ["Vale - Steam Special Edition", "Vale"], ["Vale: HD Remaster", "Vale"]]) assert.equal(same(site, store), "talvez", `${site} ~ ${store}`);
+  for (const [site, store] of [["Vale", "Vale: Peste Gold Edition"], ["Vale", "Vale 2 Gold Edition"], ["Vale", "Vale Remastered"], ["Vale Remastered", "Vale"], ["Vale", "Vale: Human Revolution - Director's Cut"], ["Vale", "Vale 2"]]) assert.equal(same(site, store), null, `${site} x ${store}`);
+  assert.equal(same("Vale", "Vale Enhanced", "2025-05-20"), null);
+});
 await test("dois jogos com o mesmo nome: vale o que o site identifica pelo ano ou por Remake", () => {
   const list = [
     read("Tradução do Corrida – PC [PT-BR]", { supported: "Todas", date: "10/09/2026" }),

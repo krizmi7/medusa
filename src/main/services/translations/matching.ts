@@ -10,6 +10,8 @@ export interface GameFacts {
   title: string;
   /** Lançamento do jogo na loja, em milissegundos. */
   releaseDate: number | null;
+  /** Requisitos mínimos na loja, em inglês. */
+  requirements?: string | null;
   store: Store | null;
   /** Versões achadas na instalação (.exe, pasta, título do download). */
   versions: string[];
@@ -33,9 +35,11 @@ export interface MatchedTranslation {
 }
 
 const ROMAN: Record<string, string> = {
+  i: "1",
   ii: "2",
   iii: "3",
   iv: "4",
+  v: "5",
   vi: "6",
   vii: "7",
   viii: "8",
@@ -45,6 +49,7 @@ const ROMAN: Record<string, string> = {
   xiii: "13",
   xiv: "14",
   xv: "15",
+  zero: "0",
 };
 
 const words = (title: string) =>
@@ -52,6 +57,8 @@ const words = (title: string) =>
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/[™®©]/g, "")
+    // F.E.A.R. → FEAR
+    .replace(/(?:\b\p{L}\.){2,}/gu, (initials) => initials.replaceAll(".", ""))
     .toLowerCase()
     .replace(/['’´`]/g, "")
     .replace(/&/g, " and ")
@@ -62,26 +69,87 @@ const words = (title: string) =>
 
 /** Ano entre parênteses: diz de qual jogo com esse nome se trata, mas não faz parte do nome. */
 const YEAR = /\s*\((\d{4})\)\s*$/;
+const PARENTHESES = /\s*\(([^()]*)\)\s*$/;
+const BRAND = /^(?:disney(?:[\s•·./-]*pixar)?|marvel)(?:'s|’s)?[\s•·:-]+/i;
 
-/** Nome comparável: sem acentos, símbolos, artigos de marca e numerais romanos. */
-export const gameKey = (title: string) =>
-  words(
-    title
-      .replace(YEAR, "")
-      .replace(/\s*\((?:classic|original)\)\s*$/i, "")
-      .replace(/^(?:disney|marvel)(?:'s|’s)?\s+/i, "")
-  ).join(" ");
+/** Nome comparável: sem acentos, símbolos, marcas, observações entre parênteses e numerais romanos. */
+export const gameKey = (title: string) => {
+  // "Evil Genome 光明重影": o nome repetido em outro alfabeto não conta.
+  const latin = /[a-z]/i.test(title)
+    ? title.replace(/[^\p{Script=Latin}\p{N}\p{P}\p{S}\s]/gu, " ")
+    : title;
+  const name = words(latin.replace(PARENTHESES, "").replace(BRAND, ""));
+  // "Serious Sam Classic: The First Encounter" é o jogo original, com o nome que a loja deu ao relançar.
+  return name.filter((word, index) => !index || word !== "classic").join(" ");
+};
+/** Para comparar: "Bio Shock" e "BioShock" são o mesmo nome. */
+const sameName = (a: string, b: string) =>
+  a.replaceAll(" ", "") === b.replaceAll(" ", "");
 
 /**
  * Edições que são o mesmo jogo com extras. "Remastered", "Remake", "Redux", "HD" e "Enhanced" NÃO entram:
  * são outros arquivos, e a tradução de um não serve no outro.
  */
-const EDITIONS =
-  /\b(?:(?:game of the year|goty|gold|complete|ultimate|deluxe|premium|special|legendary|extended|definitive|collectors|directors|anniversary)(?: (?:edition|collection|season|cut|bundle))?|complete season|\d+th anniversary edition|and dlc.*)$/;
-export const baseKey = (title: string) => {
-  const key = gameKey(title);
-  const base = key.replace(EDITIONS, "").trim();
-  return base.length > 1 ? base : key;
+const KNOWN_EDITION = String.raw`(?:(?:game of the year|goty|gold|complete|ultimate|deluxe|premium|platinum|special|legendary|extended|definitive|collectors|directors|anniversary|\d+th anniversary)(?: (?:edition|collection|season|cut|bundle|pack))?|collection|compilation|season (?:one|1)|episode 1)`;
+const OTHER_FILES = /\b(?:enhanced|remaster\p{L}*|remake|redux|hd|vr)\b/iu;
+const KNOWN_ENDING = new RegExp(` (?:the |steam )?${KNOWN_EDITION}$`);
+const DLC_ENDING = / (?:(?:and|\+) .*dlc.*|\+ .*)$/;
+/** "Dead Island: Riptide Definitive Edition": antes da edição há um nome, e a pontuação faz parte dele. */
+const NAMED_SUBTITLE = new RegExp(
+  `^(?!(?:the|steam) ${KNOWN_EDITION}$).+ ${KNOWN_EDITION}$`
+);
+
+/** O nome sem a edição. São vários porque as lojas escrevem de jeitos diferentes. */
+export function baseKeys(title: string): string[] {
+  const plain = title
+    .replace(PARENTHESES, "")
+    .replace(/\s*\(\d{4}\)\s+edition$/i, "");
+  const keys = [gameKey(title), gameKey(plain).replace(DLC_ENDING, "")];
+  keys.push(keys[1].replace(KNOWN_ENDING, ""));
+
+  // "Bulletstorm: Full Clip Edition", "Killer is Dead - Nightmare Edition".
+  const cut = /^(.*\S)\s*(?::|\s[-–—])\s+(.+)$/.exec(plain);
+  const subtitle = cut ? gameKey(cut[2]) : "";
+  if (cut && !OTHER_FILES.test(subtitle)) {
+    const isEdition =
+      / (?:edition|cut)$/.test(subtitle) && !NAMED_SUBTITLE.test(subtitle);
+    if (
+      isEdition ||
+      new RegExp(`^(?:the |steam )?${KNOWN_EDITION}$`).test(subtitle)
+    )
+      keys.push(gameKey(cut[1]));
+  }
+  return [...new Set(keys)].filter((key) => key.length > 1);
+}
+
+/** "Mass Effect 3 N7 Digital Deluxe Edition": o nome inteiro, seguido do nome da edição. */
+function isNamedEdition(title: string, name: string) {
+  // Com ":" depois do nome, o que vem é outro jogo da série ("Deus Ex: Human Revolution…").
+  const key = gameKey(
+    title.replace(PARENTHESES, "").replace(/:|\s[-–—]\s/g, " 0 ")
+  );
+  const plain = name.split(" ").length;
+  const parts = key.split(" ");
+  const nameParts = parts.filter((part) => part !== "0");
+  const rest = nameParts.slice(plain);
+  return (
+    nameParts.slice(0, plain).join(" ") === name &&
+    rest.length > 0 &&
+    rest.length <= 5 &&
+    rest.at(-1) === "edition" &&
+    !/^\d/.test(rest[0]) &&
+    !OTHER_FILES.test(rest.join(" ")) &&
+    !parts.slice(-rest.length - 1).includes("0")
+  );
+}
+
+/** "eXperience 112 (The Experiment)": o jogo saiu com dois nomes. */
+const otherName = (title: string) => {
+  const inside = PARENTHESES.exec(title)?.[1] ?? "";
+  return /\p{L}{4}/u.test(inside) &&
+    !/steam|gog|epic|edition|classic|original|release|dlc/i.test(inside)
+    ? gameKey(inside)
+    : null;
 };
 
 const STORES: [Store, RegExp][] = [
@@ -175,6 +243,53 @@ const DAY = 86_400_000;
 const REMAKE = / remake$/;
 const REMAKE_ERA = Date.UTC(2015, 0, 1);
 
+/** Relançamento da mesma época que tomou o lugar do original na loja. "Remastered" é sempre outro jogo. */
+const RELEASE_NAME =
+  / (?:enhanced(?: edition)?|(?:ultimate )?hd(?: edition| remaster)?)$/;
+
+/** Mesmo jogo, vendido com outro nome: edição com extras, relançamento da mesma época ou coletânea. */
+function isOtherEdition(
+  title: string,
+  translated: string,
+  gapDays: number | null
+) {
+  const names = baseKeys(translated);
+  if (baseKeys(title).some((key) => names.some((name) => sameName(key, name))))
+    return true;
+
+  const [key, name] = [gameKey(title), gameKey(translated)];
+  if (isNamedEdition(title, name)) return true;
+  if (gapDays !== null && Math.abs(gapDays) < 550) {
+    if (sameName(key.replace(RELEASE_NAME, ""), name)) return true;
+    if (!/enhanced/.test(name) && sameName(name.replace(RELEASE_NAME, ""), key))
+      return true;
+  }
+  // "Shenmue I & II" traz o "Shenmue" e o "Shenmue II".
+  const pair = /^(.+) 1 and 2$/.exec(key)?.[1];
+  return !!pair && [pair, `${pair} 1`, `${pair} 2`].includes(name);
+}
+
+/** Memória mínima (MB) → a partir de que ano os jogos passaram a pedir tanto. */
+const MEMORY_YEARS: [number, number][] = [
+  [512, 2003],
+  // Clássicos relançados hoje costumam declarar 1 ou 2 GB, mesmo rodando com menos.
+  [2048, 2006],
+  [4096, 2011],
+  [8192, 2014],
+  [Infinity, 2019],
+];
+/** O jogo não pode ser mais antigo que os requisitos dele. */
+function hardwareYear(requirements: string | null | undefined): number | null {
+  const text = (requirements ?? "").replace(/<[^>]+>/g, " ");
+  const match =
+    /(?:memory|\bram)\b[^\d,;]{0,24}(\d+(?:[.,]\d+)?)\s*(mb|gb)/i.exec(text) ??
+    /(\d+(?:[.,]\d+)?)\s*(mb|gb)[^\d.;]{0,16}(?:ram|memory)/i.exec(text);
+  if (!match) return null;
+  const memory =
+    Number(match[1].replace(",", ".")) * (/gb/i.test(match[2]) ? 1024 : 1);
+  return MEMORY_YEARS.find(([limit]) => memory <= limit)![1];
+}
+
 export function judge(
   game: GameFacts,
   translation: Translation
@@ -182,33 +297,46 @@ export function judge(
   if (translation.addon) return null;
 
   const key = gameKey(translation.game);
+  const title = gameKey(game.title);
+  const other = otherName(translation.game);
   const same =
-    gameKey(game.title) === key ||
+    sameName(title, key) ||
+    (!!other && sameName(title, other)) ||
     (REMAKE.test(key) &&
-      gameKey(game.title) === key.replace(REMAKE, "") &&
+      sameName(title, key.replace(REMAKE, "")) &&
       (game.releaseDate ?? 0) >= REMAKE_ERA);
-  if (!same && baseKey(game.title) !== baseKey(translation.game)) return null;
 
-  const reasons: TranslationReason[] = [same ? "nome-igual" : "outra-edicao"];
-
-  // Um jogo mais novo que a tradução tem o mesmo nome de um antigo (remakes: Dead Space, Resident Evil 4).
-  const year = YEAR.exec(translation.game)?.[1];
   const released = translation.released
     ? Date.parse(translation.released)
     : null;
+  const gapDays =
+    released && game.releaseDate ? (game.releaseDate - released) / DAY : null;
+  const older = gapDays !== null && gapDays > 120;
+  if (!same && !isOtherEdition(game.title, translation.game, gapDays))
+    return null;
+
+  const reasons: TranslationReason[] = [same ? "nome-igual" : "outra-edicao"];
+
+  // Um jogo mais novo que a tradução pode ser um remake com o mesmo nome (Dead Space, Resident Evil 4) ou só
+  // um clássico que chegou à loja anos depois (GTA: San Andreas): os requisitos dizem qual dos dois é.
+  const year = YEAR.exec(translation.game)?.[1];
+  const storeYear = game.releaseDate
+    ? new Date(game.releaseDate).getUTCFullYear()
+    : null;
   const yearMismatch =
-    !!year &&
-    !!game.releaseDate &&
-    Math.abs(new Date(game.releaseDate).getUTCFullYear() - Number(year)) > 1;
-  const older =
-    !!released && !!game.releaseDate && game.releaseDate - released > 120 * DAY;
+    !!year && !!storeYear && Math.abs(storeYear - Number(year)) > 1;
   if (older || yearMismatch) {
-    if (!same) return null;
-    return {
-      translation,
-      verdict: "improvavel",
-      reasons: [...reasons, "mais-antiga"],
-    };
+    const made = year ? Number(year) : new Date(released!).getUTCFullYear();
+    const hardware = hardwareYear(game.requirements);
+    const isRemake = hardware ? hardware - made >= 4 : storeYear! - made > 5;
+    if (isRemake) {
+      if (!same) return null;
+      return {
+        translation,
+        verdict: "improvavel",
+        reasons: [...reasons, "mais-antiga"],
+      };
+    }
   }
 
   const supported = parseSupported(translation.supported);

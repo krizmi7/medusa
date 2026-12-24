@@ -127,6 +127,7 @@ interface Details {
   name: string;
   released: number | null;
   languages: string;
+  requirements: string;
 }
 const detailsCache = new Map<string, Details | null>();
 async function steamDetails(id: string): Promise<Details | null> {
@@ -138,6 +139,7 @@ async function steamDetails(id: string): Promise<Details | null> {
       name: details.name,
       released: Number.isNaN(released) ? null : released,
       languages: details.supported_languages ?? "",
+      requirements: details.pc_requirements?.minimum ?? "",
     });
   }
   return detailsCache.get(id) ?? null;
@@ -203,14 +205,22 @@ async function searchFor(
   const titles = new Set(
     [game?.title, page.title].filter(Boolean).map((title) => cleanTitle(title!))
   );
-  const search = (title: string, releaseDate: number | null) =>
-    findTranslations({ title, releaseDate, ...facts }, list);
+  const search = (title: string, store?: Details | null) =>
+    findTranslations(
+      {
+        title,
+        releaseDate: store?.released ?? null,
+        requirements: store?.requirements,
+        ...facts,
+      },
+      list
+    );
 
   let options: MatchedTranslation[] = [];
   let official = officialPortuguese(page.languages);
   // Jogo adicionado pelo .exe: o título pode ser só o nome do arquivo, então vale também o da Steam.
   // A data de lançamento (que separa um remake do original) só é pedida quando há o que separar.
-  const isPossible = [...titles].some((title) => search(title, null).length);
+  const isPossible = [...titles].some((title) => search(title).length);
   const details =
     appId &&
     /^\d+$/.test(appId) &&
@@ -223,7 +233,7 @@ async function searchFor(
       official = officialPortuguese(details.languages);
   }
   for (const title of titles) {
-    options = search(title, details?.released ?? null);
+    options = search(title, details);
     if (options.length) break;
   }
   // O jogo já vem com textos em português do Brasil: só interessa a dublagem feita por fãs.
