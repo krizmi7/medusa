@@ -221,6 +221,18 @@ await test("PC desligado no meio da troca ou da cópia: o jogo volta ao original
   await T.recover(folder);
   assert.deepEqual(await everything(folder), original);
 });
+await test("a pasta do jogo é a de cima quando o executável fica em bin, x64 ou Binaries", async () => {
+  const base = await fs.mkdtemp(path.join(dir, "raiz-"));
+  const at = async (...parts) => { const folder = path.join(base, ...parts); await fs.mkdir(folder, { recursive: true }); return folder; };
+  assert.equal(T.climbToRoot(await at("A", "bin", "x64")), path.join(base, "A"));
+  assert.equal(T.climbToRoot(await at("B")), path.join(base, "B"));
+  await at("C", "Engine");
+  assert.equal(T.climbToRoot(await at("C", "Projeto", "Binaries", "Win64")), path.join(base, "C"));
+  // Pasta com vários jogos ou raiz do disco: nunca.
+  assert.equal(T.climbToRoot(await at("Jogos", "bin")), path.join(base, "Jogos", "bin"));
+  assert.equal(T.climbToRoot(await at("Jogos")), null);
+  assert.equal(T.climbToRoot("/"), null);
+});
 await test("loja e versão saem da pasta do jogo", async () => {
   const folder = await newGame();
   const exe = path.join(folder, "bin/jogo.exe");

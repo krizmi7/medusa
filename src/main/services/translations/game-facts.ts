@@ -3,6 +3,36 @@ import fs from "node:fs";
 import path from "node:path";
 import type { Store } from "./matching";
 
+/** Pastas que guardam vários jogos ou o sistema: nunca são "a pasta do jogo". */
+const SHARED_FOLDERS =
+  /^(?:program files(?: \(x86\))?|users|windows|system32|appdata|programdata|steamapps|common|desktop|documents|downloads|games|jogos|área de trabalho|documentos)$/i;
+export const isShared = (folder: string) =>
+  path.dirname(folder) === folder || SHARED_FOLDERS.test(path.basename(folder));
+
+/** Pastas que só guardam o executável; o jogo começa acima delas. */
+const EXECUTABLE_FOLDERS =
+  /^(?:bin|binaries|system|release|retail|shipping|exe|(?:bin_?)?(?:x64|x86|win32|win64|32|64)(?:_?(?:master|release|retail|shipping))?|wingdk)$/i;
+
+export function climbToRoot(start: string): string | null {
+  let folder = start;
+  while (
+    EXECUTABLE_FOLDERS.test(path.basename(folder)) &&
+    !isShared(path.dirname(folder))
+  ) {
+    folder = path.dirname(folder);
+  }
+  // Unreal: <jogo>/<Projeto>/Binaries/Win64, com a pasta Engine ao lado do projeto.
+  const parent = path.dirname(folder);
+  if (
+    folder !== start &&
+    !isShared(parent) &&
+    fs.existsSync(path.join(parent, "Engine"))
+  ) {
+    folder = parent;
+  }
+  return isShared(folder) ? null : folder;
+}
+
 const list = (folder: string) => {
   try {
     return fs.readdirSync(folder).map((name) => name.toLowerCase());

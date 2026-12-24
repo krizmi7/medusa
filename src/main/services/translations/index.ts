@@ -27,7 +27,13 @@ import { getSteamAppDetails } from "../steam";
 import { SystemPath } from "../system-path";
 import { getTranslations } from "./catalog";
 import { downloadPackage, packageInfo } from "./download";
-import { detectStore, executableVersions, versionsInName } from "./game-facts";
+import {
+  climbToRoot,
+  detectStore,
+  executableVersions,
+  isShared,
+  versionsInName,
+} from "./game-facts";
 import {
   applyFiles,
   backUp,
@@ -88,17 +94,9 @@ const getGame = async (ref: GameRef): Promise<Game | null> => {
 
 // ===== Pasta do jogo =====
 
-/** Pastas que guardam vários jogos ou o sistema: nunca são "a pasta do jogo". */
-const SHARED_FOLDERS =
-  /^(?:program files(?: \(x86\))?|users|windows|system32|appdata|programdata|steamapps|common|desktop|documents|downloads|games|jogos|área de trabalho|documentos)$/i;
-const isShared = (folder: string) =>
-  path.dirname(folder) === folder || SHARED_FOLDERS.test(path.basename(folder));
-
 async function gameFolder(executable: string): Promise<string | null> {
   const found = await findGameRootFromExe(executable);
-  if (found && !isShared(found)) return found;
-  const own = path.dirname(executable);
-  return isShared(own) ? null : own;
+  return climbToRoot(found ?? path.dirname(executable));
 }
 
 /** A tradução pode ter partido de uma pasta acima da do executável. */
@@ -484,13 +482,22 @@ async function applyDirectly(
   if (installer) {
     source = `${unpacked}-arquivos`;
     await fs.rm(source, { recursive: true, force: true });
-    await extractArchive(
-      SevenZip.binaryPath,
-      installer.file,
-      source,
-      undefined,
-      signal
-    );
+    try {
+      await extractArchive(
+        SevenZip.binaryPath,
+        installer.file,
+        source,
+        undefined,
+        signal
+      );
+    } catch (error) {
+      signal.throwIfAborted();
+      logger.warn(
+        "Traduções: o 7-Zip não extraiu tudo; fica com o instalador",
+        error
+      );
+      return null;
+    }
   }
   const files = plan.files.map((entry) => ({
     from: path.join(source, entry.path),
