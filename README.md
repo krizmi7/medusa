@@ -1,57 +1,51 @@
 # Medusa
 
-**Launcher de jogos para Windows, de código aberto, sem conta e sem servidor próprio.**
+**Launcher de jogos para Windows 10 e 11, de código aberto, sem conta e sem servidor próprio.**
 
 **[Baixar](https://github.com/krizmi7/medusa/releases/latest)** · [Guia de uso](docs/GUIA.md) · [Relatar um erro](https://github.com/krizmi7/medusa/issues/new/choose) · [Privacidade](https://krizmi7.github.io/medusa/privacidade.html)
 
 > [!NOTE]
-> Em **fase de testes**. Fork independente do [Hydra Launcher](https://github.com/hydralauncher/hydra), sem ligação com a equipe dele.
+> A Medusa é um fork independente do [Hydra Launcher](https://github.com/hydralauncher/hydra) 3.9.9, sem ligação com a equipe do Hydra. Está em **fase de testes**: podem aparecer erros.
 
 ## O que ela faz
 
-| Parte | O que você tem |
-| --- | --- |
-| **Biblioteca** | Capas, coleções e tempo de jogo. Reconhece o jogo pelo `.exe` |
-| **Downloads** | Torrent, link direto e debrid, pelas fontes que você adicionar |
-| **Saves** | Acha onde o jogo salva e, se você quiser, envia para o seu Google Drive |
-| **Conquistas** | Mostra a origem de cada uma e dá XP pela raridade |
-| **Big Picture** | Tela cheia, para usar com controle |
-| **Modo Lite** | Tela mais leve, para PCs fracos |
+- **Biblioteca:** reúne seus jogos com capas, coleções e tempo de jogo. Reconhece sozinha os que você adiciona pelo `.exe`.
+- **Downloads:** por torrent, link direto ou serviços debrid, a partir das fontes `.json` que você escolher.
+- **Saves:** acha onde cada jogo salva e sincroniza com o **seu** Google Drive.
+- **Conquistas:** mostra de onde veio cada uma e dá XP pela raridade. Nenhuma é marcada por suposição.
+- **Big Picture:** tudo em tela cheia, para usar com controle.
+- **Modo Lite:** uma tela mais leve, para PCs fracos.
 
 A Medusa **não hospeda, não indexa e não inclui jogos**. Baixe só o que você tem direito de usar.
 
-## Diferenças para o Hydra
+## O que muda em relação ao Hydra
 
-| | Hydra 3.9.9 | Medusa |
-| --- | --- | --- |
-| **Conta** | Do Hydra, para os recursos online | Não tem: o perfil fica no PC |
-| **Catálogo** | Vem do servidor do Hydra | Montado no PC |
-| **Saves na nuvem** | Hydra Cloud, por assinatura | Seu Google Drive |
-| **Amigos e avaliações** | Tem | Não tem |
-| **Conquistas** | Enviadas à conta | Ficam no PC, com origem e XP |
-| **Base** | Electron | Tauri e WebView2 |
-| **Sistemas** | Windows e Linux | Windows 10 e 11 |
+- O perfil fica no seu PC, sem conta.
+- Os saves vão para o seu Google Drive, sem assinatura.
+- Não há amigos, avaliações nem comentários.
+- Usa Tauri e o WebView2 do Windows no lugar do Electron.
 
-As fontes `.json` do Hydra continuam funcionando.
+As fontes no formato do Hydra continuam funcionando.
 
 ## Como usar
 
-| Para… | Faça assim |
-| --- | --- |
-| **Instalar** | Baixe o [zip](https://github.com/krizmi7/medusa/releases/latest), extraia fora de `Arquivos de Programas` e abra o `Medusa.exe` |
-| **Atualizar** | Feche a Medusa e extraia a versão nova por cima |
-| **Cuidar dos seus dados** | Eles ficam na pasta `dados`. **Não compartilhe essa pasta:** ela guarda o acesso ao seu Google Drive, sem criptografia |
+1. Baixe o `Medusa-<versão>-portatil.zip` em [Releases](https://github.com/krizmi7/medusa/releases/latest).
+2. Extraia em uma pasta comum, fora de `Arquivos de Programas`.
+3. Abra o `Medusa.exe`.
 
-## Ajude o projeto
+Para atualizar, feche a Medusa e extraia a versão nova por cima. Seus dados ficam na pasta `dados` e continuam lá.
 
-| Se você… | Então |
-| --- | --- |
-| **Achou um erro** | [Abra uma issue](https://github.com/krizmi7/medusa/issues/new/choose) |
-| **É designer** | A Medusa procura uma identidade visual. Mande a sua ideia em uma issue |
-| **Quer mexer no código** | Veja a [documentação](docs/README.md) |
+> [!CAUTION]
+> Não compartilhe a pasta `dados`. Se você ligar o Google Drive, a autorização da sua conta fica nela, sem criptografia.
 
-## Créditos
+## Como ajudar
 
-Feita a partir do [Hydra Launcher](https://github.com/hydralauncher/hydra) (© 2024 Los Broxas) e do [Orthrus](https://github.com/mentalblank/orthrus), com [outros projetos abertos](docs/CREDITOS.txt). Boa parte do código e dos textos foi escrita com assistentes de IA.
+Conte o que quebrou em uma [issue](https://github.com/krizmi7/medusa/issues/new/choose). A Medusa também procura uma identidade visual: se você é designer ou ilustrador, mande a sua ideia. Para mexer no código, veja a [documentação](docs/README.md).
+
+## Créditos e licença
+
+Feita a partir do [Hydra Launcher](https://github.com/hydralauncher/hydra) (Copyright © 2024 Los Broxas) e do fork [Orthrus](https://github.com/mentalblank/orthrus). Usa [outros projetos abertos](docs/CREDITOS.txt), como Ludusavi, Rclone e libtorrent.
+
+Boa parte do código e dos textos foi escrita com assistentes de IA.
 
 [Licença MIT](LICENSE). Os componentes de terceiros mantêm as próprias licenças.
