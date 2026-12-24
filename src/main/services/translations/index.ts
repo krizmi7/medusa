@@ -34,6 +34,7 @@ import {
   isShared,
   versionsInName,
 } from "./game-facts";
+import { builtAt, compareFiles, findMismatch, type FilePair } from "./compat";
 import {
   applyFiles,
   backUp,
@@ -45,6 +46,7 @@ import {
   readApplied,
   recordInstaller,
   recover,
+  replacedPairs,
   startInstaller,
   takeSnapshot,
   undoTranslation,
@@ -55,6 +57,7 @@ import {
 import { runInstaller } from "./installer";
 import {
   findTranslations,
+  judge,
   officialPortuguese,
   type MatchedTranslation,
 } from "./matching";
@@ -169,6 +172,20 @@ const isNewer = (
 const cleanTitle = (title: string) =>
   title.replace(/\s*[[(]?\bv\.?\s?\d+(?:\.\d+)+.*$/i, "").trim() || title;
 
+/** Loja, versões e data da instalação, para comparar com o que cada tradução aceita. */
+const installedFacts = (game: Game | null, root: string | null) => {
+  const executable = game?.executablePath;
+  if (!executable || !root) return { store: null, versions: [], builtAt: null };
+  return {
+    store: detectStore(root, executable),
+    versions: [
+      ...executableVersions(executable),
+      ...versionsInName([root, game.title].join(" ")),
+    ],
+    builtAt: builtAt(executable),
+  };
+};
+
 export async function getGameTranslations(
   ref: GameRef,
   page: { title: string; languages: string | null }
@@ -186,15 +203,7 @@ export async function getGameTranslations(
   const titles = new Set(
     [game?.title, page.title].filter(Boolean).map((title) => cleanTitle(title!))
   );
-  const facts = {
-    store: root && executable ? detectStore(root, executable) : null,
-    versions: executable
-      ? [
-          ...executableVersions(executable),
-          ...versionsInName([root ?? "", game?.title ?? ""].join(" ")),
-        ]
-      : [],
-  };
+  const facts = installedFacts(game, root);
   const search = (title: string, releaseDate: number | null) =>
     findTranslations({ title, releaseDate, ...facts }, list ?? []);
 
@@ -223,6 +232,7 @@ export async function getGameTranslations(
     options = options.filter(({ translation }) => translation.kind !== "texto");
   }
 
+  const intact = applied ? await isIntact(folder!, applied) : false;
   const source = applied
     ? list?.find((item) => item.id === applied.id)
     : undefined;
@@ -240,7 +250,11 @@ export async function getGameTranslations(
       link: applied.link,
       appliedAt: applied.appliedAt,
       undo: applied.undo,
-      intact: await isIntact(folder!, applied),
+      intact,
+      mismatch:
+        intact &&
+        !applied.forced &&
+        !!findMismatch(replacedPairs(folder!, applied)),
       update: isNewer(applied, source) ? source!.version : null,
     },
     donationUrl: SITE_DONATION_URL,
@@ -289,6 +303,8 @@ export interface ApplyRequest {
   installer?: string;
   /** A pessoa aceitou continuar sem cópia de segurança (falta de espaço). */
   withoutBackup?: boolean;
+  /** A pessoa quis aplicar mesmo sabendo que a tradução é de outra versão. */
+  force?: boolean;
 }
 
 export async function applyTranslation(ref: GameRef, request: ApplyRequest) {
@@ -334,6 +350,11 @@ export async function applyTranslation(ref: GameRef, request: ApplyRequest) {
   };
   jobs.set(key, job);
   void run(job, { game, root, translation, file, request }).catch((error) => {
+    if (error instanceof WrongVersion) {
+      logger.info("Traduções:", translation.title, "recusada:", error.detail);
+      update(job, { stage: "incompativel", message: error.message });
+      return;
+    }
     const cancelled = job.abort.signal.aborted;
     if (!cancelled) logger.error("Traduções", translation.title, error);
     update(job, {
@@ -347,6 +368,23 @@ export async function applyTranslation(ref: GameRef, request: ApplyRequest) {
 const update = (job: Job, change: Partial<TranslationJob>) => {
   job.view = { ...job.view, progress: 0, ...change };
 };
+
+/** A tradução é de outra versão do jogo. O jogo fica como estava. */
+class WrongVersion extends Error {
+  constructor(
+    message: string,
+    readonly detail: string
+  ) {
+    super(message);
+  }
+}
+
+const PROVEN = msg(
+  "Os arquivos dela não combinam com os do seu jogo, e ele daria erro."
+);
+const SUSPECTED = msg(
+  "O seu jogo é de outra versão, e não deu para confirmar pelos arquivos que ela funciona nele."
+);
 
 const friendlyError = (error: unknown) => {
   const { code, message } = error as NodeJS.ErrnoException;
@@ -436,6 +474,7 @@ async function run(job: Job, work: Work) {
     updated: translation.updated,
     link: translation.link,
     file: file.url,
+    forced: request.force || undefined,
   };
   const applied =
     (await applyDirectly(job, work, origin, installer, unpacked)) ??
@@ -454,19 +493,26 @@ async function run(job: Job, work: Work) {
 /** Troca os arquivos sem abrir instalador nenhum. null = não há certeza suficiente para isso. */
 async function applyDirectly(
   job: Job,
-  { game, root }: Work,
+  work: Work,
   origin: Origin,
   installer: Installer | null,
   unpacked: string
 ): Promise<AppliedTranslation | null> {
   const { signal } = job.abort;
-  if (installer && installer.kind !== "nsis") return null;
+  const { game, root } = work;
+  if (installer && installer.kind !== "nsis") {
+    assertVersion(work, []);
+    return null;
+  }
 
   const listed = installer
     ? await listArchive(SevenZip.binaryPath, installer.file).catch(() => [])
     : await listFolder(unpacked);
   const plan = planInstaller(listed);
-  if (!plan.files.length) return null;
+  if (!plan.files.length) {
+    assertVersion(work, []);
+    return null;
+  }
 
   const match = bestFolder(root, game.executablePath!, plan.files);
   logger.info(
@@ -476,11 +522,6 @@ async function applyDirectly(
     match.folder,
     plan.simple ? "" : "(só com o instalador)"
   );
-  if (!plan.simple || match.existing < match.total * SURE_MATCH) return null;
-  if (!(await canWrite(match.folder))) {
-    throw Object.assign(new Error("Sem permissão"), { code: "EPERM" });
-  }
-
   let source = unpacked;
   if (installer) {
     source = `${unpacked}-arquivos`;
@@ -499,9 +540,16 @@ async function applyDirectly(
         "Traduções: o 7-Zip não extraiu tudo; fica com o instalador",
         error
       );
+      assertVersion(work, []);
       return null;
     }
   }
+  assertVersion(work, pairsOf(plan.files, source, match.folder));
+  if (!plan.simple || match.existing < match.total * SURE_MATCH) return null;
+  if (!(await canWrite(match.folder))) {
+    throw Object.assign(new Error("Sem permissão"), { code: "EPERM" });
+  }
+
   // O registro e as cópias ficam sempre na pasta do jogo, mesmo quando os arquivos são de uma dentro dela.
   const base = match.folder.startsWith(root) ? root : match.folder;
   const prefix = path.relative(base, match.folder).split(path.sep).join("/");
@@ -519,6 +567,56 @@ async function applyDirectly(
   return applyFiles(base, files, origin, () =>
     update(job, { stage: "aplicando", progress: ++done / files.length })
   );
+}
+
+/** Arquivos da tradução que existem no jogo. Nomes repetidos (opções do instalador) não dizem qual é o usado. */
+function pairsOf(
+  files: { path: string }[],
+  source: string,
+  folder: string
+): FilePair[] {
+  const count = new Map<string, number>();
+  for (const { path: name } of files) {
+    count.set(name.toLowerCase(), (count.get(name.toLowerCase()) ?? 0) + 1);
+  }
+  return files
+    .filter(({ path: name }) => count.get(name.toLowerCase()) === 1)
+    .map(({ path: name }) => ({
+      name,
+      original: path.join(folder, name),
+      translated: path.join(source, name),
+    }))
+    .filter(
+      ({ original, translated }) =>
+        existsSync(original) && existsSync(translated)
+    );
+}
+
+/** Confere se a tradução é da versão instalada antes de mexer em qualquer coisa. */
+function assertVersion(
+  { game, root, translation, request }: Work,
+  pairs: FilePair[]
+) {
+  if (request.force) return;
+  const mismatch = findMismatch(pairs);
+  if (mismatch) throw new WrongVersion(PROVEN, mismatch.name);
+
+  const reasons =
+    judge(
+      {
+        title: translation.game,
+        releaseDate: null,
+        ...installedFacts(game, root),
+      },
+      translation
+    )?.reasons ?? [];
+  const suspect = reasons.find(
+    (reason) => reason === "jogo-mais-novo" || reason === "versao-diferente"
+  );
+  const confirmed = pairs.some(
+    ({ original, translated }) => compareFiles(original, translated) === "mesma"
+  );
+  if (suspect && !confirmed) throw new WrongVersion(SUSPECTED, suspect);
 }
 
 async function listFolder(
@@ -613,6 +711,14 @@ async function verify(job: Job, reason: string | null = null) {
     return null;
   }
   job.waiting = null;
+  // Só com o instalador fechado dá para ver o que ele pôs no jogo: se for de outra versão, volta tudo.
+  const mismatch = origin.forced
+    ? null
+    : findMismatch(replacedPairs(job.folder!, applied));
+  if (mismatch) {
+    await undoTranslation(job.folder!);
+    throw new WrongVersion(PROVEN, mismatch.name);
+  }
   return applied;
 }
 
@@ -628,8 +734,15 @@ async function discardWaiting(job: Job | undefined) {
 /** O instalador terminou depois de a Medusa ter conferido: confere de novo. */
 export async function verifyAgain(ref: GameRef) {
   const job = jobs.get(keyOf(ref));
-  if (job && !isActive(job) && (await verify(job)))
-    update(job, { stage: "pronto", message: null });
+  if (!job || isActive(job)) return job?.view ?? null;
+  try {
+    if (await verify(job)) update(job, { stage: "pronto", message: null });
+  } catch (error) {
+    update(job, {
+      stage: error instanceof WrongVersion ? "incompativel" : "erro",
+      message: friendlyError(error),
+    });
+  }
   return job?.view ?? null;
 }
 

@@ -16,7 +16,7 @@ import {
   type Translation,
 } from "./site";
 
-const FORMAT = 1;
+const FORMAT = 2;
 const PAGE = 150;
 const CHECK_EVERY = 3 * 3_600_000;
 const FULL_EVERY = 7 * 86_400_000;

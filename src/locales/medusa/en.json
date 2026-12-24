@@ -1229,7 +1229,6 @@
   "Feita para este jogo": "Made for this game",
   "Ela é mais antiga que este jogo, então foi feita para o original e não para este.": "It is older than this game, so it was made for the original, not for this one.",
   "O site tem outra tradução que diz ser deste jogo.": "The site has another translation that says it is for this game.",
-  "Ela foi feita para: {{versoes}}. Pode não funcionar, mas dá para voltar ao original.": "It was made for: {{versoes}}. It may not work, but you can go back to the original.",
   "A Medusa conferiu a versão instalada com as que a tradução aceita.": "Medusa checked the installed version against the ones the translation supports.",
   "A Medusa compara os arquivos do jogo com os da tradução antes de mexer em qualquer coisa.": "Medusa compares the game's files with the translation's before touching anything.",
   "Só em português de Portugal": "Only in European Portuguese",
@@ -1261,5 +1260,19 @@
   "Espere a tradução terminar de ser aplicada": "Wait for the translation to finish",
   "Nenhuma tradução aplicada pela Medusa neste jogo": "Medusa has not applied any translation to this game",
   "Resposta inesperada do Central de Traduções": "Unexpected answer from Central de Traduções",
-  "O site publicou para {{jogo}}. A Medusa confere os arquivos antes de aplicar.": "The site published it for {{jogo}}. Medusa checks the files before applying."
+  "O site publicou para {{jogo}}. A Medusa confere os arquivos antes de aplicar.": "The site published it for {{jogo}}. Medusa checks the files before applying.",
+  "Tradução de outra versão": "Translation for another version",
+  "O jogo pode dar erro ao abrir": "The game may fail to open",
+  "Esta tradução é de outra versão do jogo": "This translation is for another version of the game",
+  "Os arquivos dela são de outra versão do jogo, que pode dar erro ao abrir. O melhor é voltar ao original.": "Its files are from another version of the game, which may fail to open. It is best to go back to the original.",
+  "Aplicar mesmo assim": "Apply anyway",
+  "Ela foi feita para: {{versoes}}.": "It was made for: {{versoes}}.",
+  "O jogo está como antes.": "The game is as it was.",
+  "Feita para uma versão anterior do jogo": "Made for an earlier version of the game",
+  "Versão do jogo não confirmada": "Game version not confirmed",
+  "O seu jogo é mais novo que ela, que foi feita para: {{versoes}}. A Medusa só aplica se os arquivos combinarem.": "Your game is newer than it. It was made for: {{versoes}}. Medusa only applies it if the files match.",
+  "Ela foi feita para: {{versoes}}. A Medusa só aplica se os arquivos combinarem.": "It was made for: {{versoes}}. Medusa only applies it if the files match.",
+  "Ela foi feita para: {{versoes}}. A Medusa confere os arquivos antes de aplicar.": "It was made for: {{versoes}}. Medusa checks the files before applying it.",
+  "Os arquivos dela não combinam com os do seu jogo, e ele daria erro.": "Its files do not match your game's, which would fail.",
+  "O seu jogo é de outra versão, e não deu para confirmar pelos arquivos que ela funciona nele.": "Your game is another version, and the files could not confirm that it works with it."
 }

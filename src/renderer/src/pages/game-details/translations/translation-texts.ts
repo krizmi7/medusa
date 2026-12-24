@@ -22,13 +22,18 @@ export const verdictText = (
 ) => {
   if (verdict === "improvavel")
     return l("Deve ser de outro jogo com o mesmo nome");
+  if (reasons.includes("jogo-mais-novo"))
+    return l("Feita para uma versão anterior do jogo");
   if (reasons.includes("versao-diferente"))
     return l("Feita para outra versão do jogo");
   if (reasons.includes("loja-diferente"))
     return l("Feita para o jogo de outra loja");
   if (verdict === "talvez") return l("Feita para outra edição do jogo");
-  return installed && reasons.includes("versao-certa")
-    ? l("Serve para a sua versão do jogo")
+  if (!installed) return l("Feita para este jogo");
+  if (reasons.includes("versao-certa"))
+    return l("Serve para a sua versão do jogo");
+  return reasons.includes("versao-desconhecida")
+    ? l("Versão do jogo não confirmada")
     : l("Feita para este jogo");
 };
 
@@ -46,12 +51,18 @@ export const reasonText = (
     return l("O site tem outra tradução que diz ser deste jogo.");
   }
   if (!data.installed) return "";
+  if (reasons.includes("jogo-mais-novo")) {
+    return l(
+      "O seu jogo é mais novo que ela, que foi feita para: {{versoes}}. A Medusa só aplica se os arquivos combinarem.",
+      { versoes: supported }
+    );
+  }
   if (
     reasons.includes("versao-diferente") ||
     reasons.includes("loja-diferente")
   ) {
     return l(
-      "Ela foi feita para: {{versoes}}. Pode não funcionar, mas dá para voltar ao original.",
+      "Ela foi feita para: {{versoes}}. A Medusa só aplica se os arquivos combinarem.",
       {
         versoes: supported,
       }
@@ -68,6 +79,12 @@ export const reasonText = (
   if (reasons.includes("versao-certa")) {
     return l(
       "A Medusa conferiu a versão instalada com as que a tradução aceita."
+    );
+  }
+  if (reasons.includes("versao-desconhecida")) {
+    return l(
+      "Ela foi feita para: {{versoes}}. A Medusa confere os arquivos antes de aplicar.",
+      { versoes: supported }
     );
   }
   return l(

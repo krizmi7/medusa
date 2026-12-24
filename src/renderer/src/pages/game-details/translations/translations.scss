@@ -115,6 +115,10 @@
     margin-top: var(--mds-space-3);
   }
 
+  &--neutral {
+    --tone: var(--mds-text-muted);
+  }
+
   &--warning {
     --tone: var(--mds-warning);
   }

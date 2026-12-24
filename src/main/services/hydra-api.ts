@@ -253,6 +253,7 @@ export class HydraApi {
           file: typeof p.file === "string" ? p.file : undefined,
           installer: typeof p.installer === "string" ? p.installer : undefined,
           withoutBackup: p.withoutBackup === true,
+          force: p.force === true,
         }) as T;
       }
       if (url === "/local/translations/verify") return await Translations.verifyAgain(ref) as T;

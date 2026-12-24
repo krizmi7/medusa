@@ -13,6 +13,8 @@ export interface GameFacts {
   store: Store | null;
   /** Versões achadas na instalação (.exe, pasta, título do download). */
   versions: string[];
+  /** Quando o estúdio gerou a versão instalada, em milissegundos. */
+  builtAt?: number | null;
 }
 
 export type Store =
@@ -239,6 +241,19 @@ export function judge(
     }
   }
 
+  // O jogo foi gerado depois da última atualização da tradução: quem traduziu usou uma versão anterior.
+  const revised = translation.revised ? Date.parse(translation.revised) : null;
+  if (
+    !supported.any &&
+    game.builtAt &&
+    revised &&
+    game.builtAt - revised > 30 * DAY &&
+    !reasons.includes("versao-certa")
+  ) {
+    reasons.push("jogo-mais-novo");
+    against = true;
+  }
+
   // Outra edição, mas feita exatamente para a versão instalada: são os arquivos deste jogo mesmo.
   const exact = supported.ranges.some(
     ({ from, to }) =>
@@ -258,6 +273,7 @@ const VERDICT_ORDER: TranslationVerdict[] = ["boa", "talvez", "improvavel"];
 const score = (item: MatchedTranslation) =>
   VERDICT_ORDER.indexOf(item.verdict) * 100 +
   (item.reasons.includes("versao-diferente") ? 60 : 0) +
+  (item.reasons.includes("jogo-mais-novo") ? 60 : 0) +
   (item.reasons.includes("loja-diferente") ? 60 : 0) -
   (item.reasons.includes("nome-igual") ? 40 : 0) -
   (item.reasons.includes("loja-certa") ? 10 : 0) -

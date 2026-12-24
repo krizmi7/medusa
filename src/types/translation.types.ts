@@ -9,7 +9,9 @@ export type TranslationReason =
   | "loja-diferente"
   | "versao-certa"
   | "versao-diferente"
-  | "versao-desconhecida";
+  | "versao-desconhecida"
+  /** O jogo instalado foi gerado depois da última atualização da tradução. */
+  | "jogo-mais-novo";
 
 export interface TranslationFile {
   url: string;
@@ -50,6 +52,8 @@ export interface TranslationJob {
     | "nada-mudou"
     /** Não cabe a cópia de segurança do jogo. */
     | "sem-espaco"
+    /** Os arquivos da tradução são de outra versão do jogo: nada foi mudado. */
+    | "incompativel"
     /** O pacote traz um instalador para cada loja. */
     | "escolher"
     /** Pacote sem instalador, para seguir as instruções da postagem. */
@@ -82,6 +86,8 @@ export interface GameTranslations {
     undo: boolean;
     /** false = uma atualização do jogo tirou a tradução. */
     intact: boolean;
+    /** A tradução aplicada é de outra versão do jogo, que pode dar erro. */
+    mismatch: boolean;
     /** Versão nova da tradução no site. */
     update: string | null;
   } | null;

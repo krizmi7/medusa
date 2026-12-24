@@ -43,6 +43,14 @@ function summarize(
       opens: true,
     };
   }
+  if (applied?.mismatch) {
+    return {
+      value: l("Tradução de outra versão"),
+      hint: l("O jogo pode dar erro ao abrir"),
+      action: applied.undo ? l("Voltar ao original") : undefined,
+      opens: true,
+    };
+  }
   if (applied) {
     if (!applied.intact) {
       return {

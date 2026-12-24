@@ -7,6 +7,7 @@
  */
 import fs from "node:fs/promises";
 import path from "node:path";
+import type { FilePair } from "./compat";
 
 export const KEEP_FOLDER = ".medusa-traducao";
 const ORIGINALS = "originais";
@@ -28,6 +29,8 @@ export interface AppliedTranslation {
   updated: string;
   link: string;
   file: string;
+  /** A pessoa quis aplicar mesmo com o aviso de outra versão. */
+  forced?: boolean;
   appliedAt: string;
   mode: "automatico" | "instalador";
   /** false = não houve espaço para a cópia de segurança: não dá para desfazer por aqui. */
@@ -391,6 +394,21 @@ export async function isIntact(root: string, record: AppliedTranslation) {
   );
   return !files.length || states.some(Boolean);
 }
+
+/** Cada arquivo trocado, ao lado da cópia do original. */
+export const replacedPairs = (
+  root: string,
+  record: AppliedTranslation
+): FilePair[] =>
+  record.undo
+    ? record.replaced
+        .filter((file) => file.after)
+        .map((file) => ({
+          name: file.path,
+          original: inside(keepPath(root, ORIGINALS), file.path),
+          translated: inside(root, file.path),
+        }))
+    : [];
 
 export interface UndoResult {
   restored: number;

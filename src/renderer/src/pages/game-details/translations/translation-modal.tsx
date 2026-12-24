@@ -27,6 +27,7 @@ interface ApplyChoice {
   file?: string;
   installer?: string;
   withoutBackup?: boolean;
+  force?: boolean;
 }
 
 const openPage = (url: string) => void window.electron.openExternal(url);
@@ -104,6 +105,7 @@ export function TranslationModal({
         {pending ? (
           <JobView
             job={pending}
+            option={data.options.find((item) => item.id === pending.id)}
             busy={busy}
             retry={(extra) =>
               apply({
@@ -151,6 +153,16 @@ function Credits({ donationUrl }: Readonly<{ donationUrl: string }>) {
   );
 }
 
+const appliedTitle = ({
+  intact,
+  mismatch,
+}: NonNullable<GameTranslations["applied"]>) => {
+  if (!intact) return l("A tradução saiu do jogo");
+  return mismatch
+    ? l("Esta tradução é de outra versão do jogo")
+    : l("Este jogo está traduzido");
+};
+
 function AppliedView({
   applied,
   busy,
@@ -164,14 +176,16 @@ function AppliedView({
 }>) {
   const date = new Date(applied.appliedAt).toLocaleDateString(locale());
   return (
-    <section className="translation-box translation-box--good">
-      <CheckCircleIcon size={18} />
+    <section
+      className={`translation-box translation-box--${applied.mismatch ? "danger" : "good"}`}
+    >
+      {applied.mismatch ? (
+        <InfoIcon size={18} />
+      ) : (
+        <CheckCircleIcon size={18} />
+      )}
       <div>
-        <strong>
-          {applied.intact
-            ? l("Este jogo está traduzido")
-            : l("A tradução saiu do jogo")}
-        </strong>
+        <strong>{appliedTitle(applied)}</strong>
         <p>
           {applied.intact
             ? [
@@ -184,6 +198,13 @@ function AppliedView({
                 "Uma atualização do jogo trouxe os arquivos originais de volta."
               )}
         </p>
+        {applied.mismatch && (
+          <p>
+            {l(
+              "Os arquivos dela são de outra versão do jogo, que pode dar erro ao abrir. O melhor é voltar ao original."
+            )}
+          </p>
+        )}
         {!applied.undo && (
           <p>
             {l(
@@ -198,7 +219,11 @@ function AppliedView({
             </Button>
           )}
           {applied.undo && (
-            <Button theme="outline" disabled={busy} onClick={undo}>
+            <Button
+              theme={applied.mismatch ? "primary" : "outline"}
+              disabled={busy}
+              onClick={undo}
+            >
               {l("Voltar ao original")}
             </Button>
           )}
@@ -299,7 +324,11 @@ function OptionsView({
         </div>
       )}
 
-      <Notes notes={option.notes} />
+      <Notes
+        key={option.id}
+        open={toneOf(option, data.installed) !== "good"}
+        notes={option.notes}
+      />
 
       <div className="translation-modal__actions">
         {url && (
@@ -345,6 +374,11 @@ const Fact = ({ label, value }: Readonly<{ label: string; value: string }>) =>
     </div>
   ) : null;
 
+const toneOf = ({ verdict, reasons }: TranslationOption, installed: boolean) =>
+  installed && verdict === "boa" && reasons.includes("versao-desconhecida")
+    ? "neutral"
+    : TONES[verdict];
+
 const TONES = { boa: "good", talvez: "warning", improvavel: "danger" } as const;
 
 function Verdict({
@@ -358,9 +392,9 @@ function Verdict({
       );
   return (
     <section
-      className={`translation-box translation-box--${TONES[option.verdict]}`}
+      className={`translation-box translation-box--${toneOf(option, data.installed)}`}
     >
-      {option.verdict === "boa" ? (
+      {toneOf(option, data.installed) === "good" ? (
         <CheckCircleIcon size={18} />
       ) : (
         <InfoIcon size={18} />
@@ -375,12 +409,14 @@ function Verdict({
 
 function JobView({
   job,
+  option,
   busy,
   retry,
   verify,
   close,
 }: Readonly<{
   job: TranslationJob;
+  option?: TranslationOption;
   busy: boolean;
   retry: (extra?: Partial<ApplyChoice>) => void;
   verify: () => void;
@@ -421,7 +457,7 @@ function JobView({
     );
   }
 
-  const { title, detail } = problemText(job);
+  const { title, detail } = problemText(job, option);
   return (
     <>
       <section className="translation-box translation-box--warning">
@@ -432,6 +468,10 @@ function JobView({
         </div>
       </section>
       {job.stage === "nada-mudou" && <InstallerSteps folder={job.folder} />}
+      {/* Muitas postagens ensinam a pôr o jogo na versão certa. */}
+      {job.stage === "incompativel" && (
+        <Notes open notes={option?.notes ?? []} />
+      )}
       <div className="translation-modal__actions">
         {job.stage === "escolher" &&
           job.installers.map((installer) => (
@@ -474,6 +514,21 @@ function JobView({
               : l("Abrir o instalador")}
           </Button>
         )}
+        {job.stage === "incompativel" && option && (
+          <Button onClick={() => openPage(option.link)}>
+            <LinkExternalIcon size={14} />
+            {l("Ver no site")}
+          </Button>
+        )}
+        {job.stage === "incompativel" && (
+          <Button
+            theme="outline"
+            disabled={busy}
+            onClick={() => retry({ force: true })}
+          >
+            {l("Aplicar mesmo assim")}
+          </Button>
+        )}
         <Button theme="outline" disabled={busy} onClick={close}>
           {l("Fechar")}
         </Button>
@@ -482,8 +537,22 @@ function JobView({
   );
 }
 
-const problemText = (job: TranslationJob) => {
+const problemText = (job: TranslationJob, option?: TranslationOption) => {
   switch (job.stage) {
+    case "incompativel":
+      return {
+        title: l("Esta tradução é de outra versão do jogo"),
+        detail: [
+          option?.supported &&
+            l("Ela foi feita para: {{versoes}}.", {
+              versoes: option.supported,
+            }),
+          lmsg(job.message ?? ""),
+          l("O jogo está como antes."),
+        ]
+          .filter(Boolean)
+          .join(" "),
+      };
     case "escolher":
       return {
         title: l("De qual loja é o seu jogo?"),

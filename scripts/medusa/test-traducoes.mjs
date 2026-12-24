@@ -12,7 +12,7 @@ const esbuild = createRequire(path.join(root, "package.json"))("esbuild");
 const dir = await fs.mkdtemp(path.join(os.tmpdir(), "medusa-traducoes-"));
 await esbuild.build({
   stdin: {
-    contents: ["site", "matching", "package", "game-files", "game-facts"].map((name) => `export * from "./${name}";`).join("\n"),
+    contents: ["site", "matching", "package", "game-files", "game-facts", "compat"].map((name) => `export * from "./${name}";`).join("\n"),
     resolveDir: path.join(root, "src/main/services/translations"),
     loader: "ts",
   },
@@ -260,5 +260,74 @@ await test("loja e versão saem da pasta do jogo", async () => {
   await fs.writeFile(exe, info);
   assert.deepEqual(T.executableVersions(exe), ["1.2.3"]);
   assert.deepEqual(T.versionsInName("Jogo v1.4.2 [grupo]"), ["1.4.2"]);
+});
+const gameMaker = ({ format = 16, id = 7, date = "2017-11-17", parts = [238, 1709, 336], text = "" } = {}) => {
+  const chunk = (name, data) => { const head = Buffer.alloc(8); head.write(name, "latin1"); head.writeUInt32LE(data.length, 4); return Buffer.concat([head, data]); };
+  const header = Buffer.alloc(120);
+  header[1] = format;
+  header.writeUInt32LE(id, 20);
+  header.writeBigUInt64LE(BigInt(Date.parse(date) / 1000), 92);
+  const count = (n) => { const data = Buffer.alloc(16); data.writeUInt32LE(n); return data; };
+  return chunk("FORM", Buffer.concat([chunk("GEN8", header), chunk("SCPT", count(parts[0])), chunk("OBJT", count(parts[1])), chunk("ROOM", count(parts[2])), chunk("STRG", Buffer.from(`    ${text}`))]));
+};
+const program = ({ machine = 0x14c, date = "2012-05-01", debugType = 0, version = [1, 2, 0, 0] } = {}) => {
+  const data = Buffer.alloc(1024);
+  data.write("MZ", "latin1");
+  data.writeUInt32LE(0x80, 0x3c);
+  data.write("PE", 0x80, "latin1");
+  data.writeUInt16LE(machine, 0x84);
+  data.writeUInt16LE(1, 0x86);
+  data.writeUInt32LE(Date.parse(date) / 1000, 0x88);
+  data.writeUInt16LE(224, 0x94);
+  data.writeUInt16LE(0x10b, 0x98);
+  if (debugType) { data.writeUInt32LE(0x1000, 0x98 + 96 + 48); data.writeUInt32LE(28, 0x98 + 96 + 52); data.writeUInt32LE(debugType, 0x200 + 12); }
+  const section = 0x98 + 224;
+  data.writeUInt32LE(0x1000, section + 12);
+  data.writeUInt32LE(0x200, section + 16);
+  data.writeUInt32LE(0x200, section + 20);
+  Buffer.from([0xbd, 0x04, 0xef, 0xfe, 0, 0, 1, 0]).copy(data, 0x300);
+  data.writeUInt32LE(version[0] * 65536 + version[1], 0x308);
+  data.writeUInt32LE(version[2] * 65536 + version[3], 0x30c);
+  return data;
+};
+const compare = async (name, a, b) => {
+  const folder = await fs.mkdtemp(path.join(dir, "par-"));
+  const [original, translated] = [path.join(folder, "a", name), path.join(folder, "b", name)];
+  for (const [file, data] of [[original, a], [translated, b]]) { await fs.mkdir(path.dirname(file)); await fs.writeFile(file, data); }
+  return T.compareFiles(original, translated);
+};
+await test("GameMaker: dados de outra versão são reconhecidos, texto traduzido não atrapalha", async () => {
+  assert.equal(await compare("data.win", gameMaker({ text: "hello" }), gameMaker({ text: "olá, tudo bem?" })), "mesma");
+  assert.equal(await compare("data.win", gameMaker(), gameMaker({ format: 15 })), "outra");
+  assert.equal(await compare("data.win", gameMaker(), gameMaker({ date: "2016-01-19", parts: [174, 1703, 335] })), "outra");
+  assert.equal(await compare("data.win", gameMaker(), gameMaker({ id: 8 })), "outra");
+  // Mesma compilação com um roteiro a mais, posto por quem traduziu.
+  assert.equal(await compare("data.win", gameMaker(), gameMaker({ parts: [239, 1709, 336] })), null);
+});
+await test("Unity e programas: motor, arquitetura ou versão diferente é outra versão do jogo", async () => {
+  const unity = (version) => Buffer.concat([Buffer.alloc(20), Buffer.from(`${version}\0dados`)]);
+  assert.equal(await compare("resources.assets", unity("2019.4.12f1"), unity("2020.1.0f1")), "outra");
+  assert.equal(await compare("resources.assets", unity("5.6.3p1"), unity("5.6.3p1")), null);
+  assert.equal(await compare("jogo.exe", program(), program()), "mesma");
+  assert.equal(await compare("jogo.exe", program(), program({ version: [1, 3, 0, 0] })), "outra");
+  assert.equal(await compare("jogo.exe", program(), program({ machine: 0x8664 })), "outra");
+  assert.equal(await compare("textos.dat", Buffer.from("a"), Buffer.from("b")), null);
+});
+await test("jogo gerado depois da tradução não é dado como certo", async () => {
+  const folder = await newGame();
+  const exe = path.join(folder, "bin/jogo.exe");
+  await fs.writeFile(exe, program());
+  assert.equal(new Date(T.builtAt(exe)).toISOString().slice(0, 10), "2012-05-01");
+  // Compilação reproduzível: o campo da data não é uma data.
+  await fs.writeFile(exe, program({ debugType: 16 }));
+  assert.equal(T.builtAt(exe), null);
+  await fs.writeFile(path.join(folder, "bin/data.win"), gameMaker());
+  const builtAt = T.builtAt(exe);
+  assert.equal(new Date(builtAt).toISOString().slice(0, 10), "2017-11-17");
+  const judged = (supported, date, extra = "") => T.findTranslations({ ...game("Jogo", "2012-01-01"), builtAt }, [read("Tradução do Jogo – PC [PT-BR]", { supported, date, extra })])[0];
+  assert.equal(judged("1.001", "09/07/2016").verdict, "talvez");
+  assert.ok(judged("1.001", "09/07/2016").reasons.includes("jogo-mais-novo"));
+  assert.equal(judged("1.001", "09/07/2016", "<br>Atualização: 01/02/2018<br>").verdict, "boa");
+  assert.equal(judged("Todas", "09/07/2016").verdict, "boa");
 });
 await fs.rm(dir, { recursive: true, force: true });

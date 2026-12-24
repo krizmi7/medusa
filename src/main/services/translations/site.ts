@@ -31,6 +31,8 @@ export interface Translation {
   size: string;
   /** Primeira data de lançamento da tradução (AAAA-MM-DD). */
   released: string | null;
+  /** Última data que a postagem dá para a tradução: lançamento ou atualização. */
+  revised: string | null;
   updated: string;
   link: string;
   credits: string;
@@ -151,6 +153,17 @@ const postDate = (link: string) => {
   return match ? `${match[1]}-${match[2]}-01` : null;
 };
 
+const lastDate = (lines: string[], link: string) =>
+  [
+    postDate(link),
+    ...lines
+      .filter((line) => /^(?:Lançamento|Atualização)\s*:/i.test(line))
+      .map(isoDate),
+  ]
+    .filter((date): date is string => !!date)
+    .sort()
+    .at(-1) ?? null;
+
 /** Uma postagem do feed → tradução para PC, ou null (consoles e postagens fora do padrão). */
 export function parseEntry(entry: FeedEntry): Translation | null {
   const title = decodeEntities(entry.title.$t).replace(/\s+/g, " ").trim();
@@ -177,7 +190,7 @@ export function parseEntry(entry: FeedEntry): Translation | null {
       if (/^(?:Senha para Descompactar|DOWNLOAD|Cr[eé]ditos)/i.test(line))
         break;
       if (line.length > 3) notes.push(line);
-      if (notes.length === 6) break;
+      if (notes.length === 12) break;
     }
   }
 
@@ -205,6 +218,7 @@ export function parseEntry(entry: FeedEntry): Translation | null {
     released:
       isoDate(lines.find((line) => /^Lançamento\s*:/i.test(line))) ??
       postDate(link),
+    revised: lastDate(lines, link),
     updated: entry.updated.$t,
     link: link.replace(/^http:/, "https:"),
     credits: [creditTeams.join(", "), people].filter(Boolean).join(" · "),
