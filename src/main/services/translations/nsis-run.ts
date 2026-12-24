@@ -95,6 +95,11 @@ export class Runner {
   private readonly open = new Map<string, OpenFile>();
   private readonly searches = new Map<string, string[]>();
   private readonly realNames = new Map<string, Map<string, string>>();
+  /** Variáveis que vieram do registro do Windows: dizem do PC, e não deste jogo. */
+  private readonly outside = new Set<number>();
+  /** Algum caminho do roteiro foi decidido sem prova: pelo registro ou por uma escolha de tela que não houve. */
+  private hasGuessed = false;
+  private readonly visited = new Set<number>();
   /** Já na parte que instala: um aviso de erro encerra. */
   isStrict = false;
   private steps = 0;
@@ -270,16 +275,29 @@ export class Runner {
       .join("");
   }
 
-  /** Um valor que decide o que fazer não pode vir de uma escolha feita na tela do instalador. */
+  private variablesIn = (offset: number) =>
+    (offset < 0 ? [] : this.options.script.text(offset)).flatMap((part) =>
+      typeof part === "object" && "variable" in part ? [part.variable] : []
+    );
+
+  /** Uma comparação que depende de fora do jogo é um palpite. */
+  private noteGuess(...offsets: number[]) {
+    this.hasGuessed ||=
+      this.isStrict &&
+      offsets
+        .flatMap(this.variablesIn)
+        .some(
+          (item) => this.variables[item] === undefined || this.outside.has(item)
+        );
+  }
+
+  /** Um caminho não pode depender de uma escolha feita na tela do instalador. */
   private assertKnown(offset: number) {
-    if (offset < 0 || !this.isStrict) return;
-    for (const part of this.options.script.text(offset))
-      if (
-        typeof part === "object" &&
-        "variable" in part &&
-        this.variables[part.variable] === undefined
-      )
-        throw new Unsupported(`depende de uma escolha ($${part.variable})`);
+    const unknown = this.variablesIn(offset).find(
+      (item) => this.variables[item] === undefined
+    );
+    if (this.isStrict && unknown !== undefined)
+      throw new Unsupported(`depende de uma escolha ($${unknown})`);
   }
 
   private path(offset: number): string {
@@ -301,7 +319,9 @@ export class Runner {
   }
 
   private set(variable: number, value: string | number) {
-    if (variable >= 0) this.variables[variable] = String(value);
+    if (variable < 0) return;
+    this.variables[variable] = String(value);
+    this.outside.delete(variable);
   }
 
   fail() {
@@ -321,6 +341,7 @@ export class Runner {
     const { entries } = this.options.script;
     let at = start;
     while (entries[at] && entries[at].code !== 1) {
+      if (this.isStrict) this.visited.add(at);
       if (++this.steps > MAX_STEPS) throw new Unsupported("passos demais");
       if (this.steps % 4096 === 0) this.options.signal?.throwIfAborted();
       const next = this.address(this.step(at, depth) ?? 0);
@@ -401,11 +422,15 @@ export class Runner {
         const from = start < 0 ? Math.max(0, text.length + start) : start;
         const rest = d ? text.slice(from) : text;
         const size = limit === "" ? rest.length : parseInt(limit, 10) || 0;
-        return this.set(a, rest.slice(0, size < 0 ? size : size));
+        const isOutside = this.variablesIn(b).some((item) =>
+          this.outside.has(item)
+        );
+        this.set(a, rest.slice(0, size));
+        if (isOutside) this.outside.add(a);
+        return;
       }
       case 26: {
-        this.assertKnown(a);
-        this.assertKnown(b);
+        this.noteGuess(a, b);
         const [one, other] = [this.text(a), this.text(b)];
         const isSame = e
           ? one === other
@@ -416,8 +441,7 @@ export class Runner {
         this.fail();
         return this.set(a, "");
       case 28: {
-        this.assertKnown(a);
-        this.assertKnown(b);
+        this.noteGuess(a, b);
         const [one, other] = [this.number(a), this.number(b)];
         if (one === other) return c;
         return one < other ? d : e;
@@ -462,7 +486,9 @@ export class Runner {
         return this.writeRegistry(this.text(b), this.text(c));
       case 52:
         this.fail();
-        return this.set(a, "");
+        this.set(a, "");
+        this.outside.add(a);
+        return;
       case 53:
         this.fail();
         return this.set(a, "");
@@ -766,6 +792,40 @@ export class Runner {
   }
 
   // ===== Resultado =====
+
+  /**
+   * Arquivos que o roteiro tem em mais de uma versão, quando a escolha entre elas foi um palpite. As que ficaram de
+   * fora sem ter outra no lugar mostram que o palpite pode ter deixado algo para trás.
+   */
+  variants(): Map<string, string[]> {
+    const variants = new Map<string, string[]>();
+    if (!this.hasGuessed) return variants;
+    let output = GAME;
+    this.options.script.entries.forEach(({ code, args }, at) => {
+      const isPath = code === 20 || (code === 11 && args[1]);
+      if (!isPath) return;
+      const offset = args[code === 20 ? 1 : 0];
+      const isUnknown = this.variablesIn(offset).some(
+        (item) => item !== VARIABLES.outputCopy && !this.variables[item]
+      );
+      const text = this.text(offset);
+      const name = /^[a-z]:/i.test(text) ? text : `${output}\\${text}`;
+      if (code === 11) {
+        output = name;
+        return;
+      }
+      if (this.visited.has(at) || isUnknown || !this.isInGame(name)) return;
+      const other = this.options.fileAt(args[2]);
+      const chosen = this.files.get(normal(name).toLowerCase())?.content;
+      if (!other || isInstallerPart(normal(name).replaceAll("\\", "/"), 0))
+        return;
+      if (!chosen) throw new Unsupported(`depende de uma escolha: ${name}`);
+      if (chosen === other) return;
+      const key = normal(name);
+      variants.set(key, [...(variants.get(key) ?? [chosen]), other]);
+    });
+    return variants;
+  }
 
   private isFromGame = (file: string) =>
     !path.relative(this.options.game, file).startsWith("..") &&

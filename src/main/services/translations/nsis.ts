@@ -7,6 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { Refused, simulate, Unsupported } from "./nsis-run";
 import { readNsis } from "./nsis-script";
+import { pickVariant } from "./variants";
 import {
   type ArchiveEntry,
   extractedNames,
@@ -107,6 +108,15 @@ export async function followNsis(query: Query): Promise<NsisOutcome> {
         unpack,
         signal,
       });
+      for (const [name, options] of runner.variants()) {
+        const best = await pickVariant(
+          path.join(folder, ...name.split("\\").slice(2)),
+          options,
+          { sevenZip, unpack }
+        );
+        if (!best) throw new Unsupported(`qual versão de ${name}`);
+        runner.put(name, best);
+      }
       const result = collect(folder, runner.changes(), work);
       result.isRightFolder ||= known.has(folder);
       if (result.files.length) return { kind: "pronto", result };

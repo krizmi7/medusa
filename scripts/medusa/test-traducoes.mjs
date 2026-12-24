@@ -13,7 +13,7 @@ const esbuild = createRequire(path.join(root, "package.json"))("esbuild");
 const dir = await fs.mkdtemp(path.join(os.tmpdir(), "medusa-traducoes-"));
 await esbuild.build({
   stdin: {
-    contents: ["site", "matching", "package", "game-files", "game-facts", "compat", "phrases", "skeleton", "inno", "already", "nsis-script", "nsis-stream", "nsis-run", "vpatch", "adapt", "gamemaker", "gamemaker-file", "png"].map((name) => `export * from "./${name}";`).join("\n"),
+    contents: ["site", "matching", "package", "game-files", "game-facts", "compat", "phrases", "skeleton", "inno", "already", "nsis-script", "nsis-stream", "nsis-run", "vpatch", "variants", "adapt", "gamemaker", "gamemaker-file", "png"].map((name) => `export * from "./${name}";`).join("\n"),
     resolveDir: path.join(root, "src/main/services/translations"),
     loader: "ts",
   },
@@ -529,7 +529,8 @@ await test("NSIS: segue o roteiro do instalador sem executá-lo", async () => {
   const fails = async (steps, error) => { const { runner } = await run(steps, "b"); assert.throws(runner, (thrown) => thrown.constructor.name === error, error); };
   await fails([[POP, "quickbms.exe jogo.pak", 0, 0], [CALL, "$PLUGINSDIR\\nsExec.dll", "Exec"]], "Unsupported");
   await fails([[EXTRACT, 0, "$40\\a.txt", 7]], "Unsupported");
-  await fails([[COMPARE, "$40", "3", 0, 0]], "Unsupported");
+  const skipped = await run([[COMPARE, "$40", "3", 0, 3], [EXTRACT, 0, "$INSTDIR\\so-numa-opcao.txt", 7]], "c");
+  assert.throws(() => skipped.runner().variants(), /escolha/);
   await fails([[EXTRACT, 0, "a.txt", 8]], "Unsupported");
   await fails([[WARN, 0x10, "Versão incompatível"]], "Refused");
   await fails([[JUMP, 1]], "Unsupported");
@@ -545,6 +546,37 @@ await test("NSIS: segue o roteiro do instalador sem executá-lo", async () => {
   assert.equal(T.applyVPatch(patch, Buffer.from("outra versao")), "outra");
   const text = "roteiro do instalador, roteiro do instalador; ".repeat(40);
   assert.equal(T.inflateLzma(Buffer.from("XQAAgAAAORvK7uXbMuBf/Hw5r2cFVCH0M+uqKtTRpkdgjnLo9Tq9gURxOo04Xqe17H//15AgAA==", "base64"), text.length).toString(), text);
+});
+await test("NSIS: quando a escolha vem do registro do Windows, quem decide é o conteúdo do jogo", async () => {
+  const at = path.join(dir, "variantes"), game = path.join(at, "jogo");
+  await fs.mkdir(path.join(game, "data"), { recursive: true });
+  const texts = (ids, word) => ids.map((id) => `id_${id}=${word} ${id}`).join("\r\n");
+  await fs.writeFile(path.join(at, "v1"), texts(["a", "b", "c"], "frase"));
+  await fs.writeFile(path.join(at, "v2"), texts(["a", "b", "c", "d", "e"], "frase"));
+  const REGISTRY = 52;
+  const steps = [
+    [REGISTRY, 10, 0, "Software\\Jogo", "Versao"],
+    [COMPARE, "$10", "Patch 2", 0, 5],
+    [EXTRACT, 0, "$INSTDIR\\data\\texto.txt", 2],
+    [JUMP, 6],
+    [EXTRACT, 0, "$INSTDIR\\data\\texto.txt", 1],
+    [END],
+  ];
+  await fs.writeFile(path.join(at, "i"), nsisWith(steps));
+  const run = () => T.simulate({ script: T.readNsis(path.join(at, "i")), game, work: at, fileAt: (offset) => path.join(at, `v${offset}`), unpack: () => at });
+  const target = path.join(game, "data", "texto.txt");
+  for (const [ids, expected] of [[["a", "b", "c", "d", "e"], "v2"], [["a", "b", "c"], "v1"]]) {
+    await fs.writeFile(target, texts(ids, "phrase"));
+    const variants = [...run().variants()];
+    assert.deepEqual(variants, [["g:\\jogo\\data\\texto.txt", [path.join(at, "v1"), path.join(at, "v2")]]]);
+    assert.equal(await T.pickVariant(target, variants[0][1], {}), path.join(at, expected));
+  }
+  // Sem nada em comum com o jogo, nenhuma é escolhida.
+  await fs.writeFile(target, "outra coisa completamente diferente");
+  assert.equal(await T.pickVariant(target, [path.join(at, "v1"), path.join(at, "v2")], {}), null);
+  // Se a decisão veio do próprio jogo, não há palpite.
+  await fs.writeFile(path.join(at, "i"), nsisWith([[EXISTS, "$INSTDIR\\data\\texto.txt", 0, 5], ...steps.slice(2)]));
+  assert.equal(run().variants().size, 0);
 });
 await test("arquivos que a tradução tira do jogo voltam ao desfazer", async () => {
   const game = path.join(dir, "tira");
