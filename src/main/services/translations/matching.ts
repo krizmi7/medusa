@@ -160,6 +160,13 @@ const inRange = (version: Version, range: Supported["ranges"][number]) => {
   );
 };
 
+/**
+ * Muitos jogos gravam no .exe a versão do motor (Unity 5.6, Unreal 4.27). Só dá para dizer que a versão é
+ * outra quando ela começa pelo mesmo número das que a tradução aceita.
+ */
+const isComparable = ([major]: Version, { ranges }: Supported) =>
+  ranges.some(({ from, to }) => major === from[0] || major === to?.[0]);
+
 const DAY = 86_400_000;
 
 /** O site escreve "Resident Evil 2 Remake"; nas lojas, os dois jogos se chamam só "Resident Evil 2". */
@@ -223,6 +230,8 @@ export function judge(
         )
       ) {
         reasons.push("versao-certa");
+      } else if (!known.some((version) => isComparable(version, supported))) {
+        reasons.push("versao-desconhecida");
       } else {
         reasons.push("versao-diferente");
         against = true;

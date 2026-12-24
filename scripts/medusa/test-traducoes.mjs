@@ -86,6 +86,8 @@ await test("versão e loja da instalação são comparadas com as suportadas", (
   assert.deepEqual(judge("1.00 até 1.20", null, ["1.30"]), ["talvez", "versao-diferente"]);
   assert.deepEqual(judge("1.10 ou Superior", null, ["2.5"]), ["boa", "versao-certa"]);
   assert.deepEqual(judge("GOG", "Steam", []), ["talvez", "loja-diferente"]);
+  // Versão do motor (Unity, Unreal), e não a do jogo.
+  assert.deepEqual(judge("1.00 até 1.20", null, ["5.6.3"]), ["boa", "versao-desconhecida"]);
   // 1.0.0.0 é o padrão dos compiladores: não prova versão nenhuma.
   assert.deepEqual(judge("1.05", null, ["1.0.0.0"]), ["boa", "versao-desconhecida"]);
   assert.deepEqual(judge("Todas", "Steam", ["9.9"]), ["boa"]);

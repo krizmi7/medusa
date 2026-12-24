@@ -502,18 +502,21 @@ async function applyDirectly(
       return null;
     }
   }
+  // O registro e as cópias ficam sempre na pasta do jogo, mesmo quando os arquivos são de uma dentro dela.
+  const base = match.folder.startsWith(root) ? root : match.folder;
+  const prefix = path.relative(base, match.folder).split(path.sep).join("/");
   const files = plan.files.map((entry) => ({
     from: path.join(source, entry.path),
-    to: entry.path,
+    to: path.posix.join(prefix, entry.path),
   }));
   // Tudo precisa ter saído do pacote antes de tocar no jogo.
   for (const { from } of files) await fs.access(from);
   signal.throwIfAborted();
 
-  job.folder = match.folder;
+  job.folder = base;
   let done = 0;
-  update(job, { stage: "aplicando", folder: match.folder });
-  return applyFiles(match.folder, files, origin, () =>
+  update(job, { stage: "aplicando", folder: base });
+  return applyFiles(base, files, origin, () =>
     update(job, { stage: "aplicando", progress: ++done / files.length })
   );
 }
