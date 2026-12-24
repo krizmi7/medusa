@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import type {
   GameTranslations,
   TranslationJob,
@@ -10,6 +10,7 @@ import {
   InfoIcon,
   LinkExternalIcon,
 } from "@renderer/components/icons";
+import { gameDetailsContext } from "@renderer/context";
 import { useToast } from "@renderer/hooks";
 import { l, lmsg, ln, locale } from "@shared/l";
 import {
@@ -21,6 +22,7 @@ import {
   versionText,
 } from "./translation-texts";
 import type { TranslationActions } from "./use-game-translations";
+import { useTranslatableDownloads } from "./use-translatable-downloads";
 
 interface ApplyChoice {
   id: string;
@@ -116,6 +118,7 @@ export function TranslationModal({
             }
             verify={verify}
             close={closeJob}
+            leave={onClose}
           />
         ) : (
           <>
@@ -198,6 +201,17 @@ function AppliedView({
                 "Uma atualização do jogo trouxe os arquivos originais de volta."
               )}
         </p>
+        {applied.adapted && applied.intact && (
+          <p>
+            {l(
+              "Adaptada para a sua versão do jogo: {{feitas}} de {{todas}} frases em português. As outras ficaram como estavam.",
+              {
+                feitas: applied.adapted.done.toLocaleString(locale()),
+                todas: applied.adapted.total.toLocaleString(locale()),
+              }
+            )}
+          </p>
+        )}
         {applied.mismatch && (
           <p>
             {l(
@@ -414,6 +428,7 @@ function JobView({
   retry,
   verify,
   close,
+  leave,
 }: Readonly<{
   job: TranslationJob;
   option?: TranslationOption;
@@ -421,6 +436,8 @@ function JobView({
   retry: (extra?: Partial<ApplyChoice>) => void;
   verify: () => void;
   close: () => void;
+  /** Fecha a janela. */
+  leave: () => void;
 }>) {
   if (isWorking(job)) {
     const canCancel = job.stage !== "aplicando" && job.stage !== "instalador";
@@ -468,6 +485,14 @@ function JobView({
         </div>
       </section>
       {job.stage === "nada-mudou" && <InstallerSteps folder={job.folder} />}
+      {job.stage === "incompativel" && (
+        <RightDownloads
+          leave={() => {
+            close();
+            leave();
+          }}
+        />
+      )}
       {/* Muitas postagens ensinam a pôr o jogo na versão certa. */}
       {job.stage === "incompativel" && (
         <Notes open notes={option?.notes ?? []} />
@@ -534,6 +559,39 @@ function JobView({
         </Button>
       </div>
     </>
+  );
+}
+
+/** Downloads das fontes que têm a versão do jogo que a tradução pede. */
+function RightDownloads({ leave }: Readonly<{ leave: () => void }>) {
+  const { repacks, setShowRepacksModal } = useContext(gameDetailsContext);
+  const compatible = useTranslatableDownloads(true, repacks)?.compatible ?? [];
+  const downloads = repacks.filter(({ id }) => compatible.includes(id));
+  if (!downloads.length) return null;
+  return (
+    <section className="translation-box translation-box--good">
+      <CheckCircleIcon size={18} />
+      <div>
+        <strong>{l("Há download da versão certa")}</strong>
+        <p>
+          {l("Com ela instalada, a tradução funciona:")}{" "}
+          {downloads
+            .slice(0, 3)
+            .map(({ title }) => title)
+            .join(" · ")}
+        </p>
+        <div className="translation-modal__actions">
+          <Button
+            onClick={() => {
+              leave();
+              setShowRepacksModal(true);
+            }}
+          >
+            {l("Ver opções de download")}
+          </Button>
+        </div>
+      </div>
+    </section>
   );
 }
 

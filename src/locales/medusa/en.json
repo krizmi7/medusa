@@ -1270,12 +1270,17 @@
   "O jogo está como antes.": "The game is as it was.",
   "Feita para uma versão anterior do jogo": "Made for an earlier version of the game",
   "Versão do jogo não confirmada": "Game version not confirmed",
-  "O seu jogo é mais novo que ela, que foi feita para: {{versoes}}. A Medusa só aplica se os arquivos combinarem.": "Your game is newer than it. It was made for: {{versoes}}. Medusa only applies it if the files match.",
-  "Ela foi feita para: {{versoes}}. A Medusa só aplica se os arquivos combinarem.": "It was made for: {{versoes}}. Medusa only applies it if the files match.",
   "Ela foi feita para: {{versoes}}. A Medusa confere os arquivos antes de aplicar.": "It was made for: {{versoes}}. Medusa checks the files before applying it.",
-  "Os arquivos dela não combinam com os do seu jogo, e ele daria erro.": "Its files do not match your game's, which would fail.",
-  "O seu jogo é de outra versão, e não deu para confirmar pelos arquivos que ela funciona nele.": "Your game is another version, and the files could not confirm that it works with it.",
   "Compatível com tradução": "Works with translation",
   "Há tradução para português feita por fãs para esta versão ({{versoes}})": "There is a fan-made Portuguese translation for this version ({{versoes}})",
-  "A tradução para português é para outra versão: {{versoes}}": "The Portuguese translation is for another version: {{versoes}}"
+  "A tradução para português é para outra versão: {{versoes}}": "The Portuguese translation is for another version: {{versoes}}",
+  "Adaptada para a sua versão": "Adapted to your version",
+  "Adaptada para a sua versão do jogo: {{feitas}} de {{todas}} frases em português. As outras ficaram como estavam.": "Adapted to your version of the game: {{feitas}} of {{todas}} lines in Portuguese. The others were left as they were.",
+  "Há download da versão certa": "The right version is available to download",
+  "Com ela instalada, a tradução funciona:": "The translation works with it installed:",
+  "Ver opções de download": "See download options",
+  "O seu jogo é mais novo que ela, que foi feita para: {{versoes}}. A Medusa tenta adaptar os textos; se não der, não mexe no jogo.": "Your game is newer than this translation, which was made for: {{versoes}}. Medusa tries to adapt the text; if it can't, it leaves the game alone.",
+  "Ela foi feita para: {{versoes}}. A Medusa tenta adaptar os textos; se não der, não mexe no jogo.": "It was made for: {{versoes}}. Medusa tries to adapt the text; if it can't, it leaves the game alone.",
+  "Os arquivos dela não combinam com os do seu jogo e não dá para adaptar: ele daria erro.": "Its files don't match your game's and can't be adapted: the game would crash.",
+  "O seu jogo é de outra versão, e não deu para adaptar os textos com segurança.": "Your game is a different version, and the text couldn't be adapted safely."
 }

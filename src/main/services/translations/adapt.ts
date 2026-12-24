@@ -1,0 +1,306 @@
+/**
+ * A Medusa — leva os textos de uma tradução para outra versão do jogo.
+ *
+ * A base é sempre o arquivo do jogo instalado: cada frase dele recebe a tradução da frase de mesmo nome, e o que
+ * a tradução não tem continua como está. Nada além de texto muda. Na dúvida (códigos diferentes dentro da frase,
+ * frases fora de ordem, formato desconhecido), fica o original; se sobrar pouco traduzido, não se adapta nada.
+ * Sem lista de jogos, sem Electron nem banco: testado em scripts/medusa/test-traducoes.mjs.
+ */
+import fs from "node:fs/promises";
+import path from "node:path";
+import type { FilePair } from "./compat";
+import {
+  decodeText,
+  encodeText,
+  readBoth,
+  readPhrases,
+  type Decoded,
+  type Entry,
+} from "./phrases";
+
+// ===== O que pode ser trocado =====
+
+const unquote = (value: string) => value.trim().replace(/^"([\s\S]*)"$/, "$1");
+
+/** Caminhos, nomes internos e números não são frases. */
+const isPhrase = (value: string) => {
+  const text = unquote(value);
+  return (
+    /\p{L}{2}/u.test(text) &&
+    !/^(?:true|false|null|none)$/i.test(text) &&
+    !/^\S*\w[._/\\:]+\w\S*$/.test(text) &&
+    !/^#?[\da-f]{6,}$/i.test(text)
+  );
+};
+
+/** Os códigos que o jogo troca ou lê dentro da frase: se mudarem, ele pode dar erro. */
+const PRINTF = /%(?:\d+\$)?[-+0#]*\d*(?:\.\d+)?(?:hs|ls|l{0,2}[dufxsci])/g;
+const CODES =
+  /%\w+%|%\d+|\{[^{}\s]*\}|<\/?\w[^<>]*>|&lt;.*?&gt;|\$\w+|\[[A-Z_\d]{2,}\]|~\w+~|\\[a-mo-qsu-z]\[?\d*\]?/g;
+const codesOf = (value: string) =>
+  JSON.stringify([
+    // A ordem destes é a ordem em que o jogo entrega os valores.
+    value.match(PRINTF) ?? [],
+    (value.replace(PRINTF, " ").match(CODES) ?? []).sort(),
+  ]);
+/** (Texto="Sim",Valor=3): o que não está entre aspas precisa ser igual. */
+const shapeOf = (value: string) =>
+  /[(=][^"]*"/.test(value)
+    ? value.replace(/"(?:[^"\\]|\\.)*"/g, '""')
+    : String(/^\s*"/.test(value));
+const fits = ({ original, translated }: Pair) =>
+  !!unquote(translated).trim() &&
+  codesOf(original) === codesOf(translated) &&
+  shapeOf(original) === shapeOf(translated);
+
+// ===== As frases são mesmo as mesmas? =====
+
+interface Pair {
+  key: string;
+  start: number;
+  end: number;
+  original: string;
+  translated: string;
+}
+
+const mean = (values: number[]) =>
+  values.reduce((sum, value) => sum + value, 0) / values.length;
+
+/**
+ * Frase curta vira frase curta, longa vira longa: com as frases trocadas de lugar, isso some.
+ * De -1 a 1; null = todas têm quase o mesmo tamanho e não dá para saber.
+ */
+export function sizeMatch(pairs: Pick<Pair, "original" | "translated">[]) {
+  const centered = (texts: string[]) => {
+    const sizes = texts.map((text) => Math.log(text.length + 2));
+    const middle = mean(sizes);
+    return sizes.map((size) => size - middle);
+  };
+  const a = centered(pairs.map(({ original }) => original));
+  const b = centered(pairs.map(({ translated }) => translated));
+  const spread = (values: number[]) =>
+    Math.sqrt(mean(values.map((value) => value ** 2)));
+  if (spread(a) < 0.2 || spread(b) < 0.2) return null;
+  return mean(a.map((value, at) => value * b[at])) / (spread(a) * spread(b));
+}
+
+const MIN_MATCH = 0.7;
+const WINDOW = 24;
+
+/** Nomes que acabam em número (line12): uma frase nova no meio pode ter empurrado as outras. */
+const NUMBERED = /\d[^\d/#]{0,2}(?:\/\D*)?$/;
+/** Só o número, ou quase (12, s12): com poucas frases, não há como conferir. */
+const BARE_NUMBER = /(?:^|[/#:])[^\d/#:]{0,3}\d+[^\d/#]{0,2}(?:\/\D*)?$/;
+
+/** Fica só o que dá para confiar. `byOrder`: a frase não tem nome próprio, só a ordem dela no arquivo. */
+function trusted(pairs: Pair[], byOrder: (pair: Pair) => boolean): Pair[] {
+  const isFew =
+    pairs.filter(({ key }) => NUMBERED.test(key)).length < WINDOW / 2;
+  const isWeak = (pair: Pair) =>
+    byOrder(pair) || (isFew ? BARE_NUMBER : NUMBERED).test(pair.key);
+  const weak = pairs.filter(isWeak);
+  const strong = pairs.filter((pair) => !isWeak(pair));
+  const isOdd =
+    strong.length >= WINDOW / 2 && (sizeMatch(strong) ?? 1) < MIN_MATCH;
+  const kept = new Set(isOdd ? [] : strong);
+  // Uma frase nova no meio desloca só as seguintes: a conferência é por trechos.
+  const parts = Math.floor(weak.length / WINDOW) || 1;
+  for (let part = 0; part < parts && weak.length >= WINDOW / 2; part++) {
+    const isLast = part === parts - 1;
+    const slice = weak.slice(
+      part * WINDOW,
+      isLast ? undefined : (part + 1) * WINDOW
+    );
+    if ((sizeMatch(slice) ?? 0) >= MIN_MATCH)
+      slice.forEach((pair) => kept.add(pair));
+  }
+  return pairs.filter((pair) => kept.has(pair));
+}
+
+// ===== Um arquivo =====
+
+export interface AdaptedText {
+  bytes: Buffer;
+  /** Frases do arquivo do jogo que ficaram traduzidas, e quantas ele tem. */
+  done: number;
+  total: number;
+  /** Frases do jogo que a tradução não conhece: sinal de que ela é de outra versão. */
+  missing: number;
+}
+
+/** Em que codificação gravar para o jogo entender os acentos. null = as duas não combinam. */
+function targetEncoding(game: Decoded, translated: Decoded) {
+  if (game.encoding.startsWith("utf16")) return game;
+  if (translated.encoding.startsWith("utf16"))
+    return translated.bom && game.ascii ? translated : null;
+  if (game.ascii) return translated;
+  const isSame = translated.encoding === game.encoding;
+  return isSame || translated.ascii ? game : null;
+}
+
+const groupByKey = (entries: Entry[]) => {
+  const groups = new Map<string, Entry[]>();
+  for (const entry of entries) {
+    const group = groups.get(entry.key);
+    if (group) group.push(entry);
+    else groups.set(entry.key, [entry]);
+  }
+  return groups;
+};
+/** Trocado de propósito por alguns tradutores para o jogo abrir no idioma certo. */
+const LANGUAGE_SETTING = /[/_.@](?:language|locale|idioma|lang)$/i;
+
+/** Junta o arquivo do jogo com o da tradução. null = não é texto. */
+export function adaptText(
+  gameBytes: Buffer,
+  translatedBytes: Buffer
+): AdaptedText | null {
+  const game = decodeText(gameBytes);
+  const translated = decodeText(translatedBytes);
+  if (!game || !translated) return null;
+
+  const both = readBoth(game.text, translated.text);
+  const own = both?.[0] ?? readPhrases(game.text);
+  const valueOf = ({ start, end }: Entry) => game.text.slice(start, end);
+  const total = own.entries.filter((entry) => isPhrase(valueOf(entry))).length;
+  // Não poder juntar não prova nada sobre a versão.
+  const untouched = { bytes: gameBytes, done: 0, total, missing: 0 };
+  const target = targetEncoding(game, translated);
+  if (!target || !both) return untouched;
+
+  const ownGroups = groupByKey(own.entries);
+  const otherGroups = groupByKey(both[1].entries);
+  const pairs: Pair[] = [];
+  const settings: Pair[] = [];
+  let missing = 0;
+  for (const [key, group] of ownGroups) {
+    const matches = otherGroups.get(key);
+    // Nome repetido: sem a mesma quantidade nos dois, não há como saber qual é qual.
+    const isKnown = matches?.length === group.length;
+    group.forEach((entry, at) => {
+      const original = valueOf(entry);
+      const isText = isPhrase(original);
+      if (!isKnown) {
+        if (isText) missing++;
+        return;
+      }
+      const { start, end } = matches[at];
+      const value = translated.text.slice(start, end);
+      const pair = { ...entry, original, translated: value };
+      if (LANGUAGE_SETTING.test(key)) settings.push(pair);
+      else if (isText) pairs.push(pair);
+    });
+  }
+  pairs.sort((a, b) => a.start - b.start);
+
+  const byOrder = ({ key }: Pair) => ownGroups.get(key)!.length > 1;
+  const good = trusted(pairs, byOrder).filter(fits);
+  const pieces: string[] = [];
+  let position = 0;
+  for (const pair of [...good, ...settings].sort((a, b) => a.start - b.start)) {
+    pieces.push(game.text.slice(position, pair.start), pair.translated);
+    position = pair.end;
+  }
+  const text = pieces.join("") + game.text.slice(position);
+  const bytes = encodeText(text, target);
+  // Letras que não cabem na codificação do jogo virariam outras.
+  if (decodeText(bytes)?.text !== text) return untouched;
+  return { bytes, done: good.length, total, missing };
+}
+
+// ===== O pacote inteiro =====
+
+/** Código que o jogo lê: trocar pelo de outra versão quebra o jogo, mesmo quando é texto. */
+const CODE =
+  /\.(?:lua|js|py|c|h|hs|cs|rb|gsc|script|ltx|sh|bat|cmd|ps1|vbs|psc|as|nut|sc|fx|hlsl|glsl|shader|uc|exe|dll|asi)$/i;
+const FONT = /\.(?:ttf|otf|ttc)$/i;
+/** Vídeos e sons: a adaptação é dos textos, e o jogo já tem os dele. */
+const MEDIA =
+  /\.(?:bik|bk2|usm|wmv|avi|mp4|webm|ogv|mpg|wav|ogg|mp3|wma|ico|cur)$/i;
+const FONT_NAME = /font|fnt|glyph/i;
+const MAX_TEXT = 24 * 1024 * 1024;
+const MIN_PHRASES = 20;
+/** Com menos que isto em português, o jogo ficaria misturado demais. */
+const MIN_COVERAGE = 0.7;
+
+/** Tamanho e formato da imagem, que o jogo espera encontrar iguais. */
+const pictureHeader = (name: string, bytes: Buffer) => {
+  if (/\.png$/i.test(name)) return bytes.subarray(16, 26);
+  if (/\.dds$/i.test(name)) return bytes.subarray(0, 128);
+  if (/\.tga$/i.test(name)) return bytes.subarray(0, 18);
+  if (/\.bmp$/i.test(name)) return bytes.subarray(14, 34);
+  return null;
+};
+
+export interface AdaptedPackage {
+  /** Arquivos prontos para ir para o jogo. */
+  files: { from: string; name: string }[];
+  done: number;
+  total: number;
+  missing: number;
+}
+
+const readAll = async (files: string[]) => {
+  const stats = await Promise.all(files.map((file) => fs.stat(file)));
+  if (stats.some(({ size }) => size > MAX_TEXT)) return null;
+  return Promise.all(files.map((file) => fs.readFile(file)));
+};
+
+/**
+ * Prepara em `destination` os arquivos da tradução adaptados ao jogo instalado. `pairs` são os que existem no
+ * jogo e `added` os que a tradução cria. null = há algo que não dá para adaptar com segurança.
+ */
+export async function adaptPackage(
+  pairs: FilePair[],
+  added: { name: string; file: string }[],
+  destination: string,
+  signal?: AbortSignal
+): Promise<AdaptedPackage | null> {
+  const result: AdaptedPackage = { files: [], done: 0, total: 0, missing: 0 };
+
+  for (const { name, original, translated } of pairs) {
+    signal?.throwIfAborted();
+    if (MEDIA.test(name)) continue;
+    const contents = await readAll([original, translated]);
+    if (!contents) return null;
+    const [own, other] = contents;
+    if (own.equals(other)) continue;
+    if (CODE.test(name)) return null;
+    if (FONT.test(name)) {
+      result.files.push({ from: translated, name });
+      continue;
+    }
+    const picture = pictureHeader(name, own);
+    if (picture) {
+      if (picture.equals(pictureHeader(name, other)!))
+        result.files.push({ from: translated, name });
+      // Sem a fonte da tradução, os acentos podem sumir.
+      else if (FONT_NAME.test(name)) return null;
+      continue;
+    }
+
+    const adapted = adaptText(own, other);
+    if (!adapted) return null;
+    result.done += adapted.done;
+    result.total += adapted.total;
+    result.missing += adapted.missing;
+    if (adapted.bytes.equals(own)) continue;
+    const from = path.join(destination, name);
+    await fs.mkdir(path.dirname(from), { recursive: true });
+    await fs.writeFile(from, adapted.bytes);
+    result.files.push({ from, name });
+  }
+  if (result.total < MIN_PHRASES || result.done < result.total * MIN_COVERAGE) {
+    return null;
+  }
+
+  for (const { name, file } of added) {
+    if (MEDIA.test(name)) continue;
+    const [bytes] = (await readAll([file])) ?? [];
+    if (!bytes || CODE.test(name)) return null;
+    if (!FONT.test(name) && !pictureHeader(name, bytes) && !decodeText(bytes))
+      return null;
+    result.files.push({ from: file, name });
+  }
+  return result;
+}

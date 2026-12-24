@@ -88,6 +88,8 @@ export interface GameTranslations {
     intact: boolean;
     /** A tradução aplicada é de outra versão do jogo, que pode dar erro. */
     mismatch: boolean;
+    /** Os textos foram adaptados para a versão instalada: frases em português e frases ao todo. */
+    adapted: { done: number; total: number } | null;
     /** Versão nova da tradução no site. */
     update: string | null;
   } | null;

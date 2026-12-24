@@ -12,7 +12,7 @@ const esbuild = createRequire(path.join(root, "package.json"))("esbuild");
 const dir = await fs.mkdtemp(path.join(os.tmpdir(), "medusa-traducoes-"));
 await esbuild.build({
   stdin: {
-    contents: ["site", "matching", "package", "game-files", "game-facts", "compat"].map((name) => `export * from "./${name}";`).join("\n"),
+    contents: ["site", "matching", "package", "game-files", "game-facts", "compat", "phrases", "adapt"].map((name) => `export * from "./${name}";`).join("\n"),
     resolveDir: path.join(root, "src/main/services/translations"),
     loader: "ts",
   },
@@ -341,6 +341,75 @@ await test("Unity e programas: motor, arquitetura ou versão diferente é outra 
   assert.equal(await compare("jogo.exe", program(), program({ version: [1, 3, 0, 0] })), "outra");
   assert.equal(await compare("jogo.exe", program(), program({ machine: 0x8664 })), "outra");
   assert.equal(await compare("textos.dat", Buffer.from("a"), Buffer.from("b")), null);
+});
+// ===== Adaptar os textos a outra versão =====
+const latin = (text) => Buffer.from(text, "latin1");
+const adapt = (own, other) => { const result = T.adaptText(Buffer.isBuffer(own) ? own : latin(own), Buffer.isBuffer(other) ? other : latin(other)); return { ...result, text: result && T.decodeText(result.bytes).text }; };
+await test("a frase nova do jogo fica em inglês, a antiga vem em português e o resto não muda", () => {
+  const own = "[Menu]\r\n; note\r\nStart=Start the game\r\nQuit=Leave the game now\r\nCloud=Cloud saves\r\nIcon=ui\\new_icon.dds\r\nSize=14\r\n[Other]\r\nStart=Begin\r\n";
+  const other = "[Other]\r\nStart=Começar\r\n[Menu]\r\nQuit=Sair do jogo agora\r\nStart=Iniciar o jogo\r\nIcon=ui\\old_icon.dds\r\nSize=12\r\nGone=Sumiu\r\n";
+  const result = adapt(own, other);
+  assert.equal(result.text, own.replace("Start the game", "Iniciar o jogo").replace("Leave the game now", "Sair do jogo agora").replace("Begin", "Começar"));
+  assert.deepEqual([result.done, result.total, result.missing], [3, 4, 1]);
+});
+await test("XML, JSON, tabela e nome em cima da frase são adaptados pelo nome", () => {
+  const cases = [
+    [`<?xml version="1.0"?><t><s id="a"><text>Hello there</text></s><s id="n"><text>Brand new</text></s><s id="b"><text>Good bye</text></s></t>`, `<?xml version="1.0"?><t><s id="b"><text>Adeus</text></s><s id="a"><text>Olá</text></s></t>`],
+    [`<t><Entry><ID>a1</ID><Text>Hello there</Text></Entry><Entry><ID>n1</ID><Text>Brand new</Text></Entry><Entry><ID>b1</ID><Text>Good bye</Text></Entry></t>`, `<t><Entry><ID>b1</ID><Text>Adeus</Text></Entry><Entry><ID>a1</ID><Text>Olá</Text></Entry></t>`, true],
+    [`{"m":{"a":"Hello there","n":"Brand new","size":3,"b":"Good bye"}}`, `{"m":{"b":"Adeus","a":"Olá","size":2}}`],
+    [`key,text\nmenu_a,Hello there\nmenu_n,Brand new\nmenu_b,Good bye\n`, `key,text\nmenu_b,Adeus\nmenu_a,Olá\nmenu_c,Sumiu\n`],
+    [["a", "n", "b", "c", "d", "e"].map((id) => `IDS_${id}_X\n${{ a: "Hello there", n: "Brand new", b: "Good bye" }[id] ?? "Same text"}\n`).join(""), ["b", "a", "c", "d", "e"].map((id) => `IDS_${id}_X\n${{ a: "Olá", b: "Adeus" }[id] ?? "Same text"}\n`).join("")],
+  ];
+  for (const [own, other, isNumbered] of cases) {
+    // Poucas frases com número no nome: não há como conferir a ordem, então fica o original.
+    const expected = isNumbered ? own : own.replace("Hello there", "Olá").replace("Good bye", "Adeus");
+    assert.equal(adapt(own, other).text, expected, own.slice(0, 40));
+  }
+});
+await test("frase com outros códigos por dentro fica como o jogo tem", () => {
+  const own = 'A="You got %d coins"\nB="Hello {name}"\nC="Press <b>A</b>"\nD=(Text="Yes",Value=3)\nE=(Text="No",Value=3)\n';
+  const other = 'A="Você ganhou moedas"\nB="Olá {nome}"\nC="Aperte <b>A</b>"\nD=(Text="Sim",Value=3)\nE=(Text="Não",Value=9)\n';
+  assert.equal(adapt(own, other).text, own.replace("Press <b>", "Aperte <b>").replace('"Yes"', '"Sim"'));
+});
+const WORDS = ["fire", "the", "mountain", "sword", "of", "ancient", "kings", "door", "is", "closed", "find", "another", "way", "tonight"];
+const sentence = (seed, pick = 1) => Array.from({ length: 1 + ((seed * 7) % 13) }, (_, at) => WORDS[(seed * pick + at * 5) % WORDS.length]).join(" ");
+await test("frases só com número: uma frase nova no meio desloca as outras, e isso é percebido", () => {
+  const lines = (from, shift, pick) => Array.from({ length: 96 }, (_, at) => `line${at}=${sentence(at + (at >= from ? shift : 0), pick)}`).join("\n");
+  const same = adapt(lines(96, 0, 1), lines(96, 0, 3));
+  assert.equal(same.done, same.total);
+  const shifted = adapt(lines(48, 1, 1), lines(96, 0, 3));
+  assert.ok(shifted.done > 40 && shifted.done <= 48, String(shifted.done));
+});
+await test("acentos: cada codificação volta igual, e as que não combinam não são misturadas", () => {
+  const own = "A=Start\nB=Leave now\nC=Options\n", other = "A=Início\nB=Sair já\nC=Opções\n";
+  for (const encoding of ["utf8", "latin1"]) assert.equal(adapt(own, Buffer.from(other, encoding)).bytes.toString(encoding), other);
+  const wide = (text) => Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(text, "utf16le")]);
+  assert.ok(adapt(wide(own), wide(other)).bytes.equals(wide(other)));
+  assert.equal(adapt(Buffer.from("A=Café\nB=Leave now\nC=Options\n"), latin(other)).done, 0);
+  assert.equal(T.adaptText(Buffer.from([1, 0, 77, 0, 2, 0, 65, 0, 3, 0]), latin(other)), null);
+});
+await test("pacote de outra versão: só textos são adaptados; com programa ou dados do jogo, nada", async () => {
+  const at = path.join(dir, "adaptar"), jogo = path.join(at, "jogo"), novo = path.join(at, "novo");
+  const ids = Array.from({ length: 40 }, (_, at) => `Item_${String.fromCharCode(97 + (at % 26))}${at >= 26 ? "z" : ""}`);
+  const write = async (base, name, data) => { await fs.mkdir(path.dirname(path.join(base, name)), { recursive: true }); await fs.writeFile(path.join(base, name), data); };
+  await write(jogo, "loc/a.int", [...ids, "Extra_x"].map((id, n) => `${id}=${sentence(n)}`).join("\n"));
+  await write(novo, "loc/a.int", ids.map((id, n) => `${id}=${sentence(n, 3)}`).join("\n"));
+  const pairs = [{ name: "loc/a.int", original: path.join(jogo, "loc/a.int"), translated: path.join(novo, "loc/a.int") }];
+  const result = await T.adaptPackage(pairs, [], path.join(at, "pronto"));
+  assert.deepEqual([result.done, result.total, result.missing], [40, 41, 1]);
+  const before = await fs.readFile(path.join(jogo, "loc/a.int"));
+  await T.applyFiles(jogo, result.files.map(({ from, name }) => ({ from, to: name })), { id: "1", adapted: { done: 40, total: 41 } });
+  assert.match(await fs.readFile(path.join(jogo, "loc/a.int"), "utf8"), new RegExp(`Extra_x=${sentence(40)}`));
+  assert.equal((await T.readApplied(jogo)).adapted.done, 40);
+  await T.undoTranslation(jogo);
+  assert.ok(before.equals(await fs.readFile(path.join(jogo, "loc/a.int"))));
+
+  for (const [name, data] of [["game.dll", "MZ"], ["data.win", Buffer.from([70, 79, 82, 77, 0, 1])], ["scripts/main.lua", "x = 1"]]) {
+    await write(jogo, name, data);
+    await write(novo, name, Buffer.concat([Buffer.from(data), Buffer.from("!")]));
+    const extra = { name, original: path.join(jogo, name), translated: path.join(novo, name) };
+    assert.equal(await T.adaptPackage([...pairs, extra], [], path.join(at, "pronto")), null, name);
+  }
 });
 await test("jogo gerado depois da tradução não é dado como certo", async () => {
   const folder = await newGame();

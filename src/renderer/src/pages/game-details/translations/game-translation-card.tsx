@@ -64,7 +64,9 @@ function summarize(
       value: l("Jogo traduzido"),
       hint: applied.update
         ? l("Saiu a versão {{versao}} da tradução", { versao: applied.update })
-        : versionText(applied.version) || l("Central de Traduções"),
+        : (applied.adapted && l("Adaptada para a sua versão")) ||
+          versionText(applied.version) ||
+          l("Central de Traduções"),
       badge: applied.update ? undefined : l("Ativo"),
       action: applied.update ? l("Atualizar tradução") : undefined,
       opens: true,

@@ -31,6 +31,8 @@ export interface AppliedTranslation {
   file: string;
   /** A pessoa quis aplicar mesmo com o aviso de outra versão. */
   forced?: boolean;
+  /** Os textos foram levados para a versão instalada: frases em português e frases ao todo. */
+  adapted?: { done: number; total: number };
   appliedAt: string;
   mode: "automatico" | "instalador";
   /** false = não houve espaço para a cópia de segurança: não dá para desfazer por aqui. */

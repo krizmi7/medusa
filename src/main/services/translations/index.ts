@@ -26,6 +26,7 @@ import { logger } from "../logger";
 import { customGameSteamAppId } from "../libre-runtime";
 import { getSteamAppDetails } from "../steam";
 import { SystemPath } from "../system-path";
+import { adaptPackage } from "./adapt";
 import { getTranslations } from "./catalog";
 import { downloadPackage, packageInfo } from "./download";
 import {
@@ -75,6 +76,7 @@ import {
   planInstaller,
   type FolderMatch,
   type Installer,
+  type InstallerPlan,
 } from "./package";
 import { SITE_DONATION_URL, type Translation } from "./site";
 
@@ -85,6 +87,10 @@ export interface GameRef {
 
 /** Parte dos arquivos da tradução que precisa existir no jogo para aplicar sem o instalador. */
 const SURE_MATCH = 0.9;
+/** Para levar os textos a outra versão, que pode não ter todos os arquivos, basta a maior parte. */
+const ADAPT_MATCH = 0.5;
+/** Frases do jogo que a tradução não tem, a partir das quais ela é tratada como de outra versão. */
+const NEW_PHRASES = 3;
 const ACTIVE: TranslationJob["stage"][] = [
   "baixando",
   "conferindo",
@@ -334,6 +340,7 @@ export async function getGameTranslations(
         intact &&
         !applied.forced &&
         !!findMismatch(replacedPairs(folder!, applied)),
+      adapted: applied.adapted ?? null,
       update: isNewer(applied, source) ? source!.version : null,
     },
     donationUrl: SITE_DONATION_URL,
@@ -459,10 +466,10 @@ class WrongVersion extends Error {
 }
 
 const PROVEN = msg(
-  "Os arquivos dela não combinam com os do seu jogo, e ele daria erro."
+  "Os arquivos dela não combinam com os do seu jogo e não dá para adaptar: ele daria erro."
 );
 const SUSPECTED = msg(
-  "O seu jogo é de outra versão, e não deu para confirmar pelos arquivos que ela funciona nele."
+  "O seu jogo é de outra versão, e não deu para adaptar os textos com segurança."
 );
 
 const friendlyError = (error: unknown) => {
@@ -623,8 +630,24 @@ async function applyDirectly(
       return null;
     }
   }
-  assertVersion(work, pairsOf(plan.files, source, match.folder));
-  if (!plan.simple || match.existing < match.total * SURE_MATCH) return null;
+  const pairs = pairsOf(plan.files, source, match.folder);
+  const wrong = versionProblem(work, pairs);
+  const adapted =
+    (plan.simple || wrong) && match.existing >= match.total * ADAPT_MATCH
+      ? await adaptTexts(work, plan, pairs, source, signal)
+      : null;
+  if (wrong && !adapted) throw wrong;
+  const isAdapted = !!adapted && (!!wrong || adapted.missing >= NEW_PHRASES);
+  if (!isAdapted) {
+    if (!plan.simple || match.existing < match.total * SURE_MATCH) return null;
+  } else {
+    logger.info(
+      "Traduções:",
+      origin.title,
+      `adaptada: ${adapted.done}/${adapted.total} frases,`,
+      `${adapted.missing} novas no jogo`
+    );
+  }
   if (!(await canWrite(match.folder))) {
     throw Object.assign(new Error("Sem permissão"), { code: "EPERM" });
   }
@@ -632,9 +655,15 @@ async function applyDirectly(
   // O registro e as cópias ficam sempre na pasta do jogo, mesmo quando os arquivos são de uma dentro dela.
   const base = match.folder.startsWith(root) ? root : match.folder;
   const prefix = path.relative(base, match.folder).split(path.sep).join("/");
-  const files = plan.files.map((entry) => ({
-    from: path.join(source, entry.path),
-    to: path.posix.join(prefix, entry.path),
+  const chosen = isAdapted
+    ? adapted.files
+    : plan.files.map(({ path: name }) => ({
+        from: path.join(source, name),
+        name,
+      }));
+  const files = chosen.map(({ from, name }) => ({
+    from,
+    to: path.posix.join(prefix, name),
   }));
   // Tudo precisa ter saído do pacote antes de tocar no jogo.
   for (const { from } of files) await fs.access(from);
@@ -643,9 +672,37 @@ async function applyDirectly(
   job.folder = base;
   let done = 0;
   update(job, { stage: "aplicando", folder: base });
-  return applyFiles(base, files, origin, () =>
+  const record = isAdapted
+    ? { ...origin, adapted: { done: adapted.done, total: adapted.total } }
+    : origin;
+  return applyFiles(base, files, record, () =>
     update(job, { stage: "aplicando", progress: ++done / files.length })
   );
+}
+
+/** Leva os textos da tradução para os arquivos do jogo instalado. null = não dá para fazer com segurança. */
+async function adaptTexts(
+  { translation, request }: Work,
+  { files, simple }: InstallerPlan,
+  pairs: FilePair[],
+  source: string,
+  signal: AbortSignal
+) {
+  if (request.force || translation.kind === "dublagem") return null;
+  const existing = new Set(pairs.map(({ name }) => name));
+  // Num instalador com opções, só ele sabe quais dos arquivos novos usar.
+  const added = (simple ? files : [])
+    .filter(({ path: name }) => !existing.has(name))
+    .map(({ path: name }) => ({ name, file: path.join(source, name) }));
+  const destination = `${source}-adaptados`;
+  await fs.rm(destination, { recursive: true, force: true });
+  try {
+    return await adaptPackage(pairs, added, destination, signal);
+  } catch (error) {
+    signal.throwIfAborted();
+    logger.warn("Traduções: adaptar", error);
+    return null;
+  }
 }
 
 /** Arquivos da tradução que existem no jogo. Nomes repetidos (opções do instalador) não dizem qual é o usado. */
@@ -671,14 +728,14 @@ function pairsOf(
     );
 }
 
-/** Confere se a tradução é da versão instalada antes de mexer em qualquer coisa. */
-function assertVersion(
+/** Por que a tradução não é da versão instalada, antes de mexer em qualquer coisa. null = pode ser. */
+function versionProblem(
   { game, root, translation, request }: Work,
   pairs: FilePair[]
-) {
-  if (request.force) return;
+): WrongVersion | null {
+  if (request.force) return null;
   const mismatch = findMismatch(pairs);
-  if (mismatch) throw new WrongVersion(PROVEN, mismatch.name);
+  if (mismatch) return new WrongVersion(PROVEN, mismatch.name);
 
   const reasons =
     judge(
@@ -695,7 +752,12 @@ function assertVersion(
   const confirmed = pairs.some(
     ({ original, translated }) => compareFiles(original, translated) === "mesma"
   );
-  if (suspect && !confirmed) throw new WrongVersion(SUSPECTED, suspect);
+  return suspect && !confirmed ? new WrongVersion(SUSPECTED, suspect) : null;
+}
+
+function assertVersion(work: Work, pairs: FilePair[]) {
+  const problem = versionProblem(work, pairs);
+  if (problem) throw problem;
 }
 
 async function listFolder(

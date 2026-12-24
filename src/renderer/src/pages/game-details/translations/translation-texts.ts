@@ -53,7 +53,7 @@ export const reasonText = (
   if (!data.installed) return "";
   if (reasons.includes("jogo-mais-novo")) {
     return l(
-      "O seu jogo é mais novo que ela, que foi feita para: {{versoes}}. A Medusa só aplica se os arquivos combinarem.",
+      "O seu jogo é mais novo que ela, que foi feita para: {{versoes}}. A Medusa tenta adaptar os textos; se não der, não mexe no jogo.",
       { versoes: supported }
     );
   }
@@ -62,7 +62,7 @@ export const reasonText = (
     reasons.includes("loja-diferente")
   ) {
     return l(
-      "Ela foi feita para: {{versoes}}. A Medusa só aplica se os arquivos combinarem.",
+      "Ela foi feita para: {{versoes}}. A Medusa tenta adaptar os textos; se não der, não mexe no jogo.",
       {
         versoes: supported,
       }
