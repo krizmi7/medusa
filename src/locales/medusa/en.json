@@ -1260,5 +1260,6 @@
   "Sem permissão": "No permission",
   "Espere a tradução terminar de ser aplicada": "Wait for the translation to finish",
   "Nenhuma tradução aplicada pela Medusa neste jogo": "Medusa has not applied any translation to this game",
-  "Resposta inesperada do Central de Traduções": "Unexpected answer from Central de Traduções"
+  "Resposta inesperada do Central de Traduções": "Unexpected answer from Central de Traduções",
+  "O site publicou para {{jogo}}. A Medusa confere os arquivos antes de aplicar.": "The site published it for {{jogo}}. Medusa checks the files before applying."
 }

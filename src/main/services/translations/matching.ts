@@ -230,13 +230,17 @@ export function judge(
     }
   }
 
-  // Outra edição, mas com a loja e a versão confirmadas: é este jogo mesmo.
-  if (
-    !same &&
-    reasons.includes("loja-certa") &&
-    reasons.includes("versao-certa")
-  )
-    against = false;
+  // Outra edição, mas feita exatamente para a versão instalada: são os arquivos deste jogo mesmo.
+  const exact = supported.ranges.some(
+    ({ from, to }) =>
+      to &&
+      isMeaningful(from) &&
+      !compareVersions(from, to) &&
+      game.versions
+        .map(toVersion)
+        .some((own) => own && !compareVersions(own, from))
+  );
+  if (!same && exact && !reasons.includes("loja-diferente")) against = false;
 
   return { translation, verdict: against ? "talvez" : "boa", reasons };
 }

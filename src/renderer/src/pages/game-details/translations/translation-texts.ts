@@ -57,6 +57,14 @@ export const reasonText = (
       }
     );
   }
+  if (option.verdict === "talvez") {
+    return l(
+      "O site publicou para {{jogo}}. A Medusa confere os arquivos antes de aplicar.",
+      {
+        jogo: option.game,
+      }
+    );
+  }
   if (reasons.includes("versao-certa")) {
     return l(
       "A Medusa conferiu a versão instalada com as que a tradução aceita."

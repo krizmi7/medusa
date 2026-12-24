@@ -54,7 +54,9 @@ export function detectStore(root: string, executable: string): Store | null {
     return "Ubisoft";
   if (
     /[\\/]steamapps[\\/]common[\\/]/i.test(executable) ||
-    has(/^steam_api(?:64)?\.dll$|^steam_appid\.txt$/)
+    has(
+      /^(?:steam_api(?:64)?|steamclient(?:64)?)\.dll$|^steam_appid\.txt$|^(?:steam_emu|smartsteamemu)\.ini$|^steam_settings$|_install\.vdf$/
+    )
   ) {
     return "Steam";
   }

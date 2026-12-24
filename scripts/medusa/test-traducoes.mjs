@@ -90,6 +90,14 @@ await test("versão e loja da instalação são comparadas com as suportadas", (
   assert.deepEqual(judge("1.05", null, ["1.0.0.0"]), ["boa", "versao-desconhecida"]);
   assert.deepEqual(judge("Todas", "Steam", ["9.9"]), ["boa"]);
 });
+await test("outra edição só é indicada quando foi feita para a versão exata do jogo", () => {
+  const gold = (supported, store, versions) => T.findTranslations(game("Jogo", "2012-01-01", store, versions), [read("Tradução do Jogo: Gold Edition – PC [PT-BR]", { supported })])[0].verdict;
+  assert.equal(gold("1.2.0 Steam", null, ["1.2"]), "boa");
+  assert.equal(gold("1.2.0 Steam", "Steam", ["1.2"]), "boa");
+  assert.equal(gold("1.2.0 Steam", "GOG", ["1.2"]), "talvez");
+  assert.equal(gold("1.00 até 1.41", null, ["1.2"]), "talvez");
+  assert.equal(gold("1.2.0 Steam", null, []), "talvez");
+});
 await test("português oficial é lido em qualquer idioma da Steam", () => {
   assert.equal(T.officialPortuguese("English<strong>*</strong>, Portuguese - Brazil, French"), "br");
   assert.equal(T.officialPortuguese("Inglês<strong>*</strong>, Português (Brasil)<br><strong>*</strong>com áudio"), "br");

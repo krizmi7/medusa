@@ -200,10 +200,13 @@ export async function getGameTranslations(
 
   let options: MatchedTranslation[] = [];
   let official = officialPortuguese(page.languages);
+  // Jogo adicionado pelo .exe: o título pode ser só o nome do arquivo, então vale também o da Steam.
   // A data de lançamento (que separa um remake do original) só é pedida quando há o que separar.
   const isPossible = [...titles].some((title) => search(title, null).length);
   const details =
-    appId && /^\d+$/.test(appId) && (isPossible || official === "desconhecido")
+    appId &&
+    /^\d+$/.test(appId) &&
+    (isPossible || official === "desconhecido" || ref.shop === "custom")
       ? await steamDetails(appId)
       : null;
   if (details) {
