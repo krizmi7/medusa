@@ -299,16 +299,7 @@ function OptionsView({
         </div>
       )}
 
-      {option.notes.length > 0 && (
-        <details className="translation-notes">
-          <summary>{l("Observações dos tradutores")}</summary>
-          <ul>
-            {option.notes.map((note) => (
-              <li key={note}>{note}</li>
-            ))}
-          </ul>
-        </details>
-      )}
+      <Notes notes={option.notes} />
 
       <div className="translation-modal__actions">
         {url && (
@@ -330,6 +321,21 @@ function OptionsView({
     </>
   );
 }
+
+const Notes = ({
+  notes,
+  open,
+}: Readonly<{ notes: string[]; open?: boolean }>) =>
+  notes.length > 0 ? (
+    <details className="translation-notes" open={open}>
+      <summary>{l("Observações dos tradutores")}</summary>
+      <ul>
+        {notes.map((note) => (
+          <li key={note}>{note}</li>
+        ))}
+      </ul>
+    </details>
+  ) : null;
 
 const Fact = ({ label, value }: Readonly<{ label: string; value: string }>) =>
   value ? (

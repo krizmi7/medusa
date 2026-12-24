@@ -98,16 +98,18 @@ await test("português oficial é lido em qualquer idioma da Steam", () => {
   assert.equal(T.officialPortuguese(""), "desconhecido");
 });
 
-const entries = (...names) => names.map((name) => ({ path: name, size: 1, folder: false }));
+const entries = (...names) => names.map((name) => { const [file, size = "1"] = name.split("="); return { path: file, size: Number(size), folder: false }; });
 await test("instalador que só troca arquivos é aplicado direto; o resto fica com o instalador", () => {
-  const parts = ["$PLUGINSDIR/modern.bmp", "$PLUGINSDIR/$_1_/a.dll", "$R0", "$R1", "$R2", "Desinstalar a Tradução.exe", "$PROGRAMFILES/x/a.ico"];
+  const parts = ["$PLUGINSDIR/modern.bmp", "$PLUGINSDIR/$_1_/a.dll", "bin/$R0", "bin/$R0", "bin/$R0=44544", "$TEMP/$_0_=44544", "bin/$_31_=35328", "$PROGRAM_FILES/GameVicio/x/Atualizador.exe", "Desinstalar a Tradução.exe", "$PROGRAMFILES/x/a.ico"];
   const plan = T.planInstaller(entries(...parts, "Data/en.pak", "Data/font.dat"));
   assert.ok(plan.simple);
   assert.deepEqual(plan.files.map((file) => file.path), ["Data/en.pak", "Data/font.dat"]);
-  for (const extra of ["tr.exe", "a.xdelta", "$INSTDIR$_24_/en.pak", "data/EN.pak", "noname.2", "$R7"]) {
+  for (const extra of ["tr.exe", "a.xdelta", "$INSTDIR$_24_/en.pak", "data/EN.pak", "noname.2", "$R7", "$_20_=1551657", "$TEMP/x"]) {
     assert.ok(!T.planInstaller(entries(...parts, "Data/en.pak", extra)).simple, extra);
   }
   assert.ok(!T.planInstaller(entries(...parts)).simple);
+  // Mesmo nome, outro conteúdo: não é a peça do modelo.
+  assert.ok(!T.planInstaller(entries("Data/en.pak", "bin/$_31_=900")).simple);
 });
 await test("pacote com um instalador por loja usa o da loja do jogo", () => {
   const list = ["Steam", "GOG"].map((store) => ({ file: `/p/${store}/Instalador.exe`, kind: "nsis" }));

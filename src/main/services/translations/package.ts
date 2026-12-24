@@ -131,16 +131,34 @@ export function pickInstaller(
 
 /** Peças do próprio instalador (telas, créditos, desinstalador), que não são arquivos do jogo. */
 const INSTALLER_PARTS = [
-  /^\$(?:PLUGINSDIR|PROGRAMFILES(?:32|64)?|DESKTOP|SMPROGRAMS|STARTMENU|FONTS)(?:\/|$)/i,
+  /^\$(?:PLUGINSDIR|PROGRAM_?FILES(?:32|64)?|DESKTOP|SMPROGRAMS|STARTMENU|FONTS)(?:\/|$)/i,
   /(?:^|\/)(?:desinst|uninst|unins\d)[^/]*\.exe$/i,
   /(?:^|\/)cr.{0,3}ditos\.exe$/i,
   /(?:^|\/)(?:notas|creditos|leia-?me)\.(?:exe|html?|txt)$/i,
   /(?:^|\/)atualizador\.exe$/i,
   /(?:^|\/)favicon\.ico$/i,
+  /(?:^|\/)thumbs\.db$/i,
   /\.url$/i,
 ];
-/** Os três ícones temporários do modelo de instalador da Tribo Gamer. */
-const TEMPLATE_TEMPORARY = /^\$R\d$/;
+/**
+ * Arquivos temporários dos dois modelos de instalador mais usados, sempre com o mesmo tamanho: a animação da
+ * barra de progresso (com dois ícones, na Tribo Gamer) e o auxiliar que o GameVicio põe ao lado do jogo.
+ */
+const ANIMATION_SIZE = 44_544;
+const HELPER_SIZE = 35_328;
+const templateFiles = (entries: ArchiveEntry[]) => {
+  const icons = entries.filter((entry) => /(?:^|\/)\$R\d$/.test(entry.path));
+  const isTemplate =
+    icons.length === 3 && icons.some((entry) => entry.size === ANIMATION_SIZE);
+  return new Set([
+    ...(isTemplate ? icons : []),
+    ...entries.filter(
+      ({ path: name, size }) =>
+        (name === "$TEMP/$_0_" && size === ANIMATION_SIZE) ||
+        (/(?:^|\/)\$_\d+_$/.test(name) && size === HELPER_SIZE)
+    ),
+  ]);
+};
 const PATCHES = /\.(?:pat|xdelta|vcdiff|bsdiff|bps|ips|ppf|diff|patch|delta)$/i;
 
 export interface InstallerPlan {
@@ -152,18 +170,16 @@ export interface InstallerPlan {
 
 export function planInstaller(entries: ArchiveEntry[]): InstallerPlan {
   const items = entries.filter((entry) => !entry.folder);
-  const temporary = items.filter((entry) =>
-    TEMPLATE_TEMPORARY.test(entry.path)
-  ).length;
+  const template = templateFiles(items);
   const parts = items.filter((entry) =>
     INSTALLER_PARTS.some((pattern) => pattern.test(entry.path))
   );
   const rest = items.filter(
-    (entry) => !parts.includes(entry) && !TEMPLATE_TEMPORARY.test(entry.path)
+    (entry) => !parts.includes(entry) && !template.has(entry)
   );
 
   const names = new Set<string>();
-  let simple = rest.length > 0 && (temporary === 0 || temporary === 3);
+  let simple = rest.length > 0;
   for (const { path: name } of rest) {
     const lower = name.toLowerCase();
     // Variáveis, nomes repetidos (opções do instalador), programas e remendos: só o instalador sabe o que faz.
