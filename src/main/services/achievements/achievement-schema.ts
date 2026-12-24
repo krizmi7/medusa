@@ -23,6 +23,8 @@ import { withAchievementLock } from "./achievement-lock";
 export const SCHEMA_VERSION = 2;
 const SCHEMA_TTL = 7 * 24 * 60 * 60 * 1000;
 const FAILURE_RETRY = 30 * 60 * 1000;
+/** A Steam não respondeu: logo pode responder. */
+const NETWORK_RETRY = 60 * 1000;
 const STEAM_CDN = "https://shared.fastly.steamstatic.com/community_assets/images/apps/";
 const ICONS_PATH = path.join(ASSETS_PATH, "achievement-icons");
 
@@ -45,7 +47,8 @@ interface StoredSchema extends GameAchievement {
 }
 
 const inflight = new Map<string, Promise<SteamAchievement[]>>();
-const failedAt = new Map<string, number>();
+/** Quando tentar de novo, e o que se sabia do jogo: com outro AppID ou executável, tenta na hora. */
+const failures = new Map<string, { until: number; facts: string }>();
 
 /** "ACH_CHAPTER62_CLEAR" → "Chapter 62 Clear" (usado só enquanto não há esquema). */
 export function prettifyAchievementName(name: string) {
@@ -252,14 +255,18 @@ async function loadSchema(key: string, objectId: string, shop: GameShop, force: 
   const sameApp = !appId || !stored?.schemaAppId || stored.schemaAppId === appId;
   const valid = stored?.schemaVersion === SCHEMA_VERSION && stored.language === language && stored.achievements?.length && sameApp;
   if (valid && !force && Date.now() - (stored.updatedAt ?? 0) < SCHEMA_TTL) return stored.achievements;
-  if (!force && Date.now() - (failedAt.get(key) ?? 0) < FAILURE_RETRY) return sameApp ? stored?.achievements ?? [] : [];
+  const facts = `${appId ?? ""}|${game?.executablePath ?? ""}`;
+  const failure = failures.get(key);
+  if (!force && failure?.facts === facts && Date.now() < failure.until) return sameApp ? stored?.achievements ?? [] : [];
   let schema: SteamAchievement[] | null = null;
   let source: SchemaSource = "none";
+  let retry = FAILURE_RETRY;
   if (appId) {
     try {
       schema = await fetchSteamSchema(appId, language);
       if (schema) source = "steam";
     } catch (error) {
+      retry = NETWORK_RETRY;
       achievementsLogger.warn("Esquema da Steam indisponível", appId, error instanceof Error ? error.message : error);
     }
   }
@@ -268,11 +275,11 @@ async function loadSchema(key: string, objectId: string, shop: GameShop, force: 
     if (schema) source = "emulator";
   }
   if (!schema) {
-    failedAt.set(key, Date.now());
+    failures.set(key, { until: Date.now() + retry, facts });
     // Esquema antigo (de outra versão/idioma) ainda é melhor que nada.
     return stored?.achievements ?? [];
   }
-  failedAt.delete(key);
+  failures.delete(key);
   // Mantém ícones já baixados quando a URL remota não mudou.
   const previous = new Map((stored?.achievements ?? []).map((item) => [item.name, item]));
   const merged = schema.map((item) => {

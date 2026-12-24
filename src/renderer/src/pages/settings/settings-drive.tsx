@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, CheckboxField, TextField } from "@renderer/components";
+import { useDriveSituation } from "@renderer/hooks";
 import { AlertIcon, CheckCircleIcon, FileIcon, KeyIcon, PersonIcon } from "@renderer/components/icons";
 import "./settings-profile.scss";
 import { l, lmsg, msg } from "@shared/l";
@@ -42,7 +43,7 @@ function keyFromFields(clientId: string, clientSecret: string): DriveKey {
 const errorText = (error: unknown) =>
   (error instanceof Error ? error.message : String(error))
     .replace(/^Error invoking remote method '[^']*':\s*/, "")
-    .replace(/^(Error:\s*)+/, "");
+    .replace(/^(\w*Error:\s*)+/, "");
 
 /** Aba "Salvar no Drive": chave do Google e conexão com o Google Drive. */
 export function SettingsDrive() {
@@ -50,6 +51,7 @@ export function SettingsDrive() {
   const [key, setKey] = useState<KeyInfo>({ configured: false, sharedClient: false, clientId: null });
   // Com a chave compartilhada do Rclone, criar a própria é o próximo passo, e não "conferir".
   const ownKey = key.configured && !key.sharedClient;
+  const drive = useDriveSituation();
   const [email, setEmail] = useState<string | null>(null);
   const [loadingEmail, setLoadingEmail] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -94,7 +96,7 @@ export function SettingsDrive() {
       setMessage({ text: done });
       return true;
     } catch (error) {
-      setMessage({ text: errorText(error), error: true });
+      setMessage({ text: lmsg(errorText(error)), error: true });
       return false;
     } finally {
       setBusy(false);
@@ -143,7 +145,17 @@ export function SettingsDrive() {
             );
           }}
         />
-        {prefs.drive ? (
+        {prefs.drive && drive?.online && drive.status === "erro" ? (
+          <p className="libre-profile__error" role="alert">
+            <AlertIcon /> {lmsg(drive.message ?? "")}
+          </p>
+        ) : prefs.drive && drive?.status !== "ok" ? (
+          <p className="libre-profile__muted">
+            {drive?.online === false
+              ? l("Sem internet: a Medusa envia tudo quando a conexão voltar.")
+              : l("Conferindo a conexão…")}
+          </p>
+        ) : prefs.drive ? (
           <p className="libre-profile__ok">
             <CheckCircleIcon /> {l("Conectado")}
             {loadingEmail ? (

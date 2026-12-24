@@ -1,5 +1,5 @@
 import { parseAchievementFile } from "./parse-achievement-file";
-import { mergeAchievements } from "./merge-achievements";
+import { mergeAchievements, notifyRenderer } from "./merge-achievements";
 import fs, { readdirSync } from "node:fs";
 import {
   findAchievementFileInExecutableDirectory,
@@ -22,8 +22,15 @@ import { db, gamesSublevel, levelKeys } from "@main/level";
 import { WindowManager } from "../window-manager";
 import { setTimeout } from "node:timers/promises";
 import { Wine } from "../wine";
-import { originOfFile, syncSaveProgress } from "./achievement-tracking";
-import { ReadFiles } from "./unlocked-list";
+import {
+  enableAutoSaveAchievements,
+  originOfFile,
+  syncSaveProgress,
+  type LocateSaves,
+} from "./achievement-tracking";
+import { InstallWatch, ReadFiles } from "./unlocked-list";
+import { ensureEmulatorAchievements } from "./emulator-setup";
+import { forgetInstallInfo } from "./game-identity";
 
 /** Jogos abertos agora (o process-watcher informa): vigiados com mais atenção. */
 let runningGames: () => Iterable<string> = () => [];
@@ -43,7 +50,34 @@ const RECENT_MS = 60_000;
 let lastIdleCheck = 0;
 const lastSeenRunning = new Map<string, number>();
 
-function gamesToCheck(games: Game[]) {
+const installs = new InstallWatch();
+/** Jogos com executável novo, sendo lidos pela primeira vez: o progresso antigo entra sem avisos. */
+const settling = new Set<string>();
+let locateSaves: LocateSaves | undefined;
+
+/** Refaz para um jogo o que a Medusa faz ao abrir: emulador, arquivos de conquistas e saves. */
+async function readInstall(game: Game) {
+  const key = levelKeys.game(game.shop, game.objectId);
+  if (settling.has(key)) return;
+  settling.add(key);
+  try {
+    achievementsLogger.log("Executável novo: conferindo as conquistas", game.title);
+    forgetInstallInfo();
+    await ensureEmulatorAchievements(game);
+    AchievementWatcherManager.alreadySyncedGames.delete(key);
+    await AchievementWatcherManager.firstSyncWithRemoteIfNeeded(game.shop, game.objectId);
+    await enableAutoSaveAchievements(game, locateSaves);
+  } catch (error) {
+    achievementsLogger.error("Conquistas do executável novo", game.title, error);
+  } finally {
+    settling.delete(key);
+    await notifyRenderer(game);
+  }
+}
+
+function gamesToCheck(all: Game[]) {
+  for (const game of installs.changed(all)) void readInstall(game);
+  const games = all.filter((game) => !settling.has(levelKeys.game(game.shop, game.objectId)));
   const now = Date.now();
   for (const key of runningGames()) lastSeenRunning.set(key, now);
   if (now - lastIdleCheck >= IDLE_CHECK_MS) {
@@ -229,6 +263,11 @@ export class AchievementWatcherManager {
   /** O process-watcher informa quais jogos estão abertos (evita import circular). */
   public static setRunningGamesSource(source: () => Iterable<string>) {
     runningGames = source;
+  }
+
+  /** Onde os jogos salvam (também evita import circular). */
+  public static setSaveLocator(locate: LocateSaves) {
+    locateSaves = locate;
   }
 
   public static async firstSyncWithRemoteIfNeeded(

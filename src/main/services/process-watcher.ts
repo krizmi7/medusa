@@ -17,12 +17,14 @@ import { Wine } from "./wine";
 import { NativeAddon } from "./native-addon";
 import { recordSavePlaytime, scheduleAccountSync } from "./libre-account";
 import { enableAutoSaveAchievements } from "./achievements/achievement-tracking";
+import { notifyRenderer } from "./achievements/merge-achievements";
 
 export const gamesPlaytime = new Map<
   string,
   { lastTick: number; firstTick: number; lastSyncTick: number }
 >();
 AchievementWatcherManager.setRunningGamesSource(() => gamesPlaytime.keys());
+AchievementWatcherManager.setSaveLocator((game) => locateSaves(game));
 
 
 export const pendingExitSaves = new Map<string, Promise<void>>();
@@ -61,6 +63,8 @@ async function syncAfterClose(game: Game, sessionStart: number) {
   }
   // Medusa: RPG Maker com conquistas comprováveis pelo save passa a ser lido sozinho.
   await enableAutoSaveAchievements(game, locateSaves).catch(() => false);
+  // A página do jogo mostra a situação de agora, mesmo sem conquista nova.
+  await notifyRenderer(game);
   // Medusa: jogo com várias versões — guarda o progresso no cofre da versão que estava aberta.
   try {
     await storeVersionSaves(game);

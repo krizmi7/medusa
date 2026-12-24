@@ -25,7 +25,7 @@ import { uniteFromDrive } from "./achievements/unlocked-list";
 import { isOnline } from "./connectivity";
 import { logger } from "./logger";
 import { releaseMemorySoon } from "./memory";
-import { activeSources, driveRun, enrichCustomGames, notifyCatalogueUpdated, preferences, store, withArt } from "./libre-runtime";
+import { activeSources, driveRun, enrichCustomGames, notifyCatalogueUpdated, preferences, processPendingSaves, store, withArt } from "./libre-runtime";
 import { WindowManager } from "./window-manager";
 import { DRIVE_ROOT } from "./drive-folder";
 import { unitedGame } from "./library-duplicates";
@@ -512,4 +512,9 @@ export function scheduleAccountSync(delayMs = 60_000) {
 }
 
 // Conferência periódica (barata: compara MD5 do conteúdo local antes de enviar).
-setInterval(() => syncAccountQuietly(), 15 * 60 * 1000).unref?.();
+// Saves que não subiram entram junto, para nenhum ficar esperando a Medusa ser reaberta.
+setInterval(() => {
+  void syncAccount()
+    .then(({ status }) => (status === "ok" ? processPendingSaves() : undefined))
+    .catch(() => undefined);
+}, 15 * 60 * 1000).unref?.();

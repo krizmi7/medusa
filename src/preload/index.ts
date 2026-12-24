@@ -138,6 +138,11 @@ contextBridge.exposeInMainWorld("electron", {
     ipcRenderer.on("on-connectivity-change", listener);
     return () => ipcRenderer.removeListener("on-connectivity-change", listener);
   },
+  onDriveState: (cb: () => void) => {
+    const listener = () => cb();
+    ipcRenderer.on("on-drive-state", listener);
+    return () => ipcRenderer.removeListener("on-drive-state", listener);
+  },
   onCatalogueUpdated: (cb: () => void) => {
     const listener = () => cb();
     ipcRenderer.on("on-catalogue-updated", listener);

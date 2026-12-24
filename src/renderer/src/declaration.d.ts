@@ -127,6 +127,7 @@ declare global {
     getCatalogueTags: () => Promise<Record<string, number>>;
     getConnectivity: () => Promise<boolean>;
     onConnectivityChange: (cb: (online: boolean) => void) => () => Electron.IpcRenderer;
+    onDriveState: (cb: () => void) => () => Electron.IpcRenderer;
     onCatalogueUpdated: (cb: () => void) => () => Electron.IpcRenderer;
     getGameStats: (objectId: string, shop: GameShop) => Promise<GameStats>;
     getSteamReviews: (

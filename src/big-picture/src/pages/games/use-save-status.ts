@@ -5,6 +5,8 @@ import { IS_DESKTOP } from "../../constants";
 
 interface SaveInfo {
   driveEnabled: boolean;
+  driveFailed: boolean;
+  isPending: boolean;
   lastSyncId: string | null;
 }
 
@@ -15,6 +17,9 @@ const CACHE_MS = 60_000;
 
 const toText = (info: SaveInfo) => {
   if (!info.driveEnabled) return null;
+  if (info.driveFailed)
+    return l("Erro no Google Drive: o save está só neste PC");
+  if (info.isPending) return l("O último save não foi enviado ao Google Drive");
   return info.lastSyncId
     ? l("Save guardado no Google Drive")
     : l("Save ainda sem cópia no Google Drive");

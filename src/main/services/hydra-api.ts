@@ -7,7 +7,7 @@ import { compatibilityReport, setCompatFix } from "./compatibility";
 import * as GameVersions from "./game-versions";
 import * as Translations from "./translations";
 import { achievementOverview, getProgressionSummary, syncAllProgression } from "./progression";
-import { applyAssistantRequest, publishDriveStatus, warmSteamCache, activeSources, matchUnknownTitles, notifyCatalogueUpdated, processPendingSaves, refreshSources, refreshSteamLanguage, driveKeyInfo, checkDriveKey, gameSave, saveInfo, saveVersions, relocateSaves, enrichCustomGames, locateSaves, prefetchArt, preferences, setPreference, store, testDrive, withArt } from "./libre-runtime";
+import { applyAssistantRequest, publishDriveStatus, warmSteamCache, activeSources, matchUnknownTitles, notifyCatalogueUpdated, processPendingSaves, refreshSources, refreshSteamLanguage, driveKeyInfo, driveState, checkDriveKey, gameSave, saveInfo, saveVersions, relocateSaves, enrichCustomGames, locateSaves, prefetchArt, preferences, setPreference, store, testDrive, withArt } from "./libre-runtime";
 import { getUserData } from "./user/get-user-data";
 import { achievementTotals, getDriveAccount, getProfile, listUnlockedAchievements, pullProfile, saveProfile, syncProfileOnStart } from "./libre-profile";
 import { downloadSourcesSublevel, gamesSublevel, levelKeys } from "@main/level";
@@ -273,6 +273,10 @@ export class HydraApi {
       const problem=await shell.openPath(assistant);
       if(problem) throw Error("Não encontrei o Assistente do Google Drive na pasta da Medusa.");
       return {ok:true} as T;
+    }
+    if (url === "/local/drive/state") {
+      const isGame = typeof p?.shop === "string" && typeof p?.objectId === "string";
+      return await driveState(isGame ? { shop: p.shop as GameShop, objectId: p.objectId } : undefined) as T;
     }
     if(url==="/local/drive/test") return await testDrive() as T;
     if(url==="/local/profile") return await saveProfile(p ?? {}) as T;

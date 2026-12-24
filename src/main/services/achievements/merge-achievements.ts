@@ -21,10 +21,11 @@ import { l, lmsg, locale } from "@shared/l";
 /** Conquista rara: desbloqueada por menos de 10% dos jogadores na Steam. */
 const RARE_PERCENT = 10;
 
-const notifyRenderer = (game: Game) =>
+/** Atualiza as telas abertas do jogo com a lista de conquistas de agora. */
+export const notifyRenderer = (game: Pick<Game, "shop" | "objectId">) =>
   getUnlockedAchievements(game.objectId, game.shop, true)
     .then((achievements) => {
-      WindowManager.mainWindow?.webContents.send(
+      WindowManager.sendToAppWindows(
         `on-update-achievements-${game.objectId}-${game.shop}`,
         achievements
       );

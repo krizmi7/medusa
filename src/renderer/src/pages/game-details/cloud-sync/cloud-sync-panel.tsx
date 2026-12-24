@@ -54,6 +54,15 @@ interface SaveVersions {
   versions: { id: string; date: string; latest: boolean; thisPc: boolean }[];
 }
 
+/** Sem o "Error invoking remote method…" que a ponte com os serviços põe na frente. */
+const errorText = (error: unknown) =>
+  lmsg(
+    (error instanceof Error ? error.message : String(error)).replace(
+      /^Error invoking remote method '[^']*':\s*(?:\w*Error:\s*)*/,
+      ""
+    )
+  );
+
 const formatBytes = (bytes: number) => {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
@@ -135,7 +144,7 @@ export function CloudSyncPanel({
       setInfo(await window.electron.hydraApi.post<SaveInfo>("/local/saves/info", { data: { shop, objectId } }));
     } catch (error) {
       setInfo(null);
-      setSyncResult(error instanceof Error ? error.message : String(error));
+      setSyncResult(errorText(error));
     } finally {
       setLoadingInfo(false);
     }
@@ -148,7 +157,7 @@ export function CloudSyncPanel({
     try {
       setVersions(await window.electron.hydraApi.post<SaveVersions>("/local/saves/versions", { data: { shop, objectId } }));
     } catch (error) {
-      setVersionsError(error instanceof Error ? error.message : String(error));
+      setVersionsError(errorText(error));
     } finally {
       setLoadingVersions(false);
     }
@@ -176,7 +185,7 @@ export function CloudSyncPanel({
       );
       setSyncResult(l(driveMessages[status] ?? "Sincronização interrompida."));
     } catch (error) {
-      setSyncResult(error instanceof Error ? error.message : String(error));
+      setSyncResult(errorText(error));
     } finally {
       setSyncing(false);
       void loadInfo();
@@ -221,7 +230,7 @@ export function CloudSyncPanel({
       setInfo(await window.electron.hydraApi.post<SaveInfo>("/local/saves/relocate", { data: { shop, objectId, mode } }));
       getGameBackupPreview();
     } catch (error) {
-      setSyncResult(error instanceof Error ? error.message : String(error));
+      setSyncResult(errorText(error));
     } finally {
       setRelocating(false);
     }
@@ -330,7 +339,7 @@ export function CloudSyncPanel({
       </p>
     );
   } else if (versionsError) {
-    driveBody = <p className="cloud-sync-panel__warning">{lmsg(versionsError)}</p>;
+    driveBody = <p className="cloud-sync-panel__warning">{versionsError}</p>;
   } else if (versions && versions.total === 0) {
     driveBody = <p className="cloud-sync-panel__muted">{l("Ainda não há nenhuma cópia deste jogo no Drive.")}</p>;
   } else if (versions && latest) {

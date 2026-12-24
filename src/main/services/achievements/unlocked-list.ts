@@ -94,6 +94,23 @@ export function uniteFromDrive(
   return changed ? [...byName.values()] : null;
 }
 
+/**
+ * Percebe quando um jogo ganha ou troca de executável, seja quem for que o tenha escolhido (a pessoa, a busca, uma
+ * instalação que terminou). O que já estava assim ao abrir a Medusa não conta: foi lido na abertura.
+ */
+export class InstallWatch {
+  private known: Map<string, string> | null = null;
+
+  changed<T extends { shop: string; objectId: string; executablePath?: string | null }>(games: T[]): T[] {
+    const before = this.known;
+    this.known = new Map(games.map((game) => [`${game.shop}:${game.objectId}`, game.executablePath ?? ""]));
+    if (!before) return [];
+    return games.filter(
+      (game) => !!game.executablePath && before.get(`${game.shop}:${game.objectId}`) !== game.executablePath
+    );
+  }
+}
+
 /** Quantas vezes o mesmo arquivo é relido quando não deu para entender o conteúdo. */
 const MAX_REREADS = 5;
 

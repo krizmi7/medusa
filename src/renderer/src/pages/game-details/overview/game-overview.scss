@@ -633,6 +633,12 @@
     color: var(--mds-accent);
     background: var(--mds-accent-soft);
     box-shadow: inset 0 0 0 1px rgba(47, 211, 154, 0.3);
+
+    &--error {
+      color: #ff9a8b;
+      background: rgba(255, 107, 87, 0.12);
+      box-shadow: inset 0 0 0 1px rgba(255, 107, 87, 0.35);
+    }
   }
 }
 

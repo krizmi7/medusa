@@ -1292,5 +1292,19 @@
   "Há frases em português nos arquivos do jogo": "There are Portuguese sentences in the game files",
   "Este jogo já está com esta tradução": "This game already has this translation",
   "A Medusa não consegue aplicar esta sozinha": "Medusa cannot apply this one by itself",
-  "Ela muda o jogo de um jeito que só o instalador original sabe fazer. O jogo está como antes. Se quiser, a Medusa guarda uma cópia do jogo e abre o instalador.": "It changes the game in a way only the original installer knows. The game is as it was. If you want, Medusa keeps a copy of the game and opens the installer."
+  "Ela muda o jogo de um jeito que só o instalador original sabe fazer. O jogo está como antes. Se quiser, a Medusa guarda uma cópia do jogo e abre o instalador.": "It changes the game in a way only the original installer knows. The game is as it was. If you want, Medusa keeps a copy of the game and opens the installer.",
+  "Sem internet: o save será enviado quando a conexão voltar": "No internet: the save will be uploaded when the connection is back",
+  "Erro no Google Drive": "Google Drive error",
+  "O último save não foi enviado": "The last save was not uploaded",
+  "Ele está guardado neste PC, e a Medusa tenta de novo sozinha": "It is kept on this PC, and Medusa will try again on its own",
+  "Conferindo a conexão…": "Checking the connection…",
+  "Sem internet: a Medusa envia tudo quando a conexão voltar.": "No internet: Medusa uploads everything when the connection is back.",
+  "Erro no Google Drive: o save está só neste PC": "Google Drive error: the save is only on this PC",
+  "O último save não foi enviado ao Google Drive": "The last save was not uploaded to Google Drive",
+  "O Google encerrou o acesso da Medusa. Conecte a conta de novo em Ajustes → Salvar no Drive. Seus saves continuam neste PC.": "Google ended Medusa's access. Connect the account again in Settings → Save to Drive. Your saves are still on this PC.",
+  "O Google recusou o acesso da Medusa. Confira se a data e a hora do Windows estão certas. Se estiverem, conecte a conta de novo em Ajustes → Salvar no Drive. Seus saves continuam neste PC.": "Google refused Medusa's access. Check that the Windows date and time are right. If they are, connect the account again in Settings → Save to Drive. Your saves are still on this PC.",
+  "Seu Google Drive está cheio. Libere espaço nele para os saves voltarem a ser enviados. Por enquanto, eles ficam neste PC.": "Your Google Drive is full. Free up space so saves can be uploaded again. For now, they stay on this PC.",
+  "O Google pediu para esperar um pouco. A Medusa tenta de novo sozinha, e seus saves continuam neste PC.": "Google asked to wait a little. Medusa will try again on its own, and your saves are still on this PC.",
+  "O Google Drive não respondeu. A Medusa tenta de novo sozinha, e seus saves continuam neste PC.": "Google Drive did not respond. Medusa will try again on its own, and your saves are still on this PC.",
+  "O Google Drive falhou. A Medusa tenta de novo sozinha, e seus saves continuam neste PC.": "Google Drive failed. Medusa will try again on its own, and your saves are still on this PC."
 }

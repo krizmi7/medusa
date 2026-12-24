@@ -68,6 +68,8 @@ if errorlevel 1 (set "FALHA=1" & echo [FALHOU] test-capas>> "%LOG%") else (echo 
 if errorlevel 1 (set "FALHA=1" & echo [FALHOU] test-idiomas>> "%LOG%") else (echo [OK] test-idiomas>> "%LOG%")
 
 echo === testes: tempo de jogo e horas nos saves ===>> "%LOG%"
+"%NODE%" scripts\medusa\test-drive.mjs >> "%LOG%" 2>&1
+if errorlevel 1 (set "FALHA=1" & echo [FALHOU] test-drive>> "%LOG%") else (echo [OK] test-drive>> "%LOG%")
 "%NODE%" scripts\medusa\test-tempo.mjs >> "%LOG%" 2>&1
 if errorlevel 1 (set "FALHA=1" & echo [FALHOU] test-tempo>> "%LOG%") else (echo [OK] test-tempo>> "%LOG%")
 "%NODE%" scripts\medusa\test-downloads.mjs >> "%LOG%" 2>&1

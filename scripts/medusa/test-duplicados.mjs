@@ -30,7 +30,7 @@ const stubs = {
   "./drive-folder": `export const DRIVE_ROOT = "drive";`,
   "./process-watcher": `export const gamesPlaytime = { has: (k) => globalThis.T.running.has(k) };`,
   "./save-locations": `export const adoptUserFolder = async () => {};`,
-  "./libre-runtime": `export const driveRun = (a) => globalThis.T.drive(a), preferences = async () => ({ drive: true }), activeSources = async () => [],
+  "./libre-runtime": `export const processPendingSaves = async () => {}; export const driveRun = (a) => globalThis.T.drive(a), preferences = async () => ({ drive: true }), activeSources = async () => [],
       enrichCustomGames = async () => {}, notifyCatalogueUpdated = () => {}, withArt = async () => [],
       store = { catalogue: async () => ({ item: () => null }), fileSignature: async () => "", exportRaw: async () => null, importRaw: async () => ({}) };`,
 };

@@ -20,6 +20,8 @@ import { inspectInstall } from "./achievements/game-identity";
 import { AchievementWatcherManager } from "./achievements/achievement-watcher-manager";
 import { enableAutoSaveAchievements } from "./achievements/achievement-tracking";
 import { recordSavePlaytime, syncAccount, syncAccountQuietly } from "./libre-account";
+import { DriveError, DriveHealth, guardDrive, withExpiredToken } from "./drive-errors";
+import { WindowManager } from "./window-manager";
 import { DRIVE_FOLDER_NAME, DRIVE_ROOT, DRIVE_SAVES, LEGACY_DRIVE_FOLDER_NAME } from "./drive-folder";
 import { l, lmsg, ln, locale, msg } from "@shared/l";
 
@@ -372,6 +374,65 @@ const rcloneRc = load("./rclone-rc.cjs").createRclone({
   log: (message: string) => logger.info("Rclone:", message),
 });
 app.on("will-quit", () => rcloneRc.stop());
+
+const RENEW_INTERVAL = 5 * 60 * 1000;
+let lastRenewal = 0;
+let renewing: Promise<boolean> | null = null;
+/** Faz o Rclone pedir outro acesso ao Google com a autorização que a pessoa já deu. */
+function renewDriveAccess(): Promise<boolean> {
+  if (renewing) return renewing;
+  if (Math.abs(Date.now() - lastRenewal) < RENEW_INTERVAL) return Promise.resolve(false);
+  lastRenewal = Date.now();
+  renewing = (async () => {
+    // O processo em segundo plano guarda o acesso antigo na memória e regravaria o arquivo.
+    rcloneRc.stop();
+    const fresh = withExpiredToken(await fs.readFile(config, "utf8"));
+    if (!fresh) return false;
+    const temp = config + "." + crypto.randomUUID() + ".tmp";
+    try {
+      await fs.writeFile(temp, fresh, { mode: 0o600 });
+      await fs.rename(temp, config);
+    } finally {
+      await fs.rm(temp, { force: true });
+    }
+    logger.info("Drive: acesso recusado pelo Google; pedindo outro");
+    return true;
+  })()
+    .catch((error) => {
+      logger.warn("Drive: renovar o acesso", error);
+      return false;
+    })
+    .finally(() => { renewing = null; });
+  return renewing;
+}
+
+let lastDriveNotice = 0;
+const driveHealth = new DriveHealth((state, before) => {
+  WindowManager.sendToAppWindows("on-drive-state");
+  // Falhas que passam sozinhas aparecem no cartão; as que precisam da pessoa também avisam.
+  if (state.message && state.problem !== "rede" && state.problem !== "limite" && currentlyOnline()) {
+    lastDriveNotice = Date.now();
+    new Notification({ title: "Google Drive", body: l(state.message) }).show();
+  }
+  // Voltou a funcionar: envia o que ficou para trás.
+  if (state.status === "ok" && before.status === "erro") void processPendingSaves();
+});
+/** Todo pedido ao Drive passa por aqui: o resultado aparece nas telas, e o erro sai explicado. */
+const driveClient = {
+  cli: guardDrive({
+    run: (args) => rcloneRc.cli(args),
+    renew: renewDriveAccess,
+    health: driveHealth,
+    log: (text, error) => logger.error(text, error),
+  }),
+};
+/** Situação do Drive e, se pedido, se o save deste jogo ainda não subiu. */
+export async function driveState(game?: Pick<Game, "shop" | "objectId">) {
+  const enabled = process.platform === "win32" && (await preferences()).drive;
+  const pending = game ? (await readPending())[levelKeys.game(game.shop, game.objectId)] : undefined;
+  const { status, message } = driveHealth.state;
+  return { enabled, online: currentlyOnline(), status, message, isPending: enabled && pending?.phase === "after" };
+}
 // O cache de imagens grava agrupado (15–60 s); ao sair, grava o que faltava.
 app.on("will-quit", () => { artStore.flushSync?.(); coverResolver.flushSync?.(); });
 /**
@@ -385,27 +446,32 @@ let driveFolderReady: Promise<void> | null = null;
 export function ensureDriveFolder(): Promise<void> {
   driveFolderReady ??= migrateDriveFolder().catch((error) => {
     driveFolderReady = null;
+    if (error instanceof DriveError) throw error;
     const detail = (error instanceof Error ? error.message : String(error)).split("\n")[0];
     throw Error(`Não foi possível renomear a pasta "${LEGACY_DRIVE_FOLDER_NAME}" para "${DRIVE_FOLDER_NAME}" no Google Drive: ${detail}`);
   });
   return driveFolderReady;
 }
 /** A conta do Drive mudou: confere de novo a pasta antiga na próxima operação. */
-function resetDriveFolderCheck() { driveFolderReady = null; }
+function resetDriveFolderCheck() {
+  driveFolderReady = null;
+  lastRenewal = 0;
+  driveHealth.forget();
+}
 async function migrateDriveFolder() {
-  const listing = await rcloneRc.cli(["lsf", "pessoal:", "--dirs-only"]);
+  const listing = await driveClient.cli(["lsf", "pessoal:", "--dirs-only"]);
   const folders = new Set(listing.split(/\r?\n/).map((name: string) => name.replace(/\/$/, "")).filter(Boolean));
   if (!folders.has(LEGACY_DRIVE_FOLDER_NAME)) return;
   const legacy = "pessoal:" + LEGACY_DRIVE_FOLDER_NAME;
   if (!folders.has(DRIVE_FOLDER_NAME)) {
     logger.info(`Drive: renomeando a pasta ${LEGACY_DRIVE_FOLDER_NAME} para ${DRIVE_FOLDER_NAME}`);
-    await rcloneRc.cli(["moveto", legacy, DRIVE_ROOT]);
+    await driveClient.cli(["moveto", legacy, DRIVE_ROOT]);
   } else {
     logger.info(`Drive: juntando a pasta ${LEGACY_DRIVE_FOLDER_NAME} à ${DRIVE_FOLDER_NAME}`);
     // Nada na pasta nova é sobrescrito; o que já existe nela fica, e a cópia antiga continua na pasta antiga.
-    await rcloneRc.cli(["move", legacy, DRIVE_ROOT, "--ignore-existing"]);
+    await driveClient.cli(["move", legacy, DRIVE_ROOT, "--ignore-existing"]);
     // Remove só as pastas que ficaram vazias (a antiga inteira, se tudo foi movido).
-    await rcloneRc.cli(["rmdirs", legacy]).catch(() => undefined);
+    await driveClient.cli(["rmdirs", legacy]).catch(() => undefined);
   }
   await rcloneRc.call("fscache/clear", {}).catch(() => undefined);
   logger.info("Drive: pasta do Medusa pronta em " + DRIVE_ROOT);
@@ -413,7 +479,7 @@ async function migrateDriveFolder() {
 /** Executa um comando do Rclone na conta "pessoal" do Medusa (via processo em segundo plano). */
 export const driveRun = async (args: string[]): Promise<string> => {
   await ensureDriveFolder();
-  return rcloneRc.cli(args);
+  return driveClient.cli(args);
 };
 const prefs = () => db.get<string,{drive:boolean; catalogue:boolean}>("libre.preferences",{valueEncoding:"json"});
 export async function preferences() { return (await prefs()) ?? { drive:false, catalogue:false }; }
@@ -452,6 +518,7 @@ export async function setPreference(field:"drive"|"catalogue", value:boolean, cr
   }
   await db.put("libre.preferences",{...p,[field]:value},{valueEncoding:"json"});
   if (field === "drive") {
+    if (!value) driveHealth.forget();
     // Ligado ou desligado aqui: um pedido antigo do assistente não vale mais.
     await driveLink.clearRequest(data).catch(() => undefined);
     await publishDriveStatus();
@@ -644,7 +711,7 @@ async function syncGameSave(game: Pick<Game, "shop" | "objectId" | "title" | "ex
   const engine = cloud.newEngine({
     ludusavi: path.join(resources, "ludusavi", "ludusavi.exe"), rclone,
     config: path.join(app.getPath("userData"), "ludusavi"), storage: path.join(data, "saves"),
-    remote: DRIVE_SAVES, rcloneConfig: config, rcloneClient: rcloneRc,
+    remote: DRIVE_SAVES, rcloneConfig: config, rcloneClient: driveClient,
     parseYaml: YAML.parse, roots, allow, customFolder: roots.custom, customFiles: custom?.globs.map((glob) => glob.replaceAll("\\", "/")) ?? null, idle,
     choose: (options: SaveChoice) => chooseSave(game, options),
     progressOf: async (files: { path: string; original: string }[]) => {
@@ -668,6 +735,11 @@ async function syncGameSave(game: Pick<Game, "shop" | "objectId" | "title" | "ex
       await markPendingSave(game, phase);
       return "offline";
     }
+    // Não subiu por outro motivo: também fica pendente, para a Medusa tentar de novo sozinha.
+    if (phase === "after") {
+      await markPendingSave(game, phase);
+      WindowManager.sendToAppWindows("on-drive-state");
+    }
     throw error;
   }
   logger.info("Cloud Save", game.title, title, phase, status);
@@ -676,7 +748,9 @@ async function syncGameSave(game: Pick<Game, "shop" | "objectId" | "title" | "ex
     void recordSavePlaytime(game, location.files.map((file) => file.path))
       .catch((error) => logger.warn("Tempo de jogo: horas do save restaurado", game.title, error));
   }
-  if (status !== "adiado" && status !== "conflito") await clearPendingSave(game);
+  if (status !== "adiado" && status !== "conflito" && (await clearPendingSave(game))) {
+    WindowManager.sendToAppWindows("on-drive-state");
+  }
   const messages: Record<string, string> = {
     enviado: l("Save de “{{jogo}}” enviado para o Google Drive.", { jogo: game.title }),
     restaurado: l("Save de “{{jogo}}” aplicado neste PC.", { jogo: game.title }),
@@ -736,7 +810,9 @@ export async function saveInfo(game: SaveGame) {
     try { recoveries = (await fs.readdir(storage)).filter((name) => name.startsWith("recovery-")).length; } catch { /* sem pasta */ }
   }
   return {
-    driveEnabled: process.platform === "win32" && (await preferences()).drive,
+    ...(await driveState(game).then(({ enabled, status, isPending }) => ({
+      driveEnabled: enabled, driveFailed: enabled && status === "erro", isPending,
+    }))),
     title: identity?.title ?? null,
     canonical: identity?.canonical ?? null,
     customFolder: location?.userFolder ?? null,
@@ -976,7 +1052,6 @@ async function runEnrich() {
     if (fresh) await enableAutoSaveAchievements(fresh, locateSaves);
   }
   if (changed) {
-    const { WindowManager } = await import("./window-manager");
     WindowManager.sendToAppWindows("on-library-batch-complete");
   }
 }
@@ -997,7 +1072,9 @@ export function notifySaveError(e:unknown) {
   logger.error("Cloud Save",e);
   // Offline não é erro para o usuário: a sincronização fica pendente.
   if (!currentlyOnline()) return;
-  new Notification({title:"Cloud Save",body:(e instanceof Error?e.message:String(e)).split("\n")[0].slice(0,240)}).show();
+  // O mesmo problema acabou de ser avisado.
+  if (e instanceof DriveError && Date.now() - lastDriveNotice < 60_000) return;
+  new Notification({title:"Cloud Save",body:lmsg(e instanceof Error?e.message:String(e)).split("\n")[0].slice(0,240)}).show();
 }
 export async function activeSources() {
   const {downloadSourcesSublevel}=await import("@main/level");
@@ -1024,9 +1101,10 @@ async function markPendingSave(game: Pick<Game, "shop" | "objectId">, phase: "be
 async function clearPendingSave(game: Pick<Game, "shop" | "objectId">) {
   const pending = await readPending();
   const key = levelKeys.game(game.shop, game.objectId);
-  if (!(key in pending)) return;
+  if (!(key in pending)) return false;
   delete pending[key];
   await db.put<string, Record<string, PendingSave>>(PENDING_KEY, pending, { valueEncoding: "json" });
+  return true;
 }
 export const pendingSaves = async () => Object.values(await readPending());
 

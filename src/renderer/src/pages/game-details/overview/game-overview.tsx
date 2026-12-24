@@ -14,6 +14,7 @@ import {
   TrophyIcon,
 } from "@renderer/components/icons";
 import { gameDetailsContext } from "@renderer/context";
+import { useDriveSituation, type DriveSituation } from "@renderer/hooks";
 import { Link } from "@renderer/components/link/link";
 import { AchievementIcon } from "@renderer/components/achievements/achievement-icon";
 import { buildGameAchievementPath } from "@renderer/helpers";
@@ -245,7 +246,8 @@ export const ORIGIN_TEXT: Record<string, { label: string; hint: string }> = {
 };
 
 /** Como o Medusa acompanha as conquistas deste jogo (e por que não, quando não dá). */
-function AchievementTracking({ shop, objectId, refreshKey }: Readonly<{ shop: string; objectId: string; refreshKey: number }>) {
+/** `refreshKey`: muda quando algo que pode alterar a situação muda (executável, partida ou conquistas). */
+function AchievementTracking({ shop, objectId, refreshKey }: Readonly<{ shop: string; objectId: string; refreshKey: unknown }>) {
   const [report, setReport] = useState<TrackingReport | null>(null);
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -326,6 +328,10 @@ export function GameAchievementsCard() {
   const { achievements, shop, objectId, gameTitle, game } = useContext(gameDetailsContext);
   const unlocked = achievements?.filter((item) => item.unlocked) ?? [];
   const total = achievements?.length ?? 0;
+  const executablePath = game?.executablePath ?? null;
+  const lastPlayed = game?.lastTimePlayed ? String(game.lastTimePlayed) : "";
+  // Uma lista nova a cada mudança: `achievements` também chega de novo quando a Medusa relê o jogo.
+  const refreshKey = useMemo(() => ({ achievements, executablePath, lastPlayed }), [achievements, executablePath, lastPlayed]);
   const preview = useMemo(() => {
     if (!achievements?.length) return [];
     const done = achievements
@@ -368,7 +374,7 @@ export function GameAchievementsCard() {
           </Link>
         ))}
       </div>
-      {game && <AchievementTracking shop={shop} objectId={objectId} refreshKey={unlocked.length} />}
+      {game && <AchievementTracking shop={shop} objectId={objectId} refreshKey={refreshKey} />}
       <Link to={path} className="game-panel__link">
         {l("Ver todas as conquistas")}
       </Link>
@@ -376,15 +382,31 @@ export function GameAchievementsCard() {
   );
 }
 
+const cloudCardText = (drive: DriveSituation | null) => {
+  if (!drive) return { title: l("Saves do jogo"), hint: l("Gerenciar saves e cópias de segurança") };
+  if (!drive.enabled) return { title: l("Só neste PC"), hint: l("Gerenciar saves e cópias de segurança") };
+  if (!drive.online) {
+    return { title: l("Google Drive ligado"), hint: l("Sem internet: o save será enviado quando a conexão voltar") };
+  }
+  if (drive.status === "erro") {
+    return { title: l("Erro no Google Drive"), hint: lmsg(drive.message ?? ""), badge: l("Erro") };
+  }
+  if (drive.isPending) {
+    return {
+      title: l("O último save não foi enviado"),
+      hint: l("Ele está guardado neste PC, e a Medusa tenta de novo sozinha"),
+      badge: l("Erro"),
+    };
+  }
+  if (drive.status === "desconhecido") return { title: l("Google Drive ligado"), hint: l("Conferindo a conexão…") };
+  return { title: l("Google Drive ligado"), hint: l("Sincroniza ao abrir e ao fechar o jogo"), badge: l("Ativo"), isFine: true };
+};
+
 /** Salvar na nuvem: estado do Google Drive; abre o gerenciador de saves do jogo. */
 export function GameCloudCard({ onOpen }: Readonly<{ onOpen: () => void }>) {
-  const [driveEnabled, setDriveEnabled] = useState<boolean | null>(null);
-  useEffect(() => {
-    window.electron.hydraApi
-      .get<{ drive: boolean }>("/local/preferences")
-      .then((prefs) => setDriveEnabled(!!prefs?.drive))
-      .catch(() => setDriveEnabled(null));
-  }, []);
+  const { shop, objectId } = useContext(gameDetailsContext);
+  const drive = useDriveSituation(shop, objectId);
+  const { title, hint, badge, isFine } = cloudCardText(drive);
 
   return (
     <button type="button" className="game-panel game-panel--button" onClick={onOpen}>
@@ -394,14 +416,10 @@ export function GameCloudCard({ onOpen }: Readonly<{ onOpen: () => void }>) {
         </span>
         <div className="game-panel__heading">
           <span className="game-panel__label">{l("Salvar na nuvem")}</span>
-          <strong className="game-panel__value game-panel__value--small">
-            {driveEnabled ? l("Google Drive ligado") : driveEnabled === false ? l("Só neste PC") : l("Saves do jogo")}
-          </strong>
-          <small className="game-panel__hint">
-            {driveEnabled ? l("Sincroniza ao abrir e ao fechar o jogo") : l("Gerenciar saves e cópias de segurança")}
-          </small>
+          <strong className="game-panel__value game-panel__value--small">{title}</strong>
+          <small className="game-panel__hint">{hint}</small>
         </div>
-        {driveEnabled && <span className="game-panel__badge">{l("Ativo")}</span>}
+        {badge && <span className={`game-panel__badge${isFine ? "" : " game-panel__badge--error"}`}>{badge}</span>}
       </header>
     </button>
   );
