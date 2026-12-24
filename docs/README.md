@@ -4,7 +4,7 @@
 
 | Quero… | Vá para |
 | --- | --- |
-| Baixar e instalar | [Baixar e usar](../README.md#baixar-e-usar) |
+| Baixar e instalar | [Como usar](../README.md#como-usar) |
 | Aprender a usar (Google Drive, saves, conquistas, Modo Lite) | [Guia de uso](GUIA.md) |
 | Contar um erro ou dar uma ideia | [Abrir uma issue](https://github.com/krizmi7/medusa/issues/new/choose) |
 | Saber como avisar de uma falha de segurança | [Segurança](../.github/SECURITY.md) |
@@ -12,6 +12,22 @@
 | Entender o `Medusa.exe` e a ligação com o Node.js | [Medusa com Tauri](../tauri/README.md) |
 | Mudar a aparência da interface | [Guia de estilo](STYLE_GUIDE.md) |
 | Ver de quem é cada parte usada | [Créditos](CREDITOS.txt) e [licença](../LICENSE) |
+
+## Como funciona
+
+```mermaid
+flowchart LR
+    UI["Interface<br>(React)"] --> EXE["Medusa.exe<br>(Rust, Tauri)"]
+    EXE --> NODE["Serviços<br>(Node.js)"]
+    NODE --> DB[("Dados no PC")]
+    NODE --> SAVE["Saves<br>(Ludusavi)"]
+    NODE --> DL["Downloads<br>(libtorrent)"]
+    NODE --> STEAM["Dados públicos<br>da Steam"]
+    SAVE -->|opcional| DRIVE["Seu Drive<br>(Rclone)"]
+```
+
+O `Medusa.exe` abre as janelas e conversa com um processo Node.js no mesmo PC, onde rodam a biblioteca, os downloads, as
+conquistas e os saves. A Medusa não usa código do Hydra 5 ("Hydra Neo"), porque a licença dele não é compatível com a MIT.
 
 ## Mapa do repositório
 

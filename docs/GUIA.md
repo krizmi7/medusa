@@ -1,5 +1,29 @@
 # Guia de uso da Medusa
 
+[Dados e atualização](#dados-e-atualização) · [Catálogo e downloads](#catálogo-e-downloads) · [Google Drive](#google-drive) · [Saves](#onde-a-medusa-procura-os-saves) · [Horas](#horas-jogadas) · [Conquistas](#conquistas) · [Perfil](#perfil) · [Capas](#capas-da-biblioteca) · [Modo Lite](#modo-lite) · [Fechar no X](#fechar-no-x)
+
+## Dados e atualização
+
+Tudo fica na pasta `dados`, dentro da pasta da Medusa. Para guardar no Windows (`%APPDATA%\Medusa`), apague o arquivo
+`medusa-portatil.txt` antes de abrir pela primeira vez.
+
+A Medusa não se atualiza sozinha. Quando sair uma versão nova, feche a Medusa e extraia o zip por cima: ele não traz a
+pasta `dados`, então a sua continua lá.
+
+Não dá para arrastar arquivos do Windows para a janela da Medusa. Use o botão de escolher arquivo.
+
+## Catálogo e downloads
+
+Adicione fontes em **Ajustes → Downloads**. Cada fonte é um `.json` com nomes e links. A Medusa junta as fontes,
+reconhece o mesmo jogo escrito de formas diferentes e busca capas e descrições em páginas públicas. As recomendações são
+calculadas no PC, pelos jogos que você mais joga.
+
+Ela baixa por torrent, por link direto e pelos serviços Real-Debrid, AllDebrid, Premiumize e TorBox. Em torrents, outras
+pessoas conectadas ao mesmo arquivo podem ver o seu endereço IP.
+
+Os componentes recomendados (.NET, DirectX e Visual C++) vêm do repositório público do Hydra, em uma versão fixa. Cada
+arquivo é conferido antes de ser executado.
+
 ## Google Drive
 
 1. Abra **Ajustes → Salvar no Drive** e clique em **Criar a minha chave com o assistente**. O **Assistente do Google
@@ -18,6 +42,9 @@ A permissão usada é a `drive.file`: a Medusa só enxerga os arquivos que ela m
 
 Antes de abrir um jogo, a Medusa confere se há um save mais novo no Drive; ao fechar, envia o que mudou. Sem internet,
 tudo fica no PC e é enviado depois. Para sincronizar sem abrir o jogo, use **Sincronizar agora** na aba de saves da página do jogo.
+
+A autorização do Google fica gravada na pasta `dados`, **sem criptografia**. Não compartilhe essa pasta. Se perder o PC
+ou o pen drive, [remova o acesso na sua conta Google](https://myaccount.google.com/permissions).
 
 ### Quando o PC e o Drive têm saves diferentes
 
@@ -59,6 +86,12 @@ onde veio a prova:
   - Cuphead e BLACK SOULS, com regras próprias.
 
 Quando o save não consegue provar uma conquista (finais, missões, conversas), a página do jogo mostra o motivo.
+
+Se o jogo já usa o Goldberg ou o GSE, a Medusa pode completar a lista de conquistas na configuração dele. Ela guarda uma
+cópia antes e não instala nem troca nenhuma DLL.
+
+O XP depende de quantos jogadores da Steam têm a conquista: as comuns valem cerca de 10 e as mais raras chegam a 350.
+Completar um jogo dá um bônus. Nada é enviado para a Steam.
 
 ## Perfil
 
