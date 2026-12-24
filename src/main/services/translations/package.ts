@@ -73,7 +73,8 @@ export const extractArchive = (
 ) =>
   runSevenZip(
     binary,
-    ["x", "-y", "-bd", `-p${password ?? ""}`, `-o${destination}`, file],
+    // Nomes repetidos são opções do instalador: a primeira, a padrão, fica com o nome certo.
+    ["x", "-y", "-aou", "-bd", `-p${password ?? ""}`, `-o${destination}`, file],
     signal
   );
 

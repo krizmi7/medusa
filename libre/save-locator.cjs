@@ -53,7 +53,7 @@ function inside(child, parent) {
 }
 
 /** Pastas e arquivos que nunca são save (logs, caches, relatórios de erro, capturas de tela). */
-const NOISE_DIR = /^(cache|caches|gpucache|gpu ?cache|code ?cache|shadercache|shader ?cache|shaders|dxcache|glcache|d3dscache|grshadercache|graphitedawncache|dawn.*cache|logs?|crash(es|dumps|reports|pad)?|crash ?reports?(client|er)?|crashreportclient|dumps?|temp|tmp|webcache|analytics|telemetry|unity|screenshots?|__pycache__|blob_storage|service worker|indexeddb|local storage|session storage|cookies|network|mods?|workshop|downloads?|movies?|videos?|node_modules|\.git|\.svn|\.vs|\.idea|dist|build|out|target)$/i;
+const NOISE_DIR = /^(cache|caches|gpucache|gpu ?cache|code ?cache|shadercache|shader ?cache|shaders|dxcache|glcache|d3dscache|grshadercache|graphitedawncache|dawn.*cache|logs?|crash(es|dumps|reports|pad)?|crash ?reports?(client|er)?|crashreportclient|dumps?|temp|tmp|webcache|analytics|telemetry|unity|screenshots?|__pycache__|blob_storage|service worker|indexeddb|local storage|session storage|cookies|network|mods?|workshop|downloads?|movies?|videos?|node_modules|\.medusa-traducao|\.git|\.svn|\.vs|\.idea|dist|build|out|target)$/i;
 const NOISE_FILE = /(\.log|\.log\.\d+|\.tmp|\.temp|\.dmp|\.mdmp|\.lock|\.pid|\.etl|\.crash|\.lnk|\.url)$|^(player(-prev)?\.log|output_log\.txt|desktop\.ini|thumbs\.db|\.ds_store|crash.*\.txt|log\.txt|errorlog.*)$/i;
 /** Extensões de executáveis e dados do jogo: num save não aparecem. */
 const GAME_FILE = /\.(exe|dll|pak|pck|ucas|utoc|bundle|assets|ress|resource|resS|bank|wem|bnk|ogg|wav|mp3|mp4|webm|bik|usm|png|jpe?g|dds|ttf|otf|rgss[23]?a|rgssad|asar|so|dylib|py[cd]?|rpyc|rpa|rpy|js|html|css|map)$/i;

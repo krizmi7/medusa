@@ -164,6 +164,7 @@ try {
     put(path.join(roots.roaming, "Microsoft", "Windows", "Recent", "x.dat"), "x", during);
     const medusa = path.join(roots.documents, "Medusa", "dados");
     put(path.join(medusa, "hydra-db", "000123.ldb"), "x", during);
+    put(path.join(game, ".medusa-traducao", "registro.json"), "x", during);
     const learned = locator.learnFromSession({ title: "Odd Name", executablePath: path.join(game, "OddName.exe") },
       { since, roots, exclude: [medusa] });
     assert.ok(learned, "deveria achar a pasta");

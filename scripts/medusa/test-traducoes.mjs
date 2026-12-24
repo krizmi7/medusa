@@ -12,7 +12,7 @@ const esbuild = createRequire(path.join(root, "package.json"))("esbuild");
 const dir = await fs.mkdtemp(path.join(os.tmpdir(), "medusa-traducoes-"));
 await esbuild.build({
   stdin: {
-    contents: ["site", "matching", "package", "game-files", "game-facts", "compat", "phrases", "adapt"].map((name) => `export * from "./${name}";`).join("\n"),
+    contents: ["site", "matching", "package", "game-files", "game-facts", "compat", "phrases", "adapt", "gamemaker", "gamemaker-file", "png"].map((name) => `export * from "./${name}";`).join("\n"),
     resolveDir: path.join(root, "src/main/services/translations"),
     loader: "ts",
   },
@@ -410,6 +410,94 @@ await test("pacote de outra versão: só textos são adaptados; com programa ou 
     const extra = { name, original: path.join(jogo, name), translated: path.join(novo, name) };
     assert.equal(await T.adaptPackage([...pairs, extra], [], path.join(at, "pronto")), null, name);
   }
+});
+/** Um jogo do GameMaker de mentira: frases, rotinas, uma fonte, uma página de imagem por fonte e um som. */
+const buildGame = ({ routines, letters, lower = 0, format = 16 }) => {
+  const texts = [], text = (value) => { let at = texts.indexOf(value); if (at < 0) at = texts.push(value) - 1; return at; };
+  const u32 = (...values) => { const out = Buffer.alloc(values.length * 4); values.forEach((value, at) => out.writeInt32LE(value | 0, at * 4)); return out; };
+  const functions = new Map();
+  const code = Object.entries(routines).map(([name, steps]) => {
+    const parts = [], uses = []; let size = 0;
+    const add = (...values) => { parts.push(u32(...values)); size += values.length * 4; };
+    for (const step of steps) {
+      if (typeof step === "number") add((0x840f0000 | (step & 0xffff)) | 0);
+      else if (step.call) { uses.push([step.call, size]); add((0xd9020000 | step.count) | 0, 0); }
+      else add(0xc0060000 | 0, text(step.text));
+    }
+    return { name: text(name), bytes: Buffer.concat(parts), uses, size };
+  });
+  for (const routine of code) for (const [name] of routine.uses) { text(name); functions.set(name, []); }
+  const face = text("Letra Boa"), fontName = text("fnt_main");
+  // Cada letra é um bloco com desenho próprio, 8x10, em uma página de 256x64.
+  const width = 256, height = 64, pixels = Buffer.alloc(width * height * 4);
+  const glyphs = letters.map((char, at) => { const x = (at % 28) * 9, y = Math.floor(at / 28) * 12; for (let py = 0; py < 10; py++) for (let px = 0; px < 8; px++) if (((char * 7919) >> ((px * 3 + py) % 13)) & 1) pixels[((y + py + lower) * width + x + px) * 4 + 3] = 255; return { char, x, y, h: 10 + lower }; });
+  const page = T.writePng({ width, height, pixels });
+
+  let at = 8; const parts = [], places = {}, pads = [];
+  const chunk = (name, body) => { const bytes = Buffer.concat([Buffer.from(name), u32(body.length), body]); places[name] = at + 8; at += bytes.length; parts.push(bytes); };
+  const gen = Buffer.alloc(132); gen[1] = format; chunk("GEN8", gen);
+  // As posições das frases são conhecidas antes: o bloco delas é montado com um endereço fixo lá na frente.
+  const STRINGS = 40_000; const listed = texts; let next = STRINGS + 4 + listed.length * 4; const where = listed.map((value) => { const place = next; next += Buffer.byteLength(value) + 5; return place; });
+  const pointer = (index) => where[index] + 4;
+  const fontAt = at + 8 + 8, countAt = fontAt + 40, first = countAt + 4 + glyphs.length * 4, areaAt = first + glyphs.length * 16;
+  const area = Buffer.alloc(24); [0, 0, width, height, 0, 0, width, height, width, height, 0].forEach((value, field) => area.writeUInt16LE(value, field * 2));
+  chunk("FONT", Buffer.concat([u32(1, fontAt), u32(pointer(fontName), pointer(face), 12, 0, 0, 0, 255, areaAt, 0, 0), u32(glyphs.length, ...glyphs.map((_, item) => first + item * 16)), ...glyphs.map(({ char, x, y, h }) => { const out = Buffer.alloc(16); [char, x, y, 8, h, 9].forEach((value, field) => out.writeUInt16LE(value, field * 2)); return out; }), area]));
+  const start = at + 8, table = 4 + code.length * 4, bodies = table + code.length * 20; let body = bodies;
+  const entries = code.map((routine, item) => { const entry = start + table + item * 20; const place = start + body; body += routine.size; for (const [name, offset] of routine.uses) functions.get(name).push([place + offset, routine, offset]); return u32(pointer(routine.name), routine.size, 0, place - (entry + 12), 0); });
+  for (const uses of functions.values()) uses.forEach(([place, routine, offset], item) => routine.bytes.writeInt32LE(uses[item + 1] ? uses[item + 1][0] - place : 0, offset + 4));
+  chunk("CODE", Buffer.concat([u32(code.length, ...code.map((_, item) => start + table + item * 20)), ...entries, ...code.map(({ bytes }) => bytes)]));
+  chunk("VARI", u32(0, 0, 0));
+  chunk("FUNC", Buffer.concat([u32(functions.size), ...[...functions].map(([name, uses]) => u32(pointer(text(name)), uses.length, uses[0][0]))]));
+  chunk("DAFL", Buffer.alloc(STRINGS - 8 - (at + 8)));
+  const strings = Buffer.concat([u32(listed.length, ...where), ...listed.map((value) => Buffer.concat([u32(Buffer.byteLength(value)), Buffer.from(value), Buffer.from([0])]))]);
+  chunk("STRG", Buffer.concat([strings, Buffer.alloc((128 - ((at + 8 + strings.length + 8) % 128)) % 128)]));
+  const textures = at + 8, content = Math.ceil((textures + 24) / 128) * 128;
+  const tail = Buffer.alloc((128 - ((content + page.length + 8) % 128)) % 128);
+  chunk("TXTR", Buffer.concat([u32(2, textures + 12, textures + 20, 1, content, 1, content), Buffer.alloc(content - textures - 28), page, tail]));
+  const sounds = at + 8; chunk("AUDO", Buffer.concat([u32(1, sounds + 8), u32(5), Buffer.from("SOM!!")]));
+  const all = Buffer.concat([Buffer.from("FORM"), u32(at - 8), ...parts]);
+  return all;
+};
+const ASCII = Array.from({ length: 95 }, (_, at) => at + 32), ACCENTS = [..."ãçéêíóôáúàõÉÃÇ"].map((letter) => letter.charCodeAt(0));
+const say = (value) => ({ text: value }), call = (name, count) => ({ call: name, count });
+const PT = { "Hello there, friend./%%": "Olá, meu amigo./%%", "The door is locked.": "A porta está trancada.", "You found a key!": "Você achou uma chave!", "Where are you going?/": "Aonde você vai?/", "Save the game": "Salvar o jogo", "* It is getting dark outside./": "* Está escurecendo lá fora./" };
+const EN = Object.keys(PT);
+await test("GameMaker: cada frase é achada pelo lugar no código, e só ela muda", async () => {
+  const talk = (list) => list.flatMap((value, at) => [at, say(value), call("show_text", 2)]);
+  const old = { gml_Script_talk: talk(EN.slice(0, 4).map((value) => PT[value])), gml_Object_menu_Collision_7: [say(PT["Save the game"]), call("draw", 1)], gml_Script_event: [3, say(PT["* It is getting dark outside./"]), call("say", 1)] };
+  // Versão nova: uma fala a mais no meio, um objeto renumerado e uma frase que passou a ser buscada pelo nome.
+  const table = Object.fromEntries([["key_dark", EN[5]], ...Array.from({ length: 24 }, (_, at) => [`key_${at}x`, `Other line number ${at}`])]);
+  const now = {
+    gml_Script_talk: talk([EN[0], EN[1], "A brand new line appears here, long and different!/%", EN[2], EN[3]]),
+    gml_Object_menu_Collision_9: [say(EN[4]), call("draw", 1)],
+    gml_Script_event: [3, say("key_dark"), call("get_text", 1), call("say", 1)],
+    gml_Script_textdata: Object.entries(table).flatMap(([key, value]) => [say(value), say(key), 1, call("ds_map_add", 3)]),
+  };
+  const own = buildGame({ routines: now, letters: ASCII });
+  const other = buildGame({ routines: old, letters: [...ASCII, ...ACCENTS].sort((a, b) => a - b), lower: 1, format: 15 });
+  const result = await T.adaptGameMaker(own, other);
+  const [before, after] = [own, result.bytes].map((bytes) => T.GameMakerFile.open(bytes));
+  const changed = Object.fromEntries(before.texts.flatMap((value, at) => (value === after.texts[at] ? [] : [[value, after.texts[at]]])));
+  assert.deepEqual(changed, PT);
+  assert.ok(before.texts.some((value) => /brand new/.test(value)) && after.texts.some((value) => /brand new/.test(value)));
+  for (const name of before.code.keys()) assert.deepEqual(after.instructions(name), before.instructions(name));
+  assert.equal(result.bytes.readUInt32LE(4) + 8, result.bytes.length);
+  assert.ok(result.bytes.subarray(-5).equals(Buffer.from("SOM!!")));
+
+  // As letras com acento chegam com o mesmo desenho, na altura certa.
+  const [font] = after.fonts(), [source] = T.GameMakerFile.open(other).fonts();
+  const codes = font.glyphs.map(({ char }) => char);
+  assert.deepEqual(codes, [...codes].sort((a, b) => a - b));
+  assert.ok(codes.includes("á".charCodeAt(0)) && codes.includes(65));
+  const ink = (file, item, char, skip) => { const [{ picture, area }] = file.drawings(item); const { bytes } = item.glyphs.find((glyph) => glyph.char === char); const [x, y] = [bytes.readUInt16LE(2), bytes.readUInt16LE(4) + skip]; return Array.from({ length: 80 }, (_, at) => picture.pixels[((area.y + y + Math.floor(at / 8)) * picture.width + area.x + x + (at % 8)) * 4 + 3]).join(); };
+  for (const char of ["á", "ê"].map((letter) => letter.charCodeAt(0))) assert.equal(ink(after, font, char, 0), ink(T.GameMakerFile.open(other), source, char, 1));
+});
+await test("GameMaker: sem fonte com acento, a frase vai sem acento; arquivo desconhecido não é mexido", async () => {
+  const own = buildGame({ routines: { gml_Script_a: [say(EN[1]), call("draw", 1)] }, letters: ASCII });
+  const other = buildGame({ routines: { gml_Script_a: [say(PT[EN[1]]), call("draw", 1)] }, letters: ASCII });
+  assert.ok(T.GameMakerFile.open((await T.adaptGameMaker(own, other)).bytes).texts.includes("A porta esta trancada."));
+  assert.equal(await T.adaptGameMaker(own, Buffer.from("FORM....")), null);
+  assert.equal(await T.adaptGameMaker(buildGame({ routines: { gml_Script_a: [say("Hi there"), call("draw", 1)] }, letters: ASCII, format: 14 }), other), null);
 });
 await test("jogo gerado depois da tradução não é dado como certo", async () => {
   const folder = await newGame();

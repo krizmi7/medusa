@@ -705,18 +705,15 @@ async function adaptTexts(
   }
 }
 
-/** Arquivos da tradução que existem no jogo. Nomes repetidos (opções do instalador) não dizem qual é o usado. */
+/** Arquivos da tradução que existem no jogo. Dos repetidos (opções do instalador), fica o primeiro. */
 function pairsOf(
   files: { path: string }[],
   source: string,
   folder: string
 ): FilePair[] {
-  const count = new Map<string, number>();
-  for (const { path: name } of files) {
-    count.set(name.toLowerCase(), (count.get(name.toLowerCase()) ?? 0) + 1);
-  }
-  return files
-    .filter(({ path: name }) => count.get(name.toLowerCase()) === 1)
+  return [
+    ...new Map(files.map((file) => [file.path.toLowerCase(), file])).values(),
+  ]
     .map(({ path: name }) => ({
       name,
       original: path.join(folder, name),

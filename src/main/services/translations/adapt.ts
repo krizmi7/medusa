@@ -9,6 +9,8 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import type { FilePair } from "./compat";
+import { adaptGameMaker } from "./gamemaker";
+import { fits, isPhrase } from "./phrase-rules";
 import {
   decodeText,
   encodeText,
@@ -17,41 +19,6 @@ import {
   type Decoded,
   type Entry,
 } from "./phrases";
-
-// ===== O que pode ser trocado =====
-
-const unquote = (value: string) => value.trim().replace(/^"([\s\S]*)"$/, "$1");
-
-/** Caminhos, nomes internos e números não são frases. */
-const isPhrase = (value: string) => {
-  const text = unquote(value);
-  return (
-    /\p{L}{2}/u.test(text) &&
-    !/^(?:true|false|null|none)$/i.test(text) &&
-    !/^\S*\w[._/\\:]+\w\S*$/.test(text) &&
-    !/^#?[\da-f]{6,}$/i.test(text)
-  );
-};
-
-/** Os códigos que o jogo troca ou lê dentro da frase: se mudarem, ele pode dar erro. */
-const PRINTF = /%(?:\d+\$)?[-+0#]*\d*(?:\.\d+)?(?:hs|ls|l{0,2}[dufxsci])/g;
-const CODES =
-  /%\w+%|%\d+|\{[^{}\s]*\}|<\/?\w[^<>]*>|&lt;.*?&gt;|\$\w+|\[[A-Z_\d]{2,}\]|~\w+~|\\[a-mo-qsu-z]\[?\d*\]?/g;
-const codesOf = (value: string) =>
-  JSON.stringify([
-    // A ordem destes é a ordem em que o jogo entrega os valores.
-    value.match(PRINTF) ?? [],
-    (value.replace(PRINTF, " ").match(CODES) ?? []).sort(),
-  ]);
-/** (Texto="Sim",Valor=3): o que não está entre aspas precisa ser igual. */
-const shapeOf = (value: string) =>
-  /[(=][^"]*"/.test(value)
-    ? value.replace(/"(?:[^"\\]|\\.)*"/g, '""')
-    : String(/^\s*"/.test(value));
-const fits = ({ original, translated }: Pair) =>
-  !!unquote(translated).trim() &&
-  codesOf(original) === codesOf(translated) &&
-  shapeOf(original) === shapeOf(translated);
 
 // ===== As frases são mesmo as mesmas? =====
 
@@ -194,7 +161,9 @@ export function adaptText(
   pairs.sort((a, b) => a.start - b.start);
 
   const byOrder = ({ key }: Pair) => ownGroups.get(key)!.length > 1;
-  const good = trusted(pairs, byOrder).filter(fits);
+  const good = trusted(pairs, byOrder).filter((pair) =>
+    fits(pair.original, pair.translated)
+  );
   const pieces: string[] = [];
   let position = 0;
   for (const pair of [...good, ...settings].sort((a, b) => a.start - b.start)) {
@@ -219,6 +188,9 @@ const MEDIA =
   /\.(?:bik|bk2|usm|wmv|avi|mp4|webm|ogv|mpg|wav|ogg|mp3|wma|ico|cur)$/i;
 const FONT_NAME = /font|fnt|glyph/i;
 const MAX_TEXT = 24 * 1024 * 1024;
+/** Dados de um jogo inteiro, com imagens e sons. */
+const GAME_DATA = /(?:^|\/)(?:data|game)\.(?:win|unx|ios)$/i;
+const MAX_GAME_DATA = 512 * 1024 * 1024;
 const MIN_PHRASES = 20;
 /** Com menos que isto em português, o jogo ficaria misturado demais. */
 const MIN_COVERAGE = 0.7;
@@ -240,9 +212,9 @@ export interface AdaptedPackage {
   missing: number;
 }
 
-const readAll = async (files: string[]) => {
+const readAll = async (files: string[], limit = MAX_TEXT) => {
   const stats = await Promise.all(files.map((file) => fs.stat(file)));
-  if (stats.some(({ size }) => size > MAX_TEXT)) return null;
+  if (stats.some(({ size }) => size > limit)) return null;
   return Promise.all(files.map((file) => fs.readFile(file)));
 };
 
@@ -261,7 +233,10 @@ export async function adaptPackage(
   for (const { name, original, translated } of pairs) {
     signal?.throwIfAborted();
     if (MEDIA.test(name)) continue;
-    const contents = await readAll([original, translated]);
+    const contents = await readAll(
+      [original, translated],
+      GAME_DATA.test(name) ? MAX_GAME_DATA : MAX_TEXT
+    );
     if (!contents) return null;
     const [own, other] = contents;
     if (own.equals(other)) continue;
@@ -279,7 +254,9 @@ export async function adaptPackage(
       continue;
     }
 
-    const adapted = adaptText(own, other);
+    const adapted = GAME_DATA.test(name)
+      ? await adaptGameMaker(own, other, signal)
+      : adaptText(own, other);
     if (!adapted) return null;
     result.done += adapted.done;
     result.total += adapted.total;
