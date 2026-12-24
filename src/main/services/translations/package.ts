@@ -15,6 +15,8 @@ export interface ArchiveEntry {
   path: string;
   size: number;
   folder: boolean;
+  /** Só nos instaladores NSIS: a posição do arquivo dentro do pacote, que é como o roteiro o chama. */
+  offset?: number;
 }
 
 const MAX_OUTPUT = 64 * 1024 * 1024;
@@ -59,6 +61,7 @@ export async function listArchive(
       path: name.replaceAll("\\", "/"),
       size: Number(value("Size")) || 0,
       folder: value("Folder") === "+" || /^D/.test(value("Attributes")),
+      ...(value("Offset") && { offset: Number(value("Offset")) }),
     });
   }
   return entries;
@@ -77,6 +80,19 @@ export const extractArchive = (
     ["x", "-y", "-aou", "-bd", `-p${password ?? ""}`, `-o${destination}`, file],
     signal
   );
+
+/** O nome que cada arquivo recebe ao ser extraído: os repetidos ganham _1, _2… antes da extensão. */
+export function extractedNames(entries: ArchiveEntry[]): string[] {
+  const used = new Set<string>();
+  return entries.map(({ path: name }) => {
+    const { dir, name: stem, ext } = path.posix.parse(name);
+    let chosen = name;
+    for (let copy = 1; used.has(chosen.toLowerCase()); copy++)
+      chosen = path.posix.join(dir, `${stem}_${copy}${ext}`);
+    used.add(chosen.toLowerCase());
+    return chosen;
+  });
+}
 
 export type InstallerKind = "nsis" | "inno" | "proprio" | "desconhecido";
 
@@ -160,6 +176,13 @@ const templateFiles = (entries: ArchiveEntry[]) => {
     ),
   ]);
 };
+/** Um arquivo novo que é do instalador (créditos, notas, desinstalador), e não do jogo. */
+export const isInstallerPart = (name: string, size: number) =>
+  INSTALLER_PARTS.some((pattern) => pattern.test(name)) ||
+  (/\.exe$/i.test(name) && size === HELPER_SIZE) ||
+  /(?:^|\/)(?:instru[^/]*instala[^/]*|cr.{0,3}ditos[^/]*|notas[^/]*|leia-?me[^/]*)\.(?:txt|html?|rtf)$/i.test(
+    name
+  );
 const PATCHES = /\.(?:pat|xdelta|vcdiff|bsdiff|bps|ips|ppf|diff|patch|delta)$/i;
 
 export interface InstallerPlan {

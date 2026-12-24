@@ -59,6 +59,7 @@ import {
 } from "./game-files";
 import { extractInno, innoBinary, readInno, type InnoContents } from "./inno";
 import { runInstaller } from "./installer";
+import { followNsis, type NsisResult } from "./nsis";
 import {
   findTranslations,
   fitsDownload,
@@ -409,6 +410,8 @@ export interface ApplyRequest {
   withoutBackup?: boolean;
   /** A pessoa quis aplicar mesmo sabendo que a tradução é de outra versão. */
   force?: boolean;
+  /** A pessoa quis abrir o instalador original. A Medusa nunca o abre por conta própria. */
+  useInstaller?: boolean;
 }
 
 export async function applyTranslation(ref: GameRef, request: ApplyRequest) {
@@ -580,9 +583,14 @@ async function run(job: Job, work: Work) {
     file: file.url,
     forced: request.force || undefined,
   };
-  const applied =
-    (await applyDirectly(job, work, origin, installer, unpacked)) ??
-    (installer ? await applyWithInstaller(job, work, origin, installer) : null);
+  let applied = await applyDirectly(job, work, origin, installer, unpacked);
+  if (!applied && installer) {
+    if (!request.useInstaller) {
+      update(job, { stage: "so-instalador" });
+      return;
+    }
+    applied = await applyWithInstaller(job, work, origin, installer);
+  }
   if (applied) {
     update(job, { stage: "pronto", message: null });
     await fs
@@ -605,27 +613,37 @@ async function applyDirectly(
   const { signal } = job.abort;
   const { game, root } = work;
   const content = installer
-    ? await openInstaller(installer, `${unpacked}-arquivos`, signal)
+    ? await openInstaller(work, installer, `${unpacked}-arquivos`, signal)
     : { source: unpacked, files: await listFolder(unpacked), simple: true };
   if (!content) {
     assertVersion(work, []);
     return null;
   }
 
-  const { source } = content;
-  const plan = planInstaller(content.files);
+  const { source, followed, refusal } = content;
+  // O roteiro do instalador já disse exatamente o que muda; sem ele, a lista de arquivos é a única pista.
+  const plan = followed
+    ? { files: content.files, simple: true }
+    : planInstaller(content.files);
   plan.simple &&= content.simple;
   if (!plan.files.length) {
     assertVersion(work, []);
     return null;
   }
 
-  const match = bestFolder(root, game.executablePath!, plan.files);
+  const match = followed
+    ? {
+        folder: followed.folder,
+        existing: countExisting(followed.folder, plan.files),
+        total: plan.files.length,
+      }
+    : bestFolder(root, game.executablePath!, plan.files);
   logger.info(
     "Traduções:",
     origin.title,
     `${match.existing}/${match.total} arquivos existem em`,
     match.folder,
+    followed ? "(pelo roteiro)" : "",
     plan.simple ? "" : "(só com o instalador)"
   );
   const pairs = pairsOf(plan.files, source, match.folder);
@@ -641,9 +659,14 @@ async function applyDirectly(
       ? await adaptTexts(work, plan, pairs, source, signal)
       : null;
   if (wrong && !adapted) throw wrong;
+  if (refusal !== undefined && !adapted && !work.request.force)
+    throw new WrongVersion(PROVEN, refusal);
   const isAdapted = !!adapted && (!!wrong || adapted.missing >= NEW_PHRASES);
   if (!isAdapted) {
-    if (!plan.simple || match.existing < match.total * SURE_MATCH) return null;
+    const isSure = followed
+      ? followed.isRightFolder
+      : match.existing >= match.total * SURE_MATCH;
+    if (!plan.simple || !isSure) return null;
   } else {
     logger.info(
       "Traduções:",
@@ -679,8 +702,13 @@ async function applyDirectly(
   const record = isAdapted
     ? { ...origin, adapted: { done: adapted.done, total: adapted.total } }
     : origin;
-  return applyFiles(base, files, record, () =>
-    update(job, { stage: "aplicando", progress: ++done / files.length })
+  const removed = isAdapted ? [] : (followed?.removed ?? []);
+  return applyFiles(
+    base,
+    files,
+    record,
+    () => update(job, { stage: "aplicando", progress: ++done / files.length }),
+    removed.map((name) => path.posix.join(prefix, name))
   );
 }
 
@@ -701,19 +729,51 @@ async function areSame(pairs: FilePair[], signal: AbortSignal) {
   return true;
 }
 
+interface InstallerContents extends InnoContents {
+  /** O que o roteiro do instalador faria neste jogo. */
+  followed?: NsisResult;
+  /** O instalador recusaria este jogo: o aviso que ele daria. */
+  refusal?: string;
+}
+
 /** O que há dentro do instalador, sem executá-lo. null = não dá para ver tudo. */
 async function openInstaller(
+  { game, root, translation }: Work,
   { file, kind }: Installer,
   destination: string,
   signal: AbortSignal
-): Promise<InnoContents | null> {
+): Promise<InstallerContents | null> {
   await fs.rm(destination, { recursive: true, force: true });
   const { binaryPath } = SevenZip;
   try {
     if (kind === "nsis") {
-      const files = await listArchive(binaryPath, file);
-      await extractArchive(binaryPath, file, destination, undefined, signal);
-      return { source: destination, files, simple: true };
+      const extracted = path.join(destination, "instalador");
+      await fs.mkdir(extracted, { recursive: true });
+      const outcome = await followNsis({
+        sevenZip: binaryPath,
+        installer: file,
+        work: destination,
+        extracted,
+        root,
+        executable: game.executablePath!,
+        signal,
+      });
+      if (outcome.kind === "pronto") {
+        const { result } = outcome;
+        return { ...result, simple: true, followed: result };
+      }
+      logger.info(
+        "Traduções:",
+        translation.title,
+        `roteiro ${outcome.kind}:`,
+        outcome.reason
+      );
+      return {
+        source: extracted,
+        files: await listArchive(binaryPath, file),
+        simple: false,
+        refusal: outcome.kind === "recusado" ? outcome.reason : undefined,
+      };
     }
     if (kind === "inno") {
       await extractInno(innoBinary(binaryPath), file, destination, signal);

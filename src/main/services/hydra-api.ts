@@ -260,6 +260,7 @@ export class HydraApi {
           file: typeof p.file === "string" ? p.file : undefined,
           installer: typeof p.installer === "string" ? p.installer : undefined,
           withoutBackup: p.withoutBackup === true,
+          useInstaller: p.useInstaller === true,
           force: p.force === true,
         }) as T;
       }

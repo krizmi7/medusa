@@ -54,6 +54,8 @@ export interface TranslationJob {
     | "sem-espaco"
     /** Os arquivos da tradução são de outra versão do jogo: nada foi mudado. */
     | "incompativel"
+    /** Só o instalador original sabe aplicar esta: a pessoa decide se quer abri-lo. */
+    | "so-instalador"
     /** O pacote traz um instalador para cada loja. */
     | "escolher"
     /** Pacote sem instalador, para seguir as instruções da postagem. */

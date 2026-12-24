@@ -30,6 +30,7 @@ interface ApplyChoice {
   file?: string;
   installer?: string;
   withoutBackup?: boolean;
+  useInstaller?: boolean;
   force?: boolean;
 }
 
@@ -541,6 +542,15 @@ function JobView({
                 .join(" · ")}
             </Button>
           ))}
+        {job.stage === "so-instalador" && (
+          <Button
+            theme="outline"
+            disabled={busy}
+            onClick={() => retry({ useInstaller: true })}
+          >
+            {l("Abrir o instalador")}
+          </Button>
+        )}
         {job.stage === "sem-espaco" && (
           <Button
             disabled={busy}
@@ -639,6 +649,13 @@ const problemText = (job: TranslationJob, option?: TranslationOption) => {
         ]
           .filter(Boolean)
           .join(" "),
+      };
+    case "so-instalador":
+      return {
+        title: l("A Medusa não consegue aplicar esta sozinha"),
+        detail: l(
+          "Ela muda o jogo de um jeito que só o instalador original sabe fazer. O jogo está como antes. Se quiser, a Medusa guarda uma cópia do jogo e abre o instalador."
+        ),
       };
     case "escolher":
       return {

@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import zlib from "node:zlib";
 import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -12,7 +13,7 @@ const esbuild = createRequire(path.join(root, "package.json"))("esbuild");
 const dir = await fs.mkdtemp(path.join(os.tmpdir(), "medusa-traducoes-"));
 await esbuild.build({
   stdin: {
-    contents: ["site", "matching", "package", "game-files", "game-facts", "compat", "phrases", "skeleton", "inno", "already", "adapt", "gamemaker", "gamemaker-file", "png"].map((name) => `export * from "./${name}";`).join("\n"),
+    contents: ["site", "matching", "package", "game-files", "game-facts", "compat", "phrases", "skeleton", "inno", "already", "nsis-script", "nsis-stream", "nsis-run", "vpatch", "adapt", "gamemaker", "gamemaker-file", "png"].map((name) => `export * from "./${name}";`).join("\n"),
     resolveDir: path.join(root, "src/main/services/translations"),
     loader: "ts",
   },
@@ -468,6 +469,93 @@ await test("jogo que já está em português é reconhecido, e um em outra líng
   assert.equal(await ask(old, ["Outro Jogo"]), null);
   await new Promise((resolve) => setTimeout(resolve, 20));
   assert.equal(await ask(await make("e", { "a.txt": english }), ["Jogo: Legal"]), null);
+});
+/** Um instalador NSIS mínimo, só com o roteiro. */
+const nsisWith = (steps, start = 0) => {
+  const texts = [Buffer.from([0])];
+  let size = 1;
+  const text = (value) => {
+    // $INSTDIR é a variável 21; $0 a 0; $20 uma que ninguém preencheu.
+    const bytes = Buffer.concat([...value.split(/(\$INSTDIR|\$PLUGINSDIR|\$\d+)/).map((part) => /^\$/.test(part) ? Buffer.from([253, 0x80 | (part === "$INSTDIR" ? 21 : part === "$PLUGINSDIR" ? 26 : Number(part.slice(1))), 0x80]) : Buffer.from(part, "latin1")), Buffer.from([0])]);
+    texts.push(bytes);
+    size += bytes.length;
+    return size - bytes.length;
+  };
+  const entries = Buffer.concat(steps.map(([code, ...args]) => { const out = Buffer.alloc(28); out.writeUInt32LE(code, 0); args.forEach((arg, at) => out.writeInt32LE(typeof arg === "string" ? text(arg) : arg, 4 + at * 4)); return out; }));
+  const pool = Buffer.concat(texts);
+  const base = 4 + 64 + 100;
+  const section = Buffer.alloc(1048);
+  [0, 0, 1, start, steps.length].forEach((value, at) => section.writeInt32LE(value, at * 4));
+  const head = Buffer.alloc(base, 0xff);
+  head.writeUInt32LE(0, 0);
+  const places = [[base, 0], [base, 1], [base + 1048, steps.length], [base + 1048 + entries.length, 0], [base + 1048 + entries.length + pool.length, 0], [0, 0], [0, 0], [0, 0]];
+  places.forEach(([offset, count], at) => { head.writeUInt32LE(offset, 4 + at * 8); head.writeUInt32LE(count, 8 + at * 8); });
+  const header = Buffer.concat([head, section, entries, pool, Buffer.alloc(8)]);
+  const length = Buffer.alloc(4);
+  length.writeUInt32LE(header.length);
+  const first = Buffer.alloc(8);
+  first.writeUInt32LE(header.length);
+  return Buffer.concat([Buffer.from("MZ programa"), Buffer.from([0xef, 0xbe, 0xad, 0xde]), Buffer.from("NullsoftInst"), first, zlib.deflateRawSync(Buffer.concat([length, header]))]);
+};
+const [OUTDIR, EXTRACT, RENAME, DELETE, EXISTS, JUMP, COMPARE, CALL, POP, WARN, END] = [11, 20, 16, 21, 12, 2, 26, 44, 31, 22, 1];
+await test("NSIS: segue o roteiro do instalador sem executá-lo", async () => {
+  const at = path.join(dir, "nsis"), game = path.join(at, "jogo"), work = path.join(at, "trabalho");
+  await fs.mkdir(path.join(game, "Data"), { recursive: true });
+  await fs.mkdir(work, { recursive: true });
+  await fs.writeFile(path.join(game, "Data", "Text.PAK"), "original");
+  await fs.writeFile(path.join(game, "velho.txt"), "x");
+  await fs.writeFile(path.join(game, "jogo.exe"), "MZ");
+  await fs.writeFile(path.join(at, "novo"), "traduzido");
+  const run = async (steps, name = "a") => {
+    await fs.writeFile(path.join(at, name), nsisWith([...steps, [END]]));
+    const script = T.readNsis(path.join(at, name));
+    return { script, runner: () => T.simulate({ script, game, work, fileAt: (offset) => (offset === 7 ? path.join(at, "novo") : null), unpack: () => work }) };
+  };
+  const good = await run([
+    [EXISTS, "$INSTDIR\\jogo.exe", 0, 99],
+    [OUTDIR, "$INSTDIR\\Data", 1],
+    [RENAME, "$INSTDIR\\Data\\text.pak", "$INSTDIR\\Data\\text.bak"],
+    [EXTRACT, 0, "text.pak", 7],
+    [EXTRACT, 0, "$INSTDIR\\nova\\fonte.ttf", 7],
+    [DELETE, "$INSTDIR\\velho.*", 0],
+  ]);
+  assert.deepEqual(good.script.programs, ["jogo.exe"]);
+  const changes = good.runner().changes().sort((a, b) => a.name.localeCompare(b.name));
+  // A cópia .bak é do instalador: a Medusa guarda a dela. O nome no disco continua com as maiúsculas de antes.
+  assert.deepEqual(changes, [{ name: "Data/Text.PAK", from: path.join(at, "novo") }, { name: "nova/fonte.ttf", from: path.join(at, "novo") }, { name: "velho.txt", from: null }]);
+  assert.equal(await fs.readFile(path.join(game, "Data", "Text.PAK"), "utf8"), "original");
+
+  // O que não dá para refazer, ou depende de uma escolha na tela, para tudo.
+  const fails = async (steps, error) => { const { runner } = await run(steps, "b"); assert.throws(runner, (thrown) => thrown.constructor.name === error, error); };
+  await fails([[POP, "quickbms.exe jogo.pak", 0, 0], [CALL, "$PLUGINSDIR\\nsExec.dll", "Exec"]], "Unsupported");
+  await fails([[EXTRACT, 0, "$40\\a.txt", 7]], "Unsupported");
+  await fails([[COMPARE, "$40", "3", 0, 0]], "Unsupported");
+  await fails([[EXTRACT, 0, "a.txt", 8]], "Unsupported");
+  await fails([[WARN, 0x10, "Versão incompatível"]], "Refused");
+  await fails([[JUMP, 1]], "Unsupported");
+
+  // Remendo VPatch: só serve para o arquivo certo.
+  const [before, after] = ["texto em ingles aqui", "texto em portugues aqui"].map((text) => Buffer.from(text));
+  const number = (value, bytes = 4) => { const out = Buffer.alloc(bytes); out.writeUIntLE(value, 0, bytes); return out; };
+  const middle = Buffer.from("portugues");
+  const body = Buffer.concat([Buffer.from([1, 9]), number(0), Buffer.from([5, middle.length]), middle, Buffer.from([1, 5]), number(15)]);
+  const patch = Buffer.concat([Buffer.from("VPAT"), number(1), number(3), number(zlib.crc32(before)), number(zlib.crc32(after)), number(body.length), body]);
+  assert.equal(T.applyVPatch(patch, before).toString(), after.toString());
+  assert.equal(T.applyVPatch(patch, after), "atual");
+  assert.equal(T.applyVPatch(patch, Buffer.from("outra versao")), "outra");
+  const text = "roteiro do instalador, roteiro do instalador; ".repeat(40);
+  assert.equal(T.inflateLzma(Buffer.from("XQAAgAAAORvK7uXbMuBf/Hw5r2cFVCH0M+uqKtTRpkdgjnLo9Tq9gURxOo04Xqe17H//15AgAA==", "base64"), text.length).toString(), text);
+});
+await test("arquivos que a tradução tira do jogo voltam ao desfazer", async () => {
+  const game = path.join(dir, "tira");
+  await fs.mkdir(game, { recursive: true });
+  await fs.writeFile(path.join(game, "a.txt"), "original a");
+  await fs.writeFile(path.join(game, "b.txt"), "original b");
+  await fs.writeFile(path.join(dir, "novo-a"), "novo");
+  await T.applyFiles(game, [{ from: path.join(dir, "novo-a"), to: "a.txt" }], { id: "x", title: "", version: "", updated: "", link: "", file: "" }, undefined, ["b.txt"]);
+  assert.deepEqual((await fs.readdir(game)).sort(), [".medusa-traducao", "a.txt"]);
+  await T.undoTranslation(game);
+  assert.deepEqual(await Promise.all(["a.txt", "b.txt"].map((name) => fs.readFile(path.join(game, name), "utf8"))), ["original a", "original b"]);
 });
 await test("Inno Setup: separa o que vai para o jogo do que é do instalador", async () => {
   const at = path.join(dir, "inno");

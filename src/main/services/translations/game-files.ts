@@ -175,13 +175,17 @@ export async function applyFiles(
   root: string,
   files: { from: string; to: string }[],
   origin: Origin,
-  onFile?: () => void
+  onFile?: () => void,
+  /** Arquivos do jogo que a tradução tira. */
+  removed: string[] = []
 ): Promise<AppliedTranslation> {
   const existing: string[] = [];
   const added: string[] = [];
   for (const { to } of files) {
     ((await exists(inside(root, to))) ? existing : added).push(to);
   }
+  const replaced = [...existing];
+  existing.push(...removed);
   await backUp(root, existing);
   await writeJson(root, PENDING, {
     mode: "automatico",
@@ -204,12 +208,17 @@ export async function applyFiles(
       await fs.copyFile(from, target);
       onFile?.();
     }
+    for (const relative of removed)
+      await fs.rm(inside(root, relative), { force: true });
     const record: AppliedTranslation = {
       ...origin,
       appliedAt: new Date().toISOString(),
       mode: "automatico",
       undo: true,
-      replaced: await changed(existing),
+      replaced: [
+        ...(await changed(replaced)),
+        ...removed.map((relative) => ({ path: relative, after: "" })),
+      ],
       added: await changed(added),
     };
     await finish(root, record);

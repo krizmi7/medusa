@@ -1290,5 +1290,7 @@
   "Há uma tradução instalada nele": "A translation is installed in it",
   "O nome do jogo ou da pasta diz que ele está em português": "The game or folder name says it is in Portuguese",
   "Há frases em português nos arquivos do jogo": "There are Portuguese sentences in the game files",
-  "Este jogo já está com esta tradução": "This game already has this translation"
+  "Este jogo já está com esta tradução": "This game already has this translation",
+  "A Medusa não consegue aplicar esta sozinha": "Medusa cannot apply this one by itself",
+  "Ela muda o jogo de um jeito que só o instalador original sabe fazer. O jogo está como antes. Se quiser, a Medusa guarda uma cópia do jogo e abre o instalador.": "It changes the game in a way only the original installer knows. The game is as it was. If you want, Medusa keeps a copy of the game and opens the installer."
 }
