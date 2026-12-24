@@ -81,10 +81,6 @@ O `Medusa.exe` abre as janelas e conversa com um processo Node.js que fica no me
 2. A Medusa junta as fontes, reconhece o mesmo jogo escrito de formas diferentes e busca capas e descrições em páginas públicas.
 3. "Descobertas para você" compara esses jogos com os que você mais joga. O cálculo é feito no PC.
 
-### Downloads
-
-O torrent roda em um processo separado, com a biblioteca libtorrent. Links diretos e serviços debrid são baixados pela própria Medusa. Os arquivos compactados podem ser extraídos sozinhos no final.
-
 ### Saves e Google Drive
 
 1. A Medusa acha onde cada jogo salva, nesta ordem: a pasta que você escolheu, o manifesto do [Ludusavi](https://github.com/mtkennerly/ludusavi) (cerca de 19 mil jogos, atualizado sozinho toda semana), a regra do motor do jogo, o que ela viu o jogo gravar na última partida, a pasta do emulador e uma busca pelo nome do jogo.
@@ -124,12 +120,6 @@ Os componentes recomendados (.NET, DirectX e Visual C++) vêm do repositório p�
 - A autorização do Google fica gravada na pasta `dados`, **sem criptografia**. Não compartilhe essa pasta. Se perder o PC ou o pen drive, [remova o acesso na sua conta Google](https://myaccount.google.com/permissions).
 
 Leia a [Política de Privacidade](https://krizmi7.github.io/medusa/privacidade.html).
-
-## Limitações conhecidas
-
-- Só funciona no Windows 10 e 11, com o WebView2.
-- Não se atualiza sozinha: confira a página de Releases.
-- Não dá para arrastar arquivos do Windows para a janela da Medusa. Use o botão de escolher arquivo.
 
 ## Como ajudar
 
