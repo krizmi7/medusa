@@ -27,8 +27,9 @@ import { customGameSteamAppId } from "../libre-runtime";
 import { getSteamAppDetails } from "../steam";
 import { SystemPath } from "../system-path";
 import { adaptPackage } from "./adapt";
+import { findTranslationSign } from "./already";
 import { getTranslations } from "./catalog";
-import { downloadPackage, packageInfo } from "./download";
+import { downloadPackage, hashFile, packageInfo } from "./download";
 import {
   climbToRoot,
   detectStore,
@@ -318,6 +319,21 @@ export async function getGameTranslations(
     list ?? []
   );
 
+  const already =
+    root && !applied
+      ? await findTranslationSign({
+          root,
+          names: [
+            game!.title,
+            page.title,
+            ...options.map(({ translation }) => translation.game),
+          ],
+          hasOfficial: official === "br" || official === "pt",
+        }).catch((error) => {
+          logger.warn("Traduções: procurar uma já aplicada", error);
+          return null;
+        })
+      : null;
   const intact = applied ? await isIntact(folder!, applied) : false;
   const source = applied
     ? list?.find((item) => item.id === applied.id)
@@ -344,6 +360,7 @@ export async function getGameTranslations(
       adapted: applied.adapted ?? null,
       update: isNewer(applied, source) ? source!.version : null,
     },
+    already,
     donationUrl: SITE_DONATION_URL,
     job: jobs.get(keyOf(ref))?.view ?? null,
   };
@@ -612,6 +629,12 @@ async function applyDirectly(
     plan.simple ? "" : "(só com o instalador)"
   );
   const pairs = pairsOf(plan.files, source, match.folder);
+  if (
+    pairs.length >= match.total * SURE_MATCH &&
+    (await areSame(pairs, signal))
+  ) {
+    throw new Error("Este jogo já está com esta tradução");
+  }
   const wrong = versionProblem(work, pairs);
   const adapted =
     (plan.simple || wrong) && match.existing >= match.total * ADAPT_MATCH
@@ -659,6 +682,23 @@ async function applyDirectly(
   return applyFiles(base, files, record, () =>
     update(job, { stage: "aplicando", progress: ++done / files.length })
   );
+}
+
+/** Todos os arquivos da tradução já estão no jogo, idênticos. */
+async function areSame(pairs: FilePair[], signal: AbortSignal) {
+  for (const { original, translated } of pairs) {
+    signal.throwIfAborted();
+    const sizes = await Promise.all(
+      [original, translated].map(async (file) => (await fs.stat(file)).size)
+    );
+    if (sizes[0] !== sizes[1]) return false;
+  }
+  for (const { original, translated } of pairs) {
+    signal.throwIfAborted();
+    if ((await hashFile(original)) !== (await hashFile(translated)))
+      return false;
+  }
+  return true;
 }
 
 /** O que há dentro do instalador, sem executá-lo. null = não dá para ver tudo. */

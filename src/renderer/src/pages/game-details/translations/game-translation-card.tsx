@@ -7,6 +7,7 @@ import {
   isWorking,
   kindText,
   officialText,
+  signText,
   stageText,
   versionText,
 } from "./translation-texts";
@@ -26,7 +27,7 @@ function summarize(
   data: GameTranslations,
   job: TranslationJob | null
 ): Summary | null {
-  const { applied, options, official, installed } = data;
+  const { applied, already, options, official, installed } = data;
   if (job && isWorking(job)) {
     return {
       value: stageText(job),
@@ -74,6 +75,14 @@ function summarize(
   }
 
   const best = options[0];
+  if (already) {
+    return {
+      value: l("Jogo já em português"),
+      hint: signText(already),
+      badge: l("Ativo"),
+      opens: true,
+    };
+  }
   if (best && best.verdict !== "improvavel") {
     return {
       value:

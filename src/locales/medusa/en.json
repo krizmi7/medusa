@@ -1282,5 +1282,13 @@
   "O seu jogo é mais novo que ela, que foi feita para: {{versoes}}. A Medusa tenta adaptar os textos; se não der, não mexe no jogo.": "Your game is newer than this translation, which was made for: {{versoes}}. Medusa tries to adapt the text; if it can't, it leaves the game alone.",
   "Ela foi feita para: {{versoes}}. A Medusa tenta adaptar os textos; se não der, não mexe no jogo.": "It was made for: {{versoes}}. Medusa tries to adapt the text; if it can't, it leaves the game alone.",
   "Os arquivos dela não combinam com os do seu jogo e não dá para adaptar: ele daria erro.": "Its files don't match your game's and can't be adapted: the game would crash.",
-  "O seu jogo é de outra versão, e não deu para adaptar os textos com segurança.": "Your game is a different version, and the text couldn't be adapted safely."
+  "O seu jogo é de outra versão, e não deu para adaptar os textos com segurança.": "Your game is a different version, and the text couldn't be adapted safely.",
+  "Jogo já em português": "Already in Portuguese",
+  "Trocar por esta tradução": "Switch to this translation",
+  "Este jogo já está em português": "This game is already in Portuguese",
+  "Não é preciso fazer nada. Se quiser trocar pela tradução abaixo, a Medusa guarda uma cópia para voltar.": "There is nothing to do. If you want to switch to the translation below, Medusa keeps a copy so you can go back.",
+  "Há uma tradução instalada nele": "A translation is installed in it",
+  "O nome do jogo ou da pasta diz que ele está em português": "The game or folder name says it is in Portuguese",
+  "Há frases em português nos arquivos do jogo": "There are Portuguese sentences in the game files",
+  "Este jogo já está com esta tradução": "This game already has this translation"
 }

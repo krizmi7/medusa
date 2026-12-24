@@ -17,6 +17,7 @@ import {
   isWorking,
   kindText,
   reasonText,
+  signText,
   stageText,
   verdictText,
   versionText,
@@ -130,6 +131,7 @@ export function TranslationModal({
                 undo={undo}
               />
             )}
+            {data.already && <AlreadyView data={data} />}
             <OptionsView data={data} busy={busy} apply={apply} />
           </>
         )}
@@ -247,6 +249,31 @@ function AppliedView({
   );
 }
 
+const applyText = ({ installed, already }: GameTranslations) => {
+  if (!installed) return l("Instale o jogo para traduzir");
+  return already ? l("Trocar por esta tradução") : l("Traduzir para português");
+};
+
+/** Traduzido fora da Medusa. */
+function AlreadyView({ data }: Readonly<{ data: GameTranslations }>) {
+  return (
+    <section className="translation-box translation-box--good">
+      <CheckCircleIcon size={18} />
+      <div>
+        <strong>{l("Este jogo já está em português")}</strong>
+        <p>{signText(data.already!)}</p>
+        {data.options.length > 0 && (
+          <p>
+            {l(
+              "Não é preciso fazer nada. Se quiser trocar pela tradução abaixo, a Medusa guarda uma cópia para voltar."
+            )}
+          </p>
+        )}
+      </div>
+    </section>
+  );
+}
+
 function OptionsView({
   data,
   busy,
@@ -302,7 +329,7 @@ function OptionsView({
         </div>
       )}
 
-      <Verdict option={option} data={data} />
+      {!data.already && <Verdict option={option} data={data} />}
 
       <dl className="translation-facts">
         <Fact label={l("Traduz")} value={kindText(option.kind)} />
@@ -340,7 +367,7 @@ function OptionsView({
 
       <Notes
         key={option.id}
-        open={toneOf(option, data.installed) !== "good"}
+        open={!data.already && toneOf(option, data.installed) !== "good"}
         notes={option.notes}
       />
 
@@ -348,12 +375,14 @@ function OptionsView({
         {url && (
           <Button
             disabled={busy || !data.installed}
-            theme={option.verdict === "improvavel" ? "outline" : "primary"}
+            theme={
+              data.already || option.verdict === "improvavel"
+                ? "outline"
+                : "primary"
+            }
             onClick={() => apply({ id: option.id, file: url })}
           >
-            {data.installed
-              ? l("Traduzir para português")
-              : l("Instale o jogo para traduzir")}
+            {applyText(data)}
           </Button>
         )}
         <Button theme="outline" onClick={() => openPage(option.link)}>

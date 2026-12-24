@@ -67,6 +67,14 @@ export interface TranslationJob {
   installers: string[];
 }
 
+/** Por que a Medusa acha que o jogo já está em português, sem ter sido ela que traduziu. */
+export interface TranslationSign {
+  /** Rastro de um instalador de tradução, nome da pasta ou frases em português nos arquivos. */
+  kind: "instalador" | "nome" | "textos";
+  /** Como a tradução instalada se chama, quando o instalador deixou registrado. */
+  name: string | null;
+}
+
 export interface GameTranslations {
   /** O que a loja diz do português: do Brasil, só de Portugal, nenhum ou sem informação. */
   official: "br" | "pt" | "nao" | "desconhecido";
@@ -93,6 +101,8 @@ export interface GameTranslations {
     /** Versão nova da tradução no site. */
     update: string | null;
   } | null;
+  /** O jogo já estava em português antes da Medusa. */
+  already: TranslationSign | null;
   donationUrl: string;
   job: TranslationJob | null;
 }

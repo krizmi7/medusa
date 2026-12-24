@@ -12,7 +12,7 @@ const esbuild = createRequire(path.join(root, "package.json"))("esbuild");
 const dir = await fs.mkdtemp(path.join(os.tmpdir(), "medusa-traducoes-"));
 await esbuild.build({
   stdin: {
-    contents: ["site", "matching", "package", "game-files", "game-facts", "compat", "phrases", "skeleton", "inno", "adapt", "gamemaker", "gamemaker-file", "png"].map((name) => `export * from "./${name}";`).join("\n"),
+    contents: ["site", "matching", "package", "game-files", "game-facts", "compat", "phrases", "skeleton", "inno", "already", "adapt", "gamemaker", "gamemaker-file", "png"].map((name) => `export * from "./${name}";`).join("\n"),
     resolveDir: path.join(root, "src/main/services/translations"),
     loader: "ts",
   },
@@ -441,6 +441,33 @@ await test("roteiro: as frases são casadas pelo que não é traduzido, e o cód
   // Fora das aspas nada é frase num roteiro, mesmo com cara de nome = valor.
   const code = (name) => Array.from({ length: 30 }, (_, at) => `value_${at} = Get${name}(Player)`).join("\n");
   assert.ok(T.adaptText(Buffer.from(code("Old")), Buffer.from(code("New")), true).bytes.equals(Buffer.from(code("Old"))));
+});
+await test("jogo que já está em português é reconhecido, e um em outra língua não", async () => {
+  const base = path.join(dir, "ja");
+  const make = async (name, files) => { for (const [file, data] of Object.entries(files)) { await fs.mkdir(path.dirname(path.join(base, name, file)), { recursive: true }); await fs.writeFile(path.join(base, name, file), data); } return path.join(base, name); };
+  const kindOf = async (name, files, more = {}) => (await T.findTranslationSign({ root: await make(name, files), names: ["Jogo"], hasOfficial: false, programFolders: [], ...more }))?.kind ?? null;
+  const log = (title) => { const out = Buffer.alloc(400); out.write("Inno Setup Uninstall Log (b)"); out.write(title, 64); out.write(title, 192); return out; };
+  const english = "You can not go there now, senor. Nao is not a word.\n".repeat(200), portuguese = "Você não pode ir lá.\n".repeat(20);
+
+  assert.deepEqual(await T.findTranslationSign({ root: await make("a", { "unins000.dat": log("\u0001Tradução e Dublagem do Jogo") }), names: ["Jogo"], hasOfficial: true, programFolders: [] }), { kind: "instalador", name: "Tradução e Dublagem do Jogo" });
+  assert.equal(await kindOf("b", { "unins000.dat": log("Jogo Deluxe"), "text.txt": english }), null);
+  assert.equal(await kindOf("c", { "logo-ct.ico": "x" }), "instalador");
+  assert.equal(await kindOf("Jogo v1 (PT-BR)", { "a.txt": "x" }), "nome");
+  for (const encoding of ["utf8", "latin1", "utf16le"]) {
+    const data = Buffer.concat([Buffer.from([1, 0, 0, 0]), Buffer.from(portuguese, encoding)]);
+    assert.equal(await kindOf("texto-" + encoding, { "lang/en.bin": data }), "textos");
+    // Texto oficial, cópia de segurança e idiomas do navegador embutido não provam uma tradução.
+    assert.equal(await kindOf("oficial-" + encoding, { "lang/en.bin": data }, { hasOfficial: true }), null);
+    assert.equal(await kindOf("fora-" + encoding, { "Backup/en.bin": data, ".medusa-traducao/originais/en.bin": data, "locales/pt-BR.pak": data, "EULA.txt": data, "Leia-me.txt": data, "a.txt": english }), null);
+  }
+  // O desinstalador fica em Arquivos de Programas: vale para o jogo de mesmo nome instalado antes dele.
+  const programs = path.join(base, "programas"), old = await make("d", { "a.txt": english });
+  await make("programas", { "Tribo Gamer/Jogo - Legal/Desinstalar a Tradução.exe": "x" });
+  const ask = (root, names) => T.findTranslationSign({ root, names, hasOfficial: false, programFolders: [programs] });
+  assert.equal((await ask(old, ["Jogo: Legal"]))?.kind, "instalador");
+  assert.equal(await ask(old, ["Outro Jogo"]), null);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal(await ask(await make("e", { "a.txt": english }), ["Jogo: Legal"]), null);
 });
 await test("Inno Setup: separa o que vai para o jogo do que é do instalador", async () => {
   const at = path.join(dir, "inno");

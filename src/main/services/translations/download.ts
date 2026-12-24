@@ -37,7 +37,7 @@ export async function packageInfo(
   };
 }
 
-const hashFile = async (file: string) => {
+export const hashFile = async (file: string) => {
   const hash = createHash("sha256");
   const handle = await fs.open(file, "r");
   try {

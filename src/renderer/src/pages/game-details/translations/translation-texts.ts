@@ -2,6 +2,7 @@ import type {
   GameTranslations,
   TranslationJob,
   TranslationOption,
+  TranslationSign,
 } from "@types";
 import { l } from "@shared/l";
 
@@ -10,6 +11,15 @@ export const kindText = (kind: TranslationOption["kind"]) => {
   return kind === "texto"
     ? l("Textos e legendas")
     : l("Textos, legendas e dublagem");
+};
+
+/** De onde a Medusa tirou que o jogo já está em português. */
+export const signText = ({ kind, name }: TranslationSign) => {
+  if (name) return name;
+  if (kind === "instalador") return l("Há uma tradução instalada nele");
+  return kind === "nome"
+    ? l("O nome do jogo ou da pasta diz que ele está em português")
+    : l("Há frases em português nos arquivos do jogo");
 };
 
 /** "1.2" → "Versão 1.2"; sem número, nada. */
