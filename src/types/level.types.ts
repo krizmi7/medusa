@@ -72,6 +72,8 @@ export interface Game {
   winePrefixPath?: string | null;
   protonPath?: string | null;
   executablePath?: string | null;
+  /** Onde o jogo estava quando os arquivos dele sumiram do PC. */
+  missingExecutablePath?: string | null;
   launchOptions?: string | null;
   autoRunMangohud?: boolean | null;
   autoRunGamemode?: boolean | null;

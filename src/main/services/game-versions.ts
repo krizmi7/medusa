@@ -13,6 +13,7 @@ import { NativeAddon } from "./native-addon";
 import { loadLibre, resolveSaveTitle } from "./libre-runtime";
 import { trackSaveWork } from "./save-work";
 import { l, lmsg } from "@shared/l";
+import { installChange } from "./installed-state";
 
 /**
  * Medusa — várias versões do mesmo jogo numa única entrada da biblioteca.
@@ -111,6 +112,27 @@ async function currentState(game: Game): Promise<{ state: GameVersionsState; sto
         launchOptions: game.launchOptions ?? null, primary: true, addedAt: new Date().toISOString() }]
     : [];
   return { state: { versions, activeId: versions[0]?.id ?? "", liveId: versions[0]?.id ?? null }, stored: false };
+}
+
+/** Arquivos do jogo apagados: o registro deixa de apontar para eles (ou passa para outra versão instalada). */
+export async function syncInstalled(game: Game): Promise<Game> {
+  const change = await installChange(game, async () =>
+    ((await readState(game))?.versions ?? []).map((version) => version.executablePath)
+  );
+  if (!change) return game;
+  const { gamesPlaytime } = await import("./process-watcher");
+  const key = levelKeys.game(game.shop, game.objectId);
+  if (gamesPlaytime.has(key)) return game;
+  const latest = await gamesSublevel.get(key).catch(() => null);
+  if (!latest || latest.executablePath !== game.executablePath) return latest ?? game;
+
+  const updated = { ...latest, ...change };
+  await gamesSublevel.put(key, updated);
+  const state = await readState(game);
+  const active = state?.versions.find((version) => samePath(version.executablePath, updated.executablePath));
+  if (state && active && state.activeId !== active.id) await writeState(game, { ...state, activeId: active.id });
+  logger.info("Instalação:", game.title, game.executablePath, "→", updated.executablePath ?? "não está mais no PC");
+  return updated;
 }
 
 /** Contexto do Ludusavi para o jogo (título no manifesto ou pasta escolhida à mão). */

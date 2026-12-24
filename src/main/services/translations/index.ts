@@ -14,6 +14,7 @@ import type {
   Game,
   GameShop,
   GameTranslations,
+  TranslatableDownloads,
   TranslationFile,
   TranslationJob,
   TranslationOption,
@@ -57,9 +58,12 @@ import {
 import { runInstaller } from "./installer";
 import {
   findTranslations,
+  fitsDownload,
   judge,
   officialPortuguese,
+  type GameFacts,
   type MatchedTranslation,
+  type Store,
 } from "./matching";
 import {
   countExisting,
@@ -186,26 +190,21 @@ const installedFacts = (game: Game | null, root: string | null) => {
   };
 };
 
-export async function getGameTranslations(
+/** As traduções que o site tem para este jogo e o que a loja diz do português oficial. */
+async function searchFor(
   ref: GameRef,
-  page: { title: string; languages: string | null }
-): Promise<GameTranslations | null> {
-  if (isLiteMode()) return null;
-  const game = await getGame(ref);
-  const executable = game?.executablePath ?? null;
-  const root = executable ? await gameFolder(executable) : null;
-  const folder = root ? await appliedFolder(root) : null;
-  const applied = folder ? await readApplied(folder) : null;
-  const list = await getTranslations();
-
+  game: Game | null,
+  page: { title: string; languages: string | null },
+  facts: Pick<GameFacts, "store" | "versions" | "builtAt">,
+  list: Translation[]
+) {
   const appId =
     game?.shop === "custom" ? await customGameSteamAppId(game) : ref.objectId;
   const titles = new Set(
     [game?.title, page.title].filter(Boolean).map((title) => cleanTitle(title!))
   );
-  const facts = installedFacts(game, root);
   const search = (title: string, releaseDate: number | null) =>
-    findTranslations({ title, releaseDate, ...facts }, list ?? []);
+    findTranslations({ title, releaseDate, ...facts }, list);
 
   let options: MatchedTranslation[] = [];
   let official = officialPortuguese(page.languages);
@@ -231,6 +230,76 @@ export async function getGameTranslations(
   if (official === "br") {
     options = options.filter(({ translation }) => translation.kind !== "texto");
   }
+  return { official, options };
+}
+
+export interface DownloadOption {
+  id: string;
+  title: string;
+  source: string;
+}
+
+/** Quais opções de download servem para a tradução que o site tem. null = não há tradução para o jogo. */
+export async function translatableDownloads(
+  ref: GameRef,
+  page: { title: string; languages: string | null },
+  downloads: DownloadOption[]
+): Promise<TranslatableDownloads | null> {
+  if (isLiteMode()) return null;
+  const list = (await getTranslations()) ?? [];
+  const facts = { store: null, versions: [], builtAt: null };
+  const { options } = await searchFor(
+    ref,
+    await getGame(ref),
+    page,
+    facts,
+    list
+  );
+  const candidates = options.filter(
+    ({ verdict, translation }) =>
+      verdict !== "improvavel" && translation.files.length
+  );
+  if (!candidates.length) return null;
+
+  const compatible = downloads.filter(({ title, source }) => {
+    const store: Store | null = /\bgog\b/i.test(`${title} ${source}`)
+      ? "GOG"
+      : null;
+    const versions = versionsInName(title);
+    return candidates.some(({ translation, verdict }) =>
+      fitsDownload(translation, {
+        versions,
+        store,
+        sameGame: verdict === "boa",
+      })
+    );
+  });
+  return {
+    supported: candidates[0].translation.supported,
+    compatible: compatible.map(({ id }) => id),
+  };
+}
+
+export async function getGameTranslations(
+  ref: GameRef,
+  page: { title: string; languages: string | null }
+): Promise<GameTranslations | null> {
+  if (isLiteMode()) return null;
+  const game = await getGame(ref);
+  const executable = game?.executablePath ?? null;
+  const root = executable ? await gameFolder(executable) : null;
+  const folder = root ? await appliedFolder(root) : null;
+  const applied = folder ? await readApplied(folder) : null;
+  const list = await getTranslations();
+
+  const facts = installedFacts(game, root);
+  const { official, options } = await searchFor(
+    ref,
+    game,
+    page,
+    facts,
+    list ?? []
+  );
 
   const intact = applied ? await isIntact(folder!, applied) : false;
   const source = applied

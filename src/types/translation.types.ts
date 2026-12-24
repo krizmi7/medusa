@@ -94,3 +94,10 @@ export interface GameTranslations {
   donationUrl: string;
   job: TranslationJob | null;
 }
+
+export interface TranslatableDownloads {
+  /** Versões do jogo que a tradução aceita, como o site escreve. */
+  supported: string;
+  /** Opções de download em que a tradução funciona. */
+  compatible: string[];
+}

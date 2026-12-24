@@ -100,6 +100,18 @@ await test("outra edição só é indicada quando foi feita para a versão exata
   assert.equal(gold("1.00 até 1.41", null, ["1.2"]), "talvez");
   assert.equal(gold("1.2.0 Steam", null, []), "talvez");
 });
+await test("opção de download só é marcada quando a versão do título serve", () => {
+  const fits = (supported, title, store = null, sameGame = true) => T.fitsDownload(read("Tradução do Jogo – PC [PT-BR]", { supported }), { versions: T.versionsInName(title), store, sameGame });
+  assert.equal(fits("1.001", "Jogo v1.001 [grupo]"), true);
+  assert.equal(fits("1.001", "Jogo v1.08c"), false);
+  assert.equal(fits("1.001", "Jogo (Build 1001)"), false);
+  assert.equal(fits("1.00 até 1.20", "Jogo.v1.10-GRUPO"), true);
+  assert.equal(fits("Steam (v1.3) e GOG (v1.4)", "Jogo v1.4", "GOG"), true);
+  assert.equal(fits("1.4 Steam", "Jogo v1.4", "GOG"), false);
+  assert.equal(fits("Steam", "Jogo v1.4"), false);
+  assert.equal(fits("Todas", "Jogo"), true);
+  assert.equal(fits("Todas", "Jogo", null, false), false);
+});
 await test("português oficial é lido em qualquer idioma da Steam", () => {
   assert.equal(T.officialPortuguese("English<strong>*</strong>, Portuguese - Brazil, French"), "br");
   assert.equal(T.officialPortuguese("Inglês<strong>*</strong>, Português (Brasil)<br><strong>*</strong>com áudio"), "br");

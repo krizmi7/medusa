@@ -656,6 +656,11 @@ html .modal:has(> .modal__content .vpick) {
     background: var(--mds-text);
   }
 
+  &--good {
+    color: var(--mds-accent);
+    background: var(--mds-accent-soft);
+  }
+
   &--soft {
     color: var(--mds-text-soft);
     background: rgba(255, 255, 255, 0.06);

@@ -6,6 +6,7 @@ import {
   levelKeys,
 } from "@main/level";
 import type { GameShop } from "@types";
+import { syncInstalled } from "@main/services/game-versions";
 
 const getGameByObjectId = async (
   _event: Electron.IpcMainInvokeEvent,
@@ -13,13 +14,14 @@ const getGameByObjectId = async (
   objectId: string
 ) => {
   const gameKey = levelKeys.game(shop, objectId);
-  const [game, download, achievements] = await Promise.all([
+  const [stored, download, achievements] = await Promise.all([
     gamesSublevel.get(gameKey),
     downloadsSublevel.get(gameKey),
     gameAchievementsSublevel.get(gameKey).catch(() => null),
   ]);
 
-  if (!game || game.isDeleted) return null;
+  if (!stored || stored.isDeleted) return null;
+  const game = await syncInstalled(stored);
 
   const validAchievementNames = new Set(
     achievements?.achievements?.map((a) => (a.name ?? "").toUpperCase()) || []

@@ -32,6 +32,7 @@ import "./repacks-modal.scss";
 import { l, ln } from "@shared/l";
 import { readRepackTitle, readSize, shortDate } from "@renderer/helpers/repack-title";
 import { lx } from "@renderer/lx";
+import { useTranslatableDownloads } from "../translations/use-translatable-downloads";
 
 export interface RepacksModalProps {
   visible: boolean;
@@ -343,6 +344,8 @@ export function RepacksModal({
     };
   }, [options]);
 
+  const translation = useTranslatableDownloads(visible, repacks);
+
   const visibleOptions = useMemo(() => {
     const term = filterTerm.trim().toLowerCase();
     return options.filter((option) => {
@@ -464,6 +467,16 @@ export function RepacksModal({
     const { repack } = option;
     const tags: { key: string; label: string; tone: string; title?: string }[] = [];
     if (highlights.newest === repack.id) tags.push({ key: "newest", label: l("Mais recente"), tone: "strong" });
+    if (translation?.compatible.includes(repack.id)) {
+      tags.push({
+        key: "translation",
+        label: l("Compatível com tradução"),
+        tone: "good",
+        title: l("Há tradução para português feita por fãs para esta versão ({{versoes}})", {
+          versoes: translation.supported,
+        }),
+      });
+    }
     if (highlights.lightest === repack.id) tags.push({ key: "lightest", label: l("Mais leve"), tone: "soft" });
     if (showBadges && isNewRepack(repack)) tags.push({ key: "new", label: t("new_download_option"), tone: "strong" });
     if (checkIfLastDownloadedOption(repack)) tags.push({ key: "last", label: l("Já baixada"), tone: "soft" });
@@ -564,6 +577,13 @@ export function RepacksModal({
               </span>
               <h2>{gameTitle}</h2>
               <span className="vpick__summary">{summary}</span>
+              {translation && !options.some(({ repack: item }) => translation.compatible.includes(item.id)) && (
+                <span className="vpick__summary">
+                  {l("A tradução para português é para outra versão: {{versoes}}", {
+                    versoes: translation.supported,
+                  })}
+                </span>
+              )}
             </div>
             <div className="vpick__hero-tools">
               {options.length > 1 && (

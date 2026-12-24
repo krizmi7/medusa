@@ -1,5 +1,7 @@
 import { useCallback, useContext, useEffect, useState } from "react";
 import type { GameTranslations, TranslationJob } from "@types";
+import { useTranslation } from "react-i18next";
+import { isPortuguese } from "@shared/l-core";
 import { gameDetailsContext } from "@renderer/context";
 import { isWorking } from "./translation-texts";
 
@@ -9,6 +11,8 @@ const POLL_EVERY = 500;
 export function useGameTranslations() {
   const { game, shop, objectId, shopDetails, gameTitle, isLoading } =
     useContext(gameDetailsContext);
+  // Com a Medusa em inglês, traduções para português ficam desligadas.
+  const enabled = isPortuguese(useTranslation().i18n.language);
   const [data, setData] = useState<GameTranslations | null>(null);
   const [job, setJob] = useState<TranslationJob | null>(null);
 
@@ -34,18 +38,19 @@ export function useGameTranslations() {
   }, [send, title, languages]);
 
   const reload = useCallback(async () => {
+    if (!enabled) return;
     const result = await load().catch(() => null);
     setData(result);
     setJob(result?.job ?? null);
-  }, [load]);
+  }, [load, enabled]);
 
   useEffect(() => {
     setData(null);
     setJob(null);
-  }, [shop, objectId]);
+  }, [shop, objectId, enabled]);
 
   useEffect(() => {
-    if (isLoading || !title || !objectId) return;
+    if (!enabled || isLoading || !title || !objectId) return;
     let alive = true;
     load()
       .then((result) => {
@@ -57,7 +62,7 @@ export function useGameTranslations() {
     return () => {
       alive = false;
     };
-  }, [isLoading, title, objectId, load, executable, lastPlayed]);
+  }, [enabled, isLoading, title, objectId, load, executable, lastPlayed]);
 
   const working = isWorking(job);
   useEffect(() => {

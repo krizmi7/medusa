@@ -269,6 +269,29 @@ export function judge(
   return { translation, verdict: against ? "talvez" : "boa", reasons };
 }
 
+/** Um download das fontes serve para esta tradução? Só diz que sim quando a versão do título prova. */
+export function fitsDownload(
+  { supported: text }: Translation,
+  download: { versions: string[]; store: Store | null; sameGame: boolean }
+) {
+  const supported = parseSupported(text);
+  // "Todas" vale para todas as versões do jogo da postagem, não para outra edição dele.
+  if (supported.any) return download.sameGame;
+  if (
+    download.store &&
+    supported.stores.length &&
+    !supported.stores.includes(download.store)
+  ) {
+    return false;
+  }
+  return download.versions
+    .map(toVersion)
+    .some(
+      (version) =>
+        version && supported.ranges.some((range) => inRange(version, range))
+    );
+}
+
 const VERDICT_ORDER: TranslationVerdict[] = ["boa", "talvez", "improvavel"];
 const score = (item: MatchedTranslation) =>
   VERDICT_ORDER.indexOf(item.verdict) * 100 +

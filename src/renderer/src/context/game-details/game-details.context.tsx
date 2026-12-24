@@ -122,6 +122,13 @@ export function GameDetailsContextProvider({
     updateGame();
   }, [updateGame, isGameDownloading, lastPacket?.gameId]);
 
+  // De volta à Medusa: o jogo pode ter sido desinstalado ou apagado por fora.
+  useEffect(() => {
+    const onFocus = () => void updateGame();
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, [updateGame]);
+
   // Listen for transfer events
   useEffect(() => {
     const onTransferProgress = (

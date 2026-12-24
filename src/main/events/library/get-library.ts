@@ -17,6 +17,7 @@ import {
 } from "@main/services/art/game-art";
 import { dropIconCovers } from "@main/services/art/cover-rules";
 import { squareIcon } from "@main/services/libre-runtime";
+import { syncInstalled } from "@main/services/game-versions";
 import { isLiteMode } from "@main/services/lite-mode";
 import type { LiteGame } from "@types";
 
@@ -80,7 +81,8 @@ const collectLibrary = async (): Promise<LibraryGame[]> => {
       return Promise.all(
         results
           .filter(([_key, game]) => game.isDeleted === false)
-          .map(async ([key, game]) => {
+          .map(async ([key, stored]) => {
+            const game = await syncInstalled(stored);
             const download = await downloadsSublevel.get(key);
             const storedAssets = await gamesShopAssetsSublevel.get(key);
             const gameAssets = storedAssets

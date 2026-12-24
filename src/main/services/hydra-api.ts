@@ -246,6 +246,13 @@ export class HydraApi {
           languages: typeof p.languages === "string" ? p.languages : null,
         }) as T;
       }
+      if (url === "/local/translations/downloads") {
+        return await Translations.translatableDownloads(
+          ref,
+          { title: String(p.title ?? ""), languages: typeof p.languages === "string" ? p.languages : null },
+          Array.isArray(p.downloads) ? p.downloads : []
+        ) as T;
+      }
       if (url === "/local/translations/job") return Translations.getJob(ref) as T;
       if (url === "/local/translations/apply") {
         return await Translations.applyTranslation(ref, {

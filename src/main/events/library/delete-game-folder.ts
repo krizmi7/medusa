@@ -3,6 +3,7 @@ import fs from "node:fs";
 
 import { getDownloadsPath } from "../helpers/get-downloads-path";
 import { DownloadOrchestrator, logger } from "@main/services";
+import { syncInstalled } from "@main/services/game-versions";
 import { registerEvent } from "../register-event";
 import { GameShop } from "@types";
 import { downloadsSublevel, gamesSublevel, levelKeys } from "@main/level";
@@ -58,10 +59,10 @@ const deleteGameFolder = async (
   // Clear installer size from game record
   const game = await gamesSublevel.get(gameKey);
   if (game) {
-    await gamesSublevel.put(gameKey, {
-      ...game,
-      installerSizeInBytes: null,
-    });
+    const updated = { ...game, installerSizeInBytes: null };
+    await gamesSublevel.put(gameKey, updated);
+    // O jogo estava na pasta apagada: a página volta a oferecer o download.
+    await syncInstalled(updated);
   }
 };
 

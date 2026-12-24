@@ -1,9 +1,7 @@
 import { useState } from "react";
-import { useTranslation } from "react-i18next";
 import type { GameTranslations, TranslationJob } from "@types";
 import { GlobeIcon } from "@renderer/components/icons";
 import { l } from "@shared/l";
-import { isPortuguese } from "@shared/l-core";
 import { TranslationModal } from "./translation-modal";
 import {
   isWorking,
@@ -102,14 +100,11 @@ function summarize(
  * jogo não tem português ou quando há uma tradução ou dublagem feita por fãs.
  */
 export function GameTranslationCard() {
-  const { i18n } = useTranslation();
   const translations = useGameTranslations();
   const { data, job } = translations;
   const [open, setOpen] = useState(false);
 
-  // Em inglês, a Medusa não oferece traduções para português; o que já foi aplicado continua à mão.
-  if (!data || (!isPortuguese(i18n.language) && !data.applied && !job))
-    return null;
+  if (!data) return null;
   const summary = summarize(data, job);
   if (!summary) return null;
 
