@@ -1,0 +1,239 @@
+.translation-card {
+  &__action {
+    display: block;
+    padding: 9px var(--mds-space-3);
+    border-radius: var(--mds-radius-sm);
+    background: var(--mds-accent);
+    color: var(--mds-accent-ink);
+    font-size: 13px;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  &--quiet .game-panel__icon {
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--mds-text-muted);
+  }
+}
+
+.translation-progress {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--mds-accent);
+    transition: width 0.4s linear;
+  }
+
+  &--unknown span {
+    width: 35%;
+    animation: translation-progress 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes translation-progress {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(290%);
+  }
+}
+
+.translation-modal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mds-space-4);
+  width: 540px;
+  max-width: 100%;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--mds-text-soft);
+
+  p {
+    margin: 0;
+  }
+
+  strong {
+    color: var(--mds-text);
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--mds-space-2);
+  }
+
+  &__credits {
+    padding-top: var(--mds-space-3);
+    border-top: 1px solid var(--mds-line);
+    font-size: 12px;
+    color: var(--mds-text-muted);
+  }
+}
+
+.translation-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mds-accent);
+  font: inherit;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.translation-box {
+  --tone: var(--mds-accent);
+
+  display: flex;
+  gap: var(--mds-space-3);
+  padding: var(--mds-space-3) var(--mds-space-4);
+  border-radius: var(--mds-radius-md);
+  border: 1px solid color-mix(in srgb, var(--tone) 35%, transparent);
+  background: color-mix(in srgb, var(--tone) 9%, transparent);
+
+  > svg {
+    flex: none;
+    margin-top: 1px;
+    color: var(--tone);
+  }
+
+  > div {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .translation-modal__actions {
+    margin-top: var(--mds-space-3);
+  }
+
+  &--warning {
+    --tone: var(--mds-warning);
+  }
+
+  &--danger {
+    --tone: var(--mds-danger);
+  }
+}
+
+.translation-options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mds-space-2);
+
+  &__item {
+    display: flex;
+    align-items: center;
+    gap: var(--mds-space-3);
+    padding: 10px var(--mds-space-3);
+    border: 1px solid var(--mds-line-strong);
+    border-radius: var(--mds-radius-sm);
+    cursor: pointer;
+
+    &--chosen {
+      border-color: var(--mds-line-accent);
+      background: var(--mds-accent-soft);
+    }
+
+    input {
+      flex: none;
+      margin: 0;
+      accent-color: var(--mds-accent);
+    }
+
+    span {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    small {
+      color: var(--mds-text-muted);
+    }
+  }
+}
+
+.translation-verdict {
+  max-width: 190px;
+  font-size: 12px;
+  font-style: normal;
+  line-height: 1.3;
+  text-align: right;
+  color: var(--mds-accent);
+
+  &--talvez {
+    color: var(--mds-warning);
+  }
+
+  &--improvavel {
+    color: var(--mds-danger);
+  }
+}
+
+.translation-facts {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+
+  div {
+    display: grid;
+    grid-template-columns: 140px 1fr;
+    gap: var(--mds-space-3);
+  }
+
+  dt {
+    color: var(--mds-text-muted);
+  }
+
+  dd {
+    margin: 0;
+    color: var(--mds-text);
+    overflow-wrap: anywhere;
+  }
+}
+
+.translation-notes {
+  summary {
+    cursor: pointer;
+    color: var(--mds-text);
+  }
+
+  ul {
+    margin: var(--mds-space-2) 0 0;
+    padding-left: 18px;
+  }
+}
+
+.translation-stage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mds-space-3);
+}
+
+.translation-steps {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: var(--mds-space-2);
+
+  code {
+    display: block;
+    margin-top: 6px;
+    padding: 8px 10px;
+    border-radius: var(--mds-radius-sm);
+    background: rgba(0, 0, 0, 0.35);
+    color: var(--mds-text);
+    font-size: 12.5px;
+    overflow-wrap: anywhere;
+    user-select: text;
+  }
+}

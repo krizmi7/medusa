@@ -18,6 +18,7 @@ import type {
   TranslationJob,
   TranslationOption,
 } from "@types";
+import { msg } from "@shared/l";
 import { SevenZip } from "../7zip";
 import { isLiteMode } from "../lite-mode";
 import { logger } from "../logger";
@@ -349,17 +350,22 @@ const update = (job: Job, change: Partial<TranslationJob>) => {
 const friendlyError = (error: unknown) => {
   const { code, message } = error as NodeJS.ErrnoException;
   if (code === "EBUSY")
-    return "Um arquivo do jogo está em uso. Feche o jogo e tente de novo.";
+    return msg("Um arquivo do jogo está em uso. Feche o jogo e tente de novo.");
   if (code === "EPERM" || code === "EACCES") {
-    return "O Windows não deixou mexer na pasta do jogo. Feche o jogo e confira se a pasta não está protegida.";
+    return msg(
+      "O Windows não deixou mexer na pasta do jogo. Feche o jogo e confira se a pasta não está protegida."
+    );
   }
-  if (code === "ENOSPC") return "Falta espaço no disco para aplicar a tradução";
+  if (code === "ENOSPC")
+    return msg("Falta espaço no disco para aplicar a tradução");
   if (/fetch failed|network|aborted|timeout/i.test(message ?? "")) {
-    return "Não foi possível baixar a tradução. Confira a internet e tente de novo.";
+    return msg(
+      "Não foi possível baixar a tradução. Confira a internet e tente de novo."
+    );
   }
   if (/^7-Zip/.test(message ?? ""))
-    return "Não foi possível abrir o pacote desta tradução";
-  return message || "Algo deu errado ao aplicar a tradução";
+    return msg("Não foi possível abrir o pacote desta tradução");
+  return message || msg("Algo deu errado ao aplicar a tradução");
 };
 
 interface Work {

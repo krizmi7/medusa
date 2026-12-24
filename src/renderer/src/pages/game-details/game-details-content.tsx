@@ -12,6 +12,7 @@ import {
 } from "./overview/game-overview";
 import { GameLanguageSection } from "./sidebar/game-language-section";
 import { Sidebar } from "./sidebar/sidebar";
+import { GameTranslationCard } from "./translations/game-translation-card";
 import { GameLogo } from "./game-logo";
 
 import { gameDetailsContext } from "@renderer/context";
@@ -201,6 +202,7 @@ export function GameDetailsContent() {
 
           <aside className="game-page__side">
             <GameAchievementsCard />
+            <GameTranslationCard />
             {/* Todo jogo sincroniza os saves com o Drive ao fechar, inclusive os adicionados pelo .exe. */}
             <GameCloudCard onOpen={handleCloudSaveButtonClick} />
             {shop !== "custom" && <Sidebar parts={["hltb", "requirements", "protondb"]} />}
