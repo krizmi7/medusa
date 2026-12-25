@@ -71,7 +71,8 @@ function buildMaps(processes) {
       ? proc.exe
       : path.join(proc.cwd || '', proc.name || '');
 
-    if (!key || !value) continue;
+    // A Steam aberta como administrador não mostra o caminho, mas está aberta.
+    if (!key || (!value && key !== 'steam.exe')) continue;
 
     const steamCompatDataPath = proc.environ && proc.environ.STEAM_COMPAT_DATA_PATH;
     if (steamCompatDataPath) winePrefixMap[value] = steamCompatDataPath;
@@ -86,7 +87,7 @@ function buildMaps(processes) {
     }
 
     if (!processMap[key]) processMap[key] = [];
-    processMap[key].push(value);
+    processMap[key].push(value || '');
   }
 
   return { processMap, winePrefixMap, linuxProcesses };

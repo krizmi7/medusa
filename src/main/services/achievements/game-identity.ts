@@ -87,6 +87,16 @@ const EMULATOR_MARKERS: { label: string; files: string[]; dirs?: string[] }[] = 
   { label: "Steam emu (steam_api.ini)", files: ["steam_api.ini"] },
 ];
 
+/** Na Unreal, a steam_api fica em Engine\\Binaries\\ThirdParty\\Steamworks\\<versão>\\Win64, longe do programa. */
+function unrealFolders(exeDir: string) {
+  return [exeDir, path.resolve(exeDir, "..", "..", "..")].flatMap((root) => {
+    const base = path.join(root, "Engine", "Binaries", "ThirdParty", "Steamworks");
+    return listDir(base).flatMap((version) =>
+      ["Win64", "Win32"].map((system) => path.join(base, version, system)).filter(exists)
+    );
+  });
+}
+
 /** Pastas de plugins da Unity (onde ficam steam_api/Galaxy em jogos Unity). */
 function pluginFolders(exeDir: string) {
   const result: string[] = [];
@@ -207,7 +217,7 @@ function inspectNow(game: Pick<Game, "shop" | "objectId" | "executablePath">): I
   const steamDlls: SteamDll[] = [];
   let isGoldbergNamed = false;
   const exeDir = folders[0];
-  const scanDirs = exeDir ? [...folders, ...pluginFolders(exeDir)] : [];
+  const scanDirs = exeDir ? [...new Set([...folders, ...pluginFolders(exeDir), ...unrealFolders(exeDir)])] : [];
 
   for (const dir of scanDirs) {
     const entries = listDir(dir);

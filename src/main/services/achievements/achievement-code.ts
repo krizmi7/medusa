@@ -9,6 +9,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { msg } from "@shared/l";
 import type { InstallInfo } from "./game-identity";
+import { ALONE_MINUTES, isInSteamLibrary } from "./runs-alone";
 
 export interface AchievementCode {
   /** Quantas conquistas o programa cita, das que existem na Steam. */
@@ -135,11 +136,17 @@ export async function achievementCodeOf(executable: string, names: string[]): Pr
 export const citesAchievements = ({ cited, total }: AchievementCode) => cited >= Math.min(3, total) && cited >= total * 0.3;
 
 /**
+ * O programa chama a parte de conquistas da Steam, e o jogo tem conquistas lá. Os nomes podem não estar no programa (a
+ * Unreal guarda nos dados do jogo): para usar o Goldberg isso basta, porque quem libera cada uma é o próprio jogo.
+ */
+export const deliversToSteam = ({ total, callsSteam, callsGalaxy }: AchievementCode) => total > 0 && callsSteam && !callsGalaxy;
+
+/**
  * Por que nada é registrado agora, só com o que foi visto no jogo: a loja de onde ele veio não prova nada. Sem uma
  * causa vista, a Medusa diz que ainda não sabe e continua conferindo.
  */
 export function explainUntracked({ info, code, saves, copiesSteam }: {
-  info: Pick<InstallInfo, "gog" | "galaxySdk" | "steamApi" | "emulators">;
+  info: Pick<InstallInfo, "executable" | "gog" | "galaxySdk" | "steamApi" | "steamDlls" | "emulators">;
   code: AchievementCode | null;
   /** Arquivos de save já conferidos; undefined = ainda não procurou. */
   saves: number | undefined;
@@ -152,7 +159,16 @@ export function explainUntracked({ info, code, saves, copiesSteam }: {
   const next = saves ? `${checked} ${again}` : again;
   const cites = !!code && citesAchievements(code);
 
-  if (info.steamApi && !info.gog && !info.emulators.length) {
+  const isSteamCopy = !!info.executable && isInSteamLibrary(info.executable);
+
+  if (!isSteamCopy && !info.gog && !info.galaxySdk && code && deliversToSteam(code) && info.steamDlls.some(({ isValve }) => isValve)) {
+    return {
+      status: "waiting",
+      title: "Conferindo se o jogo roda sem a Steam",
+      detail: `Este jogo entrega as conquistas à Steam. Jogue ${ALONE_MINUTES} minutos com a Steam fechada: se ele rodar, a Medusa usa o Goldberg na próxima vez que você abrir.`,
+    };
+  }
+  if (info.steamApi && !info.gog && !info.emulators.length && (isSteamCopy || !code?.isComplete)) {
     return {
       status: "unsupported",
       title: "Conquistas ficam na Steam",

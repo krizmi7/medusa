@@ -12,7 +12,8 @@ import { detectableKeys, findSaveProvider, readSaveFiles, saveSignature } from "
 import { ensureAutoConfig, ensureRecordConfig, getLocalConfig, markRecordChecked, recordCheckedAt, getLocalConfigAny, localSetupCandidate } from "./local-achievements";
 import { mergeAchievements } from "./merge-achievements";
 import { getAchievementSchema } from "./achievement-schema";
-import { achievementCodeOf, citesAchievements, explainUntracked } from "./achievement-code";
+import { achievementCodeOf, deliversToSteam, explainUntracked } from "./achievement-code";
+import { hasRunAlone, isInSteamLibrary } from "./runs-alone";
 import { applyDll, healMissingDll, recordOf, storedDlls } from "./mod-dll";
 import { neededDll, type DllNeed } from "./steam-dll";
 import type { EmulatorSetupResult } from "./emulator-setup";
@@ -260,18 +261,21 @@ export async function diagnoseTracking(game: Game, setup?: EmulatorSetupResult):
 }
 
 /**
- * A DLL do Goldberg que falta. Só entra num jogo com tudo isto visto no jogo: o programa cita as conquistas, chama a Steam e
- * não o Galaxy, a DLL em uso é a da Valve, e a versão é da GOG (roda sem a Steam). Num jogo da Steam, as conquistas
- * continuam na Steam. Se a pessoa já colocou o Goldberg, confere também se é a DLL que o programa usa.
+ * A DLL do Goldberg que falta, em jogo de qualquer loja. Só com tudo isto visto: o jogo tem conquistas na Steam, o
+ * programa as entrega à Steam (e não ao Galaxy), a DLL em uso é a da Valve, ele não foi instalado pela Steam e roda sem
+ * ela — por ser da GOG ou porque já rodou assim neste PC. O que não abre sem a Steam fica como está. Nada é marcado por
+ * suposição: a conquista só aparece quando o próprio jogo a libera. Se a pessoa já colocou o Goldberg, confere também se
+ * é a DLL que o programa usa.
  */
 async function missingDll(game: Game, info: InstallInfo): Promise<DllNeed | null> {
   const need = neededDll(info.steamDlls, info.programBits);
   if (!need) return null;
   if (need.why === "wrong-bits" || info.goldbergDirs.length) return need;
-  if (!info.gog || info.galaxySdk || !info.executable) return null;
+  if (info.galaxySdk || !info.executable || isInSteamLibrary(info.executable)) return null;
+  if (!info.gog && !hasRunAlone(gameKey(game), info.executable)) return null;
   const schema = await getAchievementSchema(game.objectId, game.shop).catch(() => []);
   const code = await achievementCodeOf(info.executable, schema.map(({ name }) => name)).catch(() => null);
-  return code && citesAchievements(code) && code.callsSteam && !code.callsGalaxy ? need : null;
+  return code && deliversToSteam(code) ? need : null;
 }
 
 function explainNeeded({ name, bits }: DllNeed, game: Game) {

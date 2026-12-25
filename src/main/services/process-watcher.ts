@@ -17,6 +17,7 @@ import { Wine } from "./wine";
 import { NativeAddon } from "./native-addon";
 import { recordSavePlaytime, scheduleAccountSync } from "./libre-account";
 import { enableAutoSaveAchievements } from "./achievements/achievement-tracking";
+import { stopWatchingAlone, watchAlone } from "./achievements/runs-alone";
 import { notifyRenderer } from "./achievements/merge-achievements";
 
 export const gamesPlaytime = new Map<
@@ -273,6 +274,7 @@ export const watchProcesses = async () => {
 
   // An unavailable process snapshot is not evidence that every game closed.
   if (processMap.size === 0 && platform === "win32") return;
+  const isSteamOpen = processMap.has("steam.exe") || processMap.has("steam");
   for (const game of games) {
     const gameKey = levelKeys.game(game.shop, game.objectId);
     const executablePath = game.executablePath;
@@ -308,6 +310,13 @@ export const watchProcesses = async () => {
         onTickGame(game);
       } else {
         onOpenGame(game);
+      }
+      try {
+        // Um jogo que roda com a Steam fechada não depende dela: a Medusa pode registrar as conquistas dele.
+        if (watchAlone(`${game.shop}:${game.objectId}`, executablePath, isSteamOpen, performance.now()))
+          logger.info("Conquistas: o jogo roda sem a Steam", game.title);
+      } catch (error) {
+        logger.warn("Conquistas: anotar que roda sem a Steam", game.title, error);
       }
     } else if (gamesPlaytime.has(gameKey)) {
       // Um instante sem o processo (troca de janela, snapshot incompleto, launcher que reabre o
@@ -527,6 +536,7 @@ const onCloseGame = (game: Game) => {
   const now = performance.now();
   const gamePlaytime = gamesPlaytime.get(gameKey)!;
   gamesPlaytime.delete(gameKey);
+  stopWatchingAlone(`${game.shop}:${game.objectId}`);
   PowerSaveBlockerManager.markGameClosed(gameKey);
   WindowManager.notificationGameClosed(gameKey);
 

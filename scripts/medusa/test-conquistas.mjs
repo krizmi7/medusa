@@ -12,7 +12,7 @@ const dir = await fs.mkdtemp(path.join(os.tmpdir(), "medusa-conquistas-"));
 const outfile = path.join(dir, "lista.mjs");
 await esbuild.build({
   stdin: {
-    contents: ["unlocked-list", "achievement-code", "steam-dll", "game-identity", "emulator-setup", "mod-dll"].map((name) => `export * from "./${name}";`).join("\n"),
+    contents: ["unlocked-list", "achievement-code", "steam-dll", "game-identity", "emulator-setup", "mod-dll", "runs-alone"].map((name) => `export * from "./${name}";`).join("\n"),
     resolveDir: path.join(root, "src", "main", "services", "achievements"), loader: "ts",
   },
   tsconfig: path.join(root, "tsconfig.node.json"), bundle: true, format: "esm", platform: "node", outfile, logLevel: "error",
@@ -33,7 +33,7 @@ await esbuild.build({
 process.env.MEDUSA_TESTE = await fs.mkdtemp(path.join(os.tmpdir(), "medusa-dados-"));
 const {
   ReadFiles, allowUnknownStats, citesAchievements, ensureEmulatorAchievements, applyDll, explainUntracked, healMissingDll,
-  inspectInstall, mergeUnlocked, neededDll, normalizeUnlocked, readAchievementCode, recordOf, removeDll,
+  deliversToSteam, hasRunAlone, inspectInstall, mergeUnlocked, stopWatchingAlone, watchAlone, neededDll, normalizeUnlocked, readAchievementCode, recordOf, removeDll,
   restoreOriginal, storeDll, storedDlls, uniteFromDrive, useGoldbergAgain,
 } = await import(pathToFileURL(outfile).href);
 await fs.rm(dir, { recursive: true, force: true });
@@ -53,7 +53,7 @@ const T = Date.UTC(2026, 0, 1);
     }
     return readAchievementCode(path.join(game, "jogo.exe"), names);
   };
-  const info = (patch) => ({ gog: { gameId: "1", name: null }, galaxySdk: false, steamApi: true, emulators: [], ...patch });
+  const info = (patch) => ({ executable: "D:\\Jogos\\jogo.exe", gog: { gameId: "1", name: null }, galaxySdk: false, steamApi: true, steamDlls: [{ isValve: true }], emulators: [], ...patch });
   const list = names.join("\0") + "\0";
   const noise = Buffer.alloc(9 * 1024 * 1024, 0x90);
 
@@ -77,6 +77,10 @@ const T = Date.UTC(2026, 0, 1);
     // Sem uma causa vista, não se afirma nada: segue conferindo.
     for (const code of [wide, partial, { ...none, isComplete: false }, null]) assert.equal(why({}, code).status, "waiting");
     assert.match(why({ gog: null }, null).title, /ficam na Steam/);
+    // Fora da GOG: antes de tudo, saber se o jogo depende da Steam. O que ela instalou fica com ela.
+    assert.match(why({ gog: null }, steam).title, /roda sem a Steam/);
+    assert.match(why({ gog: null, executable: "D:\\Steam\\steamapps\\common\\Jogo\\jogo.exe" }, steam).title, /ficam na Steam/);
+    assert.match(why({ gog: null }, none).title, /parece não ter/);
   });
   await fs.rm(game, { recursive: true, force: true });
 }
@@ -139,6 +143,36 @@ const T = Date.UTC(2026, 0, 1);
     assert.deepEqual([leftover.info.emulators, leftover.info.goldbergDirs, leftover.need], [[], [], "missing steam_api.dll 32"]);
     assert.deepEqual([ready.info.emulators, ready.info.goldbergDirs], [["Goldberg / GSE"], [folder]]);
   });
+  const unreal = await look({
+    "Jogo/Binaries/Win64/x.txt": "", "jogo.exe": program(64),
+    "Engine/Binaries/ThirdParty/Steamworks/Steamv153/Win64/steam_api64.dll": valve(64),
+  });
+  test("a DLL da Unreal, longe do programa, também é achada", () => {
+    assert.equal(unreal.need, "missing steam_api64.dll 64");
+    assert.equal(deliversToSteam({ cited: 0, total: 20, callsSteam: true, callsGalaxy: false }), true);
+    assert.equal(deliversToSteam({ cited: 0, total: 0, callsSteam: true, callsGalaxy: false }), false);
+  });
+
+  // Rodar sem a Steam: só uma partida inteira de 5 minutos com ela fechada prova.
+  const exe = path.join(folder, "jogo.exe");
+  const play = (minutes, isSteamOpen) => {
+    let isProved = false;
+    for (let at = 0; at <= minutes * 60; at += 2) isProved = watchAlone("steam:10", exe, isSteamOpen(at), at * 1000) || isProved;
+    stopWatchingAlone("steam:10");
+    return isProved;
+  };
+  const tries = [play(4.5, () => false), play(4.5, () => false), play(30, () => true), play(30, (at) => at === 20), hasRunAlone("steam:10", exe)];
+  const isProved = play(6, (at) => at > 330);
+  const isKnown = [hasRunAlone("steam:10", exe), hasRunAlone("steam:11", exe)];
+  await fs.writeFile(exe, program(64, "atualizado"));
+  const isStale = hasRunAlone("steam:10", exe);
+  test("só uma partida inteira com a Steam fechada prova que o jogo não depende dela", () => {
+    assert.deepEqual(tries, [false, false, false, false, false]);
+    assert.equal(isProved, true);
+    assert.deepEqual(isKnown, [true, false]);
+    assert.equal(isStale, false);
+  });
+
   // A original é antiga, sai sem cópia, e o jogo é aberto logo em seguida.
   await look({ "jogo.exe": program(32), "steam_api.dll": valve(32, OLD), "steam_appid.txt": "10" });
   const before = await ensureEmulatorAchievements(game);

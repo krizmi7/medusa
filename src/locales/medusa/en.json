@@ -1337,5 +1337,7 @@
   "Este arquivo não é a steam_api do Goldberg.": "This file is not the Goldberg steam_api.",
   "A cópia da DLL ficou diferente.": "The DLL copy came out different.",
   "A Medusa não conseguiu colocar a DLL do Goldberg: {{v1}}": "Medusa could not put in the Goldberg DLL: {{v1}}",
-  "A DLL original não está mais na pasta do jogo.": "The original DLL is no longer in the game folder."
+  "A DLL original não está mais na pasta do jogo.": "The original DLL is no longer in the game folder.",
+  "Conferindo se o jogo roda sem a Steam": "Checking whether the game runs without Steam",
+  "Este jogo entrega as conquistas à Steam. Jogue {{v1}} minutos com a Steam fechada: se ele rodar, a Medusa usa o Goldberg na próxima vez que você abrir.": "This game hands its achievements to Steam. Play for {{v1}} minutes with Steam closed: if it runs, Medusa uses Goldberg the next time you open it."
 }
