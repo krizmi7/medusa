@@ -10,7 +10,9 @@ interface SerpentProgressProps {
 const FRAME_MS = 1000 / 40;
 const STEP = 3;
 const WAVE_LENGTH = 46;
-const WAVE_HEIGHT = 5.5;
+const WAVE_HEIGHT = 6;
+/** Quanto a onda anda por segundo, em radianos. */
+const SWIM_SPEED = 7;
 const HEAD = 5;
 /** Espaço para a cabeça não sair da tela. */
 const MARGIN = 9;
@@ -47,14 +49,16 @@ function paint(canvas: HTMLCanvasElement, pose: Pose) {
   context.strokeStyle = colorOf(canvas, "--mds-line-strong");
   context.lineWidth = 2;
   context.beginPath();
-  context.moveTo(Math.min(end + 14, width - 1), middle);
+  context.moveTo(Math.min(end + 18, width - 1), middle);
   context.lineTo(width - 1, middle);
-  if (end + 14 < width - 1) context.stroke();
+  if (end + 18 < width - 1) context.stroke();
 
-  // A cauda fica quase parada; a onda cresce até a cabeça.
+  // A onda nasce na cabeça e corre para a cauda, que quase não se mexe: é o que faz a serpente nadar, e não
+  // escorregar inteira para a frente.
   const heightAt = (x: number) => {
     const share = Math.min(1, x / Math.max(end, 60));
-    const phase = (x / WAVE_LENGTH) * Math.PI * 2 - pose.time * 5;
+    const phase =
+      ((x - end) / WAVE_LENGTH) * Math.PI * 2 + pose.time * SWIM_SPEED;
     return middle + Math.sin(phase) * WAVE_HEIGHT * pose.wave * share;
   };
 
@@ -76,6 +80,20 @@ function paint(canvas: HTMLCanvasElement, pose: Pose) {
   context.save();
   context.translate(end, heightAt(end));
   context.rotate(Math.atan2(heightAt(end + 1) - heightAt(end - 1), 2));
+  // A língua, num estalo de vez em quando.
+  const flick = pose.time % 1.7;
+  if (pose.wave > 0.5 && flick < 0.22) {
+    const reach = HEAD + 3 + Math.sin((flick / 0.22) * Math.PI) * 5;
+    context.strokeStyle = accent;
+    context.lineWidth = 1;
+    context.beginPath();
+    context.moveTo(HEAD, 0);
+    context.lineTo(reach, 0);
+    context.lineTo(reach + 2.5, -2);
+    context.moveTo(reach, 0);
+    context.lineTo(reach + 2.5, 2);
+    context.stroke();
+  }
   context.fillStyle = accent;
   context.beginPath();
   context.ellipse(1, 0, HEAD + 2, HEAD - 0.8, 0, 0, Math.PI * 2);
@@ -124,8 +142,10 @@ export function SerpentProgress({
       const delta = Math.min(0.1, last ? (now - last) / 1000 : 0);
       last = now;
       pose.time += delta;
+      // Avança a cada braçada, em vez de deslizar sempre igual.
+      const stroke = 0.9 + 0.7 * Math.sin(pose.time * SWIM_SPEED);
       pose.head +=
-        (target - pose.head) * Math.min(1, delta * (isMoving ? 1.1 : 5));
+        (target - pose.head) * Math.min(1, delta * (isMoving ? stroke : 5));
       pose.wave += ((isMoving ? 1 : 0) - pose.wave) * Math.min(1, delta * 4);
       paint(canvas, pose);
     };
