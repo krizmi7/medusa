@@ -11,7 +11,7 @@ import { achievementsLogger } from "../logger";
 import { inspectInstall, type InstallInfo } from "./game-identity";
 import { detectableKeys, findSaveProvider, readSaveFiles, saveSignature } from "./save-progress";
 import { ensureAutoConfig, ensureRecordConfig, getLocalConfig, markRecordChecked, recordCheckedAt, getLocalConfigAny, localSetupCandidate } from "./local-achievements";
-import { mergeAchievements, notifyRenderer } from "./merge-achievements";
+import { askToRestart, mergeAchievements, notifyRenderer } from "./merge-achievements";
 import { isUnreadable } from "./parse-achievement-file";
 import { getAchievementSchema, hasNoAchievements } from "./achievement-schema";
 import { achievementCodeOf, deliversToSteam } from "./achievement-code";
@@ -335,7 +335,19 @@ export function watchDependency(game: Game, isSteamOpen: boolean, now: number) {
       // Atendendo a outro jogo: não diz nada deste.
       isServedBySteam: running === "0" ? false : running && mine.includes(running) ? true : null,
     };
+  }, () => {
+    void tellToRestart(game).catch((error) => achievementsLogger.warn("DLL mod: aviso para reiniciar", game.title, error));
   });
+}
+
+/** Só quando reiniciar resolve: a DLL do Goldberg está guardada e entra sozinha assim que o jogo fechar. */
+async function tellToRestart(game: Game) {
+  const info = inspectInstall(game);
+  if (recordOf(gameKey(game))?.isOff || findSaveProvider(game, info)) return;
+  const plan = await dllPlan(game, info);
+  if (!plan || !isStored(plan.need.bits)) return;
+  achievementsLogger.log("DLL mod", game.title, "roda sem a Steam: aviso para reiniciar");
+  await askToRestart(game);
 }
 
 /** O jogo fechou: se ele roda sem a Steam, a DLL já entra agora e a próxima partida conta. */

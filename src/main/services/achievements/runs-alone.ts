@@ -49,7 +49,9 @@ export function watchAlone(
   game: string,
   isSteamOpen: boolean,
   now: number,
-  look: () => Promise<Look | null>
+  look: () => Promise<Look | null>,
+  /** Acabou de ficar provado, com o jogo ainda aberto. Uma vez por partida. */
+  onProven?: () => void
 ) {
   let session = sessions.get(game);
   if (!session) {
@@ -77,7 +79,7 @@ export function watchAlone(
   void look()
     .then((seen) => {
       const outcome = seen && judge(seen, isSteamOpen);
-      if (outcome === "alone") current.passes++;
+      if (outcome === "alone" && ++current.passes === 1) onProven?.();
       if (outcome === "needs-steam") current.needsSteam = true;
       current.isOver =
         !seen || current.needsSteam || current.passes >= ENOUGH_LOOKS;

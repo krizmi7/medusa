@@ -6,6 +6,7 @@ import type {
   UnlockedAchievement,
   UserPreferences,
 } from "@types";
+import { Notification } from "electron";
 import { WindowManager } from "../window-manager";
 import { getUnlockedAchievements } from "@main/events/user/get-unlocked-achievements";
 import { publishNewAchievementNotification } from "../notifications";
@@ -109,7 +110,7 @@ async function publishNotification(
     .catch(() => null);
   if (userPreferences?.achievementNotificationsEnabled === false) return;
 
-  const achievementsInfo = [
+  const achievementsInfo: AchievementNotificationInfo[] = [
     ...names.map((name) => toNotification(name, schema, game, progress)),
     ...progressNotifications(game, progress),
   ];
@@ -137,6 +138,31 @@ async function publishNotification(
     customEnabled &&
     (await WindowManager.sendToNotificationWindow("on-achievement-unlocked", achievementsInfo.length, position, achievementsInfo));
   if (!shown) publishOsNotification();
+}
+
+/** O jogo aberto só passa a registrar conquistas depois de reaberto: avisa por cima dele, como as conquistas. */
+export async function askToRestart(game: Game) {
+  const preferences = await db
+    .get<string, UserPreferences | null>(levelKeys.userPreferences, { valueEncoding: "json" })
+    .catch(() => null);
+  const info: AchievementNotificationInfo = {
+    kind: "restart",
+    title: l("Para ativar as conquistas"),
+    description: l("Feche e abra de novo pela Medusa"),
+    iconUrl: game.iconUrl || "",
+    isHidden: false,
+    isRare: false,
+    isPlatinum: false,
+  };
+  const position = preferences?.achievementCustomNotificationPosition ?? "top-left";
+  const isShown =
+    preferences?.achievementCustomNotificationsEnabled !== false &&
+    (await WindowManager.sendToNotificationWindow("on-achievement-unlocked", 1, position, [info]));
+  if (!isShown)
+    new Notification({
+      title: l("Reinicie o jogo — {{jogo}}", { jogo: game.title }),
+      body: l("Feche e abra de novo pela Medusa para ativar as conquistas."),
+    }).show();
 }
 
 /** Guarda o progresso das conquistas de contagem. Só mostra: progresso completo não desbloqueia nada. */

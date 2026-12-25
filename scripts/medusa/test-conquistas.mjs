@@ -128,9 +128,11 @@ const T = Date.UTC(2026, 0, 1);
   // Rodar sem a Steam: 15 segundos com a janela do jogo aberta e a DLL carregada, sem a Steam atendendo a ele.
   const exe = path.join(folder, "jogo.exe");
   const inMenu = { hasWindow: true, isDllLoaded: true, isServedBySteam: null };
+  let proven = [];
   const play = async (seconds, isSteamOpen, look) => {
+    proven = [];
     for (let at = 0; at <= seconds; at++) {
-      watchAlone("steam:10", isSteamOpen(at), at * 1000, async () => look(at));
+      watchAlone("steam:10", isSteamOpen(at), at * 1000, async () => look(at), () => proven.push(at));
       await new Promise(setImmediate);
     }
     return finishWatching("steam:10", exe);
@@ -140,6 +142,7 @@ const T = Date.UTC(2026, 0, 1);
   const outcomes = {
     quick: await play(10, never, () => inMenu),
     message: await play(120, never, () => ({ ...inMenu, hasWindow: false })),
+    silent: proven.length,
     launcher: await play(120, never, () => ({ ...inMenu, isDllLoaded: false })),
     unreadable: await play(120, always, () => inMenu),
     before: hasRunAlone("steam:10", exe),
@@ -148,16 +151,17 @@ const T = Date.UTC(2026, 0, 1);
     isNeeded: needsSteam("steam:10", exe) && !hasRunAlone("steam:10", exe),
     ignored: await play(20, always, () => ({ ...inMenu, isServedBySteam: false })),
     slow: await play(40, never, (at) => ({ ...inMenu, hasWindow: at > 30 })),
-    menu: await play(16, never, () => inMenu),
+    menu: await play(70, never, () => inMenu),
+    noticeAt: proven,
     isKnown: hasRunAlone("steam:10", exe) && !needsSteam("steam:10", exe) && !hasRunAlone("steam:11", exe),
   };
   await fs.writeFile(exe, program(64, "atualizado"));
   outcomes.isStale = hasRunAlone("steam:10", exe);
   test("15 segundos no menu provam que o jogo roda sem a Steam; uma caixa de erro parada, não", () => {
     assert.deepEqual(outcomes, {
-      quick: "unknown", message: "unknown", launcher: "unknown", unreadable: "unknown", before: false,
+      quick: "unknown", message: "unknown", silent: 0, launcher: "unknown", unreadable: "unknown", before: false,
       opensSteam: "needs-steam", served: "needs-steam", isNeeded: true,
-      ignored: "alone", slow: "alone", menu: "alone", isKnown: true, isStale: false,
+      ignored: "alone", slow: "alone", menu: "alone", noticeAt: [15], isKnown: true, isStale: false,
     });
   });
   if (process.platform === "win32") {

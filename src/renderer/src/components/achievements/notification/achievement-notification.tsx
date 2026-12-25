@@ -41,12 +41,16 @@ export function AchievementNotificationItem({
       ? achievement.iconUrl
       : null;
 
+  const headings = {
+    achievement: t("achievement_unlocked"),
+    level: l("Subiu de nível"),
+    platinum: l("Platina conquistada"),
+    restart: l("Reinicie o jogo"),
+  };
   const heading =
-    achievement.kind === "level"
-      ? l("Subiu de nível")
-      : achievement.isPlatinum || achievement.kind === "platinum"
-        ? l("Platina conquistada")
-        : t("achievement_unlocked");
+    headings[
+      achievement.isPlatinum ? "platinum" : (achievement.kind ?? "achievement")
+    ];
 
   return (
     <div

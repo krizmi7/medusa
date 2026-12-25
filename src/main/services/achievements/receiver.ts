@@ -69,8 +69,8 @@ export interface Evidence {
   copiesSteam: boolean;
 }
 
-/** Tempo de jogo sem nenhum aviso que já merece ser dito: quase todo jogo libera uma conquista antes disso. */
-const LONG_SILENCE = 30;
+/** Tempo de jogo sem nenhum aviso que já merece ser dito. No Hollow Knight, a primeira conquista veio com 31 minutos. */
+const LONG_SILENCE = 60;
 
 const GOLDBERG = "Goldberg / GSE";
 

@@ -104,9 +104,9 @@ export function AchievementNotification() {
     window.electron.achievementNotificationReady?.();
   }, []);
 
-  // Um som para cada conquista que aparece na tela (a animação continua a mesma).
+  // Um som para cada conquista que aparece na tela. O pedido para reiniciar não é uma conquista: sem som.
   useEffect(() => {
-    if (currentAchievement) void playAudio();
+    if (currentAchievement && currentAchievement.kind !== "restart") void playAudio();
   }, [currentAchievement, playAudio]);
 
   const hasAchievementsPending = achievements.length > 0;

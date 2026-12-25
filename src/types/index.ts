@@ -350,8 +350,8 @@ export interface AchievementNotificationInfo {
   xp?: number;
   /** Medusa: faixa de raridade (id para a cor) e texto exibido. */
   rarity?: { id: string; label: string };
-  /** Medusa: tipo do aviso (conquista, platina ou subida de nível). */
-  kind?: "achievement" | "platinum" | "level";
+  /** Medusa: tipo do aviso (conquista, platina, subida de nível ou pedido para reiniciar o jogo). */
+  kind?: "achievement" | "platinum" | "level" | "restart";
 }
 
 export interface CatalogueSearchPayload {

@@ -24,7 +24,7 @@ const fake = {
   "../logger": `export const achievementsLogger = ${silent}, logger = ${silent};`,
   "./achievement-schema": `export const getAchievementSchema = async () => Array.from({ length: globalThis.CASO.conquistas ?? 0 }, (_, at) => ({ name: "ACH_" + at, displayName: "" }));
     export const hasNoAchievements = () => globalThis.CASO.conquistas === 0;`,
-  "./merge-achievements": `export const mergeAchievements = async () => 0, notifyRenderer = async () => {}, recordProgress = async () => {};`,
+  "./merge-achievements": `export const mergeAchievements = async () => 0, notifyRenderer = async () => {}, recordProgress = async () => {}, askToRestart = async () => {};`,
   "./local-achievements": `const no = () => null; export const ensureAutoConfig = no, ensureRecordConfig = no, getLocalConfig = no, markRecordChecked = no, recordCheckedAt = no, getLocalConfigAny = no, localSetupCandidate = no;`,
   "./save-progress": `export const findSaveProvider = () => null, detectableKeys = () => [], readSaveFiles = () => [], saveSignature = () => null;`,
   "../steam": `export const getSteamRunningApp = async () => null, getSteamUsersIds = async () => [], getSteamLocation = async () => null;`,
