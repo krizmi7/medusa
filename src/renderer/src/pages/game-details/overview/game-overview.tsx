@@ -14,7 +14,7 @@ import {
   TrophyIcon,
 } from "@renderer/components/icons";
 import { gameDetailsContext } from "@renderer/context";
-import { useDriveSituation, type DriveSituation } from "@renderer/hooks";
+import { useDriveSituation, useToast, type DriveSituation } from "@renderer/hooks";
 import { Link } from "@renderer/components/link/link";
 import { AchievementIcon } from "@renderer/components/achievements/achievement-icon";
 import { buildGameAchievementPath } from "@renderer/helpers";
@@ -208,10 +208,10 @@ export function GameDescription({ html }: Readonly<{ html: string }>) {
 }
 
 interface TrackingReport {
-  status: "tracking" | "waiting" | "needs-dll" | "unsupported" | "no-executable";
+  status: "tracking" | "waiting" | "unsupported" | "no-executable";
   title: string;
   detail: string;
-  steps?: string[];
+  modDll?: "applied" | "off";
   sources: { label: string; path: string; found: boolean }[];
   appIds: { id: string; source: string }[];
   coverage?: { detectable: number; total: number };
@@ -250,9 +250,9 @@ export const ORIGIN_TEXT: Record<string, { label: string; hint: string }> = {
 /** `refreshKey`: muda quando algo que pode alterar a situação muda (executável, partida ou conquistas). */
 function AchievementTracking({ shop, objectId, refreshKey }: Readonly<{ shop: string; objectId: string; refreshKey: unknown }>) {
   const [report, setReport] = useState<TrackingReport | null>(null);
-  // Sem escolha da pessoa, abre sozinho quando ela precisa fazer algo no jogo.
-  const [chosen, setOpen] = useState<boolean | null>(null);
-  const open = chosen ?? report?.status === "needs-dll";
+  const [open, setOpen] = useState(false);
+  const [asked, setAsked] = useState(0);
+  const { showErrorToast } = useToast();
   useEffect(() => {
     let alive = true;
     const ask = () =>
@@ -267,8 +267,14 @@ function AchievementTracking({ shop, objectId, refreshKey }: Readonly<{ shop: st
       alive = false;
       window.removeEventListener("focus", ask);
     };
-  }, [shop, objectId, refreshKey]);
+  }, [shop, objectId, refreshKey, asked]);
   if (!report) return null;
+
+  const switchDll = () =>
+    window.electron.hydraApi
+      .post("/local/mod-dll/game", { data: { shop, objectId, use: report.modDll === "off" } })
+      .catch((error) => showErrorToast(l("Não foi possível trocar a DLL"), lmsg(error instanceof Error ? error.message : String(error))))
+      .finally(() => setAsked((count) => count + 1));
 
   const origin = report.origin ? ORIGIN_TEXT[report.origin] : null;
   // Sem botão: as conquistas pelo save são ativadas sozinhas pelo Medusa quando a versão do jogo é
@@ -290,13 +296,6 @@ function AchievementTracking({ shop, objectId, refreshKey }: Readonly<{ shop: st
       {open && (
         <div className="game-panel__tracking-body">
           <p>{lmsg(report.detail)}</p>
-          {report.steps && (
-            <ol className="game-panel__tracking-steps">
-              {report.steps.map((step) => (
-                <li key={step}>{lmsg(step)}</li>
-              ))}
-            </ol>
-          )}
           {origin && <p className="game-panel__tracking-meta">{l(origin.hint)}</p>}
 
           {report.emulatorSetup &&
@@ -313,6 +312,11 @@ function AchievementTracking({ shop, objectId, refreshKey }: Readonly<{ shop: st
               </div>
             )}
 
+          {report.modDll && (
+            <button type="button" className="game-panel__tracking-action" onClick={switchDll}>
+              {report.modDll === "applied" ? l("Voltar à DLL original") : l("Usar o Goldberg")}
+            </button>
+          )}
           {(shown.length > 0 || report.appIds.length > 0) && (
             <details className="game-panel__tracking-more">
               <summary>{l("Arquivos lidos")}</summary>

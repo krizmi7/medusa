@@ -129,7 +129,7 @@ function programBitsOf(executable: string | null): Bits[] {
   return [...new Set(bits.filter((value) => value !== null))];
 }
 
-function readDll(file: string): DllFacts {
+export function readDll(file: string): DllFacts {
   let stat: fs.Stats;
   try {
     stat = fs.statSync(file);

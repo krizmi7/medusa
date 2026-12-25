@@ -104,7 +104,9 @@ A lista oficial de conquistas da Steam do jogo é o gabarito, e nenhuma conquist
 
 Quando o save não consegue provar uma conquista, como finais e missões, a página do jogo mostra o motivo. Detalhes no [guia de uso](docs/GUIA.md#conquistas).
 
-Se o jogo já usa o Goldberg ou o GSE, a Medusa pode completar a lista de conquistas na configuração dele. Ela guarda uma cópia antes e não instala nem troca nenhuma DLL.
+Se o jogo já usa o Goldberg ou o GSE, a Medusa pode completar a lista de conquistas na configuração dele. Ela guarda uma cópia antes.
+
+A Medusa não baixa nenhuma DLL. Se você guardar a do Goldberg em Configurações → Compatibilidade → Conquistas, ela é usada só nos jogos da GOG que precisam dela para gravar conquistas, e a original fica na pasta do jogo para voltar quando quiser.
 
 O XP depende de quantos jogadores da Steam têm a conquista: as comuns valem cerca de 10 e as mais raras chegam a 350. Completar um jogo dá um bônus. Nada é enviado para a Steam.
 

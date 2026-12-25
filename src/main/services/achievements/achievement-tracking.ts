@@ -13,7 +13,8 @@ import { ensureAutoConfig, ensureRecordConfig, getLocalConfig, markRecordChecked
 import { mergeAchievements } from "./merge-achievements";
 import { getAchievementSchema } from "./achievement-schema";
 import { achievementCodeOf, citesAchievements, explainUntracked } from "./achievement-code";
-import { explainNeed, neededDll } from "./steam-dll";
+import { applyDll, healMissingDll, recordOf, storedDlls } from "./mod-dll";
+import { neededDll, type DllNeed } from "./steam-dll";
 import type { EmulatorSetupResult } from "./emulator-setup";
 import {
   expectedAchievementPaths,
@@ -119,7 +120,7 @@ export async function syncSaveProgress(game: Game, publish: boolean): Promise<nu
 // Diagnóstico
 // ---------------------------------------------------------------------------------------------
 
-export type TrackingStatus = "tracking" | "waiting" | "needs-dll" | "unsupported" | "no-executable";
+export type TrackingStatus = "tracking" | "waiting" | "unsupported" | "no-executable";
 
 export interface TrackingReport {
   status: TrackingStatus;
@@ -129,8 +130,8 @@ export interface TrackingReport {
   sources: { label: string; path: string; found: boolean }[];
   appIds: { id: string; source: string }[];
   install: { gog: InstallInfo["gog"]; galaxySdk: boolean; steamApi: boolean; emulators: string[] };
-  /** O que a pessoa precisa fazer no jogo, em ordem ("needs-dll"). */
-  steps?: string[];
+  /** A DLL do Goldberg guardada na Medusa: "applied" = está no jogo; "off" = a pessoa pediu a original de volta. */
+  modDll?: "applied" | "off";
   /** Para jogos lidos pelo save: quantas conquistas do jogo o save consegue comprovar. */
   coverage?: { detectable: number; total: number };
   /** Goldberg/GSE já aplicado: o que o Medusa completou na configuração e o que falta. */
@@ -216,6 +217,9 @@ const LABELS: Partial<Record<Cracker, string>> = {
 export async function diagnoseTracking(game: Game, setup?: EmulatorSetupResult): Promise<TrackingReport> {
   const report = await diagnose(game);
   const info = inspectInstall(game);
+  const record = recordOf(gameKey(game));
+  if (record?.backup) report.modDll = "applied";
+  else if (record?.isOff) report.modDll = "off";
   const candidate = localSetupCandidate(game);
   const stored = getLocalConfigAny(game);
   if (candidate || stored) {
@@ -256,18 +260,46 @@ export async function diagnoseTracking(game: Game, setup?: EmulatorSetupResult):
 }
 
 /**
- * A DLL do Goldberg que falta. Só é pedida com tudo isto visto no jogo: o programa cita as conquistas, chama a Steam e
+ * A DLL do Goldberg que falta. Só entra num jogo com tudo isto visto no jogo: o programa cita as conquistas, chama a Steam e
  * não o Galaxy, a DLL em uso é a da Valve, e a versão é da GOG (roda sem a Steam). Num jogo da Steam, as conquistas
  * continuam na Steam. Se a pessoa já colocou o Goldberg, confere também se é a DLL que o programa usa.
  */
-async function missingDll(game: Game, info: InstallInfo) {
+async function missingDll(game: Game, info: InstallInfo): Promise<DllNeed | null> {
   const need = neededDll(info.steamDlls, info.programBits);
   if (!need) return null;
-  if (need.why === "wrong-bits" || info.goldbergDirs.length) return explainNeed(need, null);
+  if (need.why === "wrong-bits" || info.goldbergDirs.length) return need;
   if (!info.gog || info.galaxySdk || !info.executable) return null;
   const schema = await getAchievementSchema(game.objectId, game.shop).catch(() => []);
   const code = await achievementCodeOf(info.executable, schema.map(({ name }) => name)).catch(() => null);
-  return code && citesAchievements(code) && code.callsSteam && !code.callsGalaxy ? explainNeed(need, code) : null;
+  return code && citesAchievements(code) && code.callsSteam && !code.callsGalaxy ? need : null;
+}
+
+function explainNeeded({ name, bits }: DllNeed, game: Game) {
+  const title = "Conquistas pelo Goldberg";
+  const record = recordOf(gameKey(game));
+  if (record?.problem) return { title, detail: record.problem };
+  if (record?.isOff) return { title, detail: `Este jogo está com a ${name} original, como você pediu. Assim, as conquistas não são gravadas.` };
+  if (storedDlls().some((dll) => dll.bits === bits && dll.isStored))
+    return { title, detail: `Ao abrir o jogo, a Medusa coloca a ${name} do Goldberg que você guardou e registra as conquistas.` };
+  return {
+    title,
+    detail: `As conquistas deste jogo funcionam com a ${name} do Goldberg. Guarde a sua em Configurações → Compatibilidade → Conquistas, e a Medusa usa sozinha.`,
+  };
+}
+
+/** Antes de abrir o jogo: coloca a DLL do Goldberg guardada, se ele precisa dela. Nunca impede o jogo de abrir. */
+export async function useStoredDll(game: Game, limit = 8000) {
+  const key = gameKey(game);
+  if (healMissingDll(key)) achievementsLogger.warn("DLL mod", game.title, "sumiu do jogo; a original voltou");
+  if (!storedDlls().some(({ isStored }) => isStored) || recordOf(key)?.isOff) return;
+  const info = inspectInstall(game, true);
+  if (findSaveProvider(game, info)) return;
+  // A troca só acontece dentro do prazo: depois dele o jogo pode já estar abrindo.
+  const need = await Promise.race([
+    missingDll(game, info),
+    new Promise<null>((resolve) => setTimeout(() => resolve(null), limit)),
+  ]);
+  if (need) achievementsLogger.log("DLL mod", game.title, need.name, applyDll(key, need) ? "colocada" : recordOf(key)?.problem ?? "não guardada");
 }
 
 async function diagnose(game: Game): Promise<TrackingReport> {
@@ -324,9 +356,9 @@ async function diagnose(game: Game): Promise<TrackingReport> {
     };
   }
 
-  // O jogo tem conquistas, mas falta a DLL que as grava: vem antes de "pronto" e do que já foi registrado antes.
+  // Falta a DLL que grava as conquistas: vem antes de "pronto" e do que já foi registrado antes.
   const missing = await missingDll(game, info);
-  if (missing) return { ...base, ...missing, origin: originOf(sources, false), status: "needs-dll", sources };
+  if (missing) return { ...base, ...explainNeeded(missing, game), origin: "goldberg", status: "waiting", sources };
 
   if (sources.length) {
     return {

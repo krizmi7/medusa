@@ -14,6 +14,7 @@ import {
 import { CommonRedistManager } from "@main/services/common-redist-manager";
 import { needsVersionSwap, prepareVersionSaves } from "@main/services/game-versions";
 import { ensureEmulatorAchievements } from "@main/services/achievements/emulator-setup";
+import { useStoredDll } from "@main/services/achievements/achievement-tracking";
 // Import estático de propósito: se este módulo só fosse carregado por import(), o empacotador criaria
 // um pedaço compartilhado com o banco/logger que roda ANTES de bootstrap-paths e a Medusa abriria
 // a pasta de dados errada (ver bootstrap-paths.ts).
@@ -329,9 +330,10 @@ const performLaunch = async (options: LaunchGameOptions): Promise<boolean> => {
     });
   }
 
-  // Conquistas: Goldberg/GSE já aplicado no jogo → completa a configuração antes de abrir
-  // (no máximo 8 s; nunca impede o jogo de abrir).
+  // Conquistas: coloca a DLL do Goldberg guardada, se o jogo precisa dela, e completa a configuração antes de abrir
+  // (no máximo 8 s cada; nunca impede o jogo de abrir).
   if (game) {
+    await useStoredDll({ ...game, executablePath: parsedPath }).catch((error) => logger.warn("Conquistas: DLL mod", error));
     await Promise.race([
       ensureEmulatorAchievements({ ...game, executablePath: parsedPath }).catch((error) =>
         logger.warn("Conquistas: configuração do emulador", error)

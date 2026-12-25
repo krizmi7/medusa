@@ -12,7 +12,7 @@ const dir = await fs.mkdtemp(path.join(os.tmpdir(), "medusa-conquistas-"));
 const outfile = path.join(dir, "lista.mjs");
 await esbuild.build({
   stdin: {
-    contents: ["unlocked-list", "achievement-code", "steam-dll", "game-identity", "emulator-setup"].map((name) => `export * from "./${name}";`).join("\n"),
+    contents: ["unlocked-list", "achievement-code", "steam-dll", "game-identity", "emulator-setup", "mod-dll"].map((name) => `export * from "./${name}";`).join("\n"),
     resolveDir: path.join(root, "src", "main", "services", "achievements"), loader: "ts",
   },
   tsconfig: path.join(root, "tsconfig.node.json"), bundle: true, format: "esm", platform: "node", outfile, logLevel: "error",
@@ -32,8 +32,9 @@ await esbuild.build({
 });
 process.env.MEDUSA_TESTE = await fs.mkdtemp(path.join(os.tmpdir(), "medusa-dados-"));
 const {
-  ReadFiles, allowUnknownStats, citesAchievements, ensureEmulatorAchievements, explainNeed, explainUntracked, inspectInstall,
-  mergeUnlocked, neededDll, normalizeUnlocked, readAchievementCode, uniteFromDrive,
+  ReadFiles, allowUnknownStats, citesAchievements, ensureEmulatorAchievements, applyDll, explainUntracked, healMissingDll,
+  inspectInstall, mergeUnlocked, neededDll, normalizeUnlocked, readAchievementCode, recordOf, removeDll,
+  restoreOriginal, storeDll, storedDlls, uniteFromDrive, useGoldbergAgain,
 } = await import(pathToFileURL(outfile).href);
 await fs.rm(dir, { recursive: true, force: true });
 
@@ -138,13 +139,6 @@ const T = Date.UTC(2026, 0, 1);
     assert.deepEqual([leftover.info.emulators, leftover.info.goldbergDirs, leftover.need], [[], [], "missing steam_api.dll 32"]);
     assert.deepEqual([ready.info.emulators, ready.info.goldbergDirs], [["Goldberg / GSE"], [folder]]);
   });
-  test("o aviso diz a DLL, a pasta e os passos", () => {
-    const text = explainNeed(neededDll(original.info.steamDlls, [32]), { cited: 58, total: 58 });
-    assert.equal(text.title, "Necessário: steam_api.dll do Goldberg");
-    assert.match(text.detail, /58 das 58/);
-    assert.ok(text.steps[0].endsWith(folder) && text.steps[1].includes("32 bits"));
-  });
-
   // A original é antiga, sai sem cópia, e o jogo é aberto logo em seguida.
   await look({ "jogo.exe": program(32), "steam_api.dll": valve(32, OLD), "steam_appid.txt": "10" });
   const before = await ensureEmulatorAchievements(game);
@@ -164,6 +158,47 @@ const T = Date.UTC(2026, 0, 1);
   test("a escolha da pessoa sobre os contadores fica como está", () => {
     assert.equal(allowUnknownStats("[main::stats]\nallow_unknown_stats = 0\n"), "[main::stats]\nallow_unknown_stats = 0\n");
     assert.equal(allowUnknownStats(""), "[main::stats]\nallow_unknown_stats=1\n");
+  });
+
+  // DLL mod: guardar, colocar, devolver.
+  const { need: _, info: found } = await look({ "jogo.exe": program(32), "steam_api.dll": valve(32), "baixada.dll": goldberg(32), "steam_api_original.dll": "de antes" });
+  const need = neededDll(found.steamDlls, found.programBits);
+  const inside = (name) => fs.readFile(path.join(folder, name)).catch(() => null);
+  const refused = (() => { try { storeDll(path.join(folder, "steam_api.dll")); } catch (error) { return error.message; } })();
+  const isEmpty = applyDll("steam:10", need);
+  const stored = storeDll(path.join(folder, "baixada.dll"));
+  const isApplied = applyDll("steam:10", need);
+  const [now, kept, older] = await Promise.all(["steam_api.dll", "steam_api_original_2.dll", "steam_api_original.dll"].map(inside));
+  test("a DLL guardada vai para o jogo, e a original fica ao lado sem cobrir nada", () => {
+    assert.match(refused, /não é a steam_api do Goldberg/);
+    assert.equal(isEmpty, false);
+    assert.deepEqual(stored.map(({ isStored }) => isStored), [true, false]);
+    assert.ok(isApplied && now.equals(goldberg(32)) && kept.equals(valve(32)) && String(older) === "de antes");
+  });
+  restoreOriginal("steam:10", true);
+  const back = await inside("steam_api.dll");
+  const isAgain = applyDll("steam:10", need);
+  useGoldbergAgain("steam:10");
+  const isBack = applyDll("steam:10", need);
+  await fs.rm(path.join(folder, "steam_api.dll"));
+  const isHealed = healMissingDll("steam:10");
+  const healed = await inside("steam_api.dll");
+  test("a original volta quando pedida ou quando a DLL some, e a Medusa não insiste", () => {
+    assert.ok(back.equals(valve(32)));
+    assert.deepEqual([isAgain, isBack, isHealed], [false, true, true]);
+    assert.ok(healed.equals(valve(32)));
+    assert.match(recordOf("steam:10").problem, /sumiu da pasta/);
+  });
+  // A cópia falha no meio: o lugar guardado virou uma pasta.
+  useGoldbergAgain("steam:10");
+  removeDll(32);
+  await fs.mkdir(path.join(process.env.MEDUSA_TESTE, "libre", "dll-mod", "steam_api.dll"));
+  const isFailed = applyDll("steam:10", need);
+  const safe = await inside("steam_api.dll");
+  test("se a troca falha, a original continua no lugar", () => {
+    assert.equal(isFailed, false);
+    assert.ok(safe.equals(valve(32)));
+    assert.match(recordOf("steam:10").problem, /não conseguiu colocar/);
   });
   await fs.rm(folder, { recursive: true, force: true });
   await fs.rm(process.env.MEDUSA_TESTE, { recursive: true, force: true });

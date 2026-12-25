@@ -1,0 +1,57 @@
+.settings-mod-dll {
+  &__title {
+    margin: 0 0 4px;
+    font-size: 14px;
+    color: var(--mds-text);
+  }
+
+  &__text {
+    margin: 0;
+    line-height: 1.5;
+    color: var(--mds-text-muted);
+  }
+
+  &__list {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__item {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 10px 14px;
+    border: 1px solid var(--mds-line);
+    border-radius: var(--mds-radius-sm);
+    background: var(--mds-surface-2);
+
+    > svg {
+      flex: none;
+      color: var(--mds-text-muted);
+    }
+
+    &--stored > svg {
+      color: var(--mds-accent);
+    }
+  }
+
+  &__name {
+    display: grid;
+    flex: 1;
+    min-width: 160px;
+
+    small {
+      font-size: 12px;
+      color: var(--mds-text-muted);
+    }
+  }
+
+  &__error {
+    margin: 0;
+    color: #e08a5f;
+  }
+}

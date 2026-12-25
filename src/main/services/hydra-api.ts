@@ -22,6 +22,7 @@ import { diagnoseTracking, enableAllAutoSaveAchievements, forgetSaveProgress, sy
 import { getAchievementSchema } from "./achievements/achievement-schema";
 import { setupLocalAchievements } from "./achievements/local-achievements";
 import { ensureEmulatorAchievements } from "./achievements/emulator-setup";
+import { removeDll, restoreOriginal, storeDll, storedDlls, useGoldbergAgain } from "./achievements/mod-dll";
 
 export interface HydraApiOptions { needsAuth?: boolean; ifModifiedSince?: Date }
 export class HydraApi {
@@ -186,6 +187,19 @@ export class HydraApi {
       // Goldberg/GSE já aplicado no jogo: completa o que falta para as conquistas funcionarem.
       const setup = await ensureEmulatorAchievements(game).catch(() => undefined);
       return await diagnoseTracking(game, setup) as T;
+    }
+    if (url === "/local/mod-dll") {
+      // Medusa: a DLL do Goldberg que a pessoa guardou.
+      if (typeof p?.add === "string") return storeDll(p.add) as T;
+      if (p?.remove === 32 || p?.remove === 64) return removeDll(p.remove) as T;
+      return storedDlls() as T;
+    }
+    if (url === "/local/mod-dll/game") {
+      if (typeof p?.shop !== "string" || typeof p?.objectId !== "string") throw Error("Jogo inválido.");
+      const key = `${p.shop}:${p.objectId}`;
+      if (p.use) useGoldbergAgain(key);
+      else restoreOriginal(key, true);
+      return null as T;
     }
     if (url === "/local/achievements/local-setup") {
       // Medusa: "Configurar conquistas locais" — analisa a instalação e habilita só com provas.

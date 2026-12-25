@@ -15,6 +15,7 @@ import { DesktopDownloadIcon, LinkExternalIcon } from "@renderer/components/icon
 import { logger } from "@renderer/logger";
 import { Tooltip } from "react-tooltip";
 
+import { SettingsModDll } from "./settings-mod-dll";
 import "./settings-behavior.scss";
 import "./settings-general.scss";
 import { l } from "@shared/l";
@@ -354,6 +355,8 @@ export function SettingsContextCompatibility() {
           )}
         </div>
       )}
+
+      <SettingsModDll />
     </div>
   );
 }

@@ -7,7 +7,6 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { msg } from "@shared/l";
 
 export type Bits = 32 | 64;
 
@@ -94,7 +93,7 @@ export function oldInterfacesIn(folder: string): string[] {
   return [];
 }
 
-const nameFor = (bits: Bits) =>
+export const nameFor = (bits: Bits) =>
   bits === 64 ? "steam_api64.dll" : "steam_api.dll";
 const bitsFor = (file: string): Bits => (/64\.dll$/i.test(file) ? 64 : 32);
 
@@ -135,45 +134,6 @@ export function neededDll(dlls: SteamDll[], programs: Bits[]): DllNeed | null {
     "missing",
     originals.find(({ file }) => bitsFor(file) === mine) ?? originals[0]
   );
-}
-
-export interface NeedText {
-  title: string;
-  detail: string;
-  steps: string[];
-}
-
-/** O aviso, com a DLL certa, a pasta certa e o que fazer. `cited`: conquistas achadas no programa. */
-export function explainNeed(
-  need: DllNeed,
-  cited: { cited: number; total: number } | null
-): NeedText {
-  const { name, bits, folder } = need;
-  const original = name.replace(".dll", "_original.dll");
-  const open = msg(
-    "Abra o jogo pela Medusa. Ela prepara a lista de conquistas sozinha."
-  );
-  if (need.why === "wrong-bits") {
-    return {
-      title: "DLL do Goldberg errada",
-      detail: `A ${name} que está no jogo é de ${bits === 64 ? 32 : 64} bits, e com esse nome ela precisa ser de ${bits} bits.`,
-      steps: [
-        `Troque pela ${name} do Goldberg de ${bits} bits, nesta pasta: ${folder}`,
-        open,
-      ],
-    };
-  }
-  return {
-    title: `Necessário: ${name} do Goldberg`,
-    detail: cited
-      ? `Este jogo tem suporte a conquistas: a Medusa achou ${cited.cited} das ${cited.total} no programa. Mas ele só as entrega à Steam, e esta versão roda sem ela. Com a DLL do Goldberg, elas ficam gravadas no PC e a Medusa registra.`
-      : `O Goldberg está neste jogo, mas o programa é de ${bits} bits e usa a ${name}, que ainda é a original da Steam.`,
-    steps: [
-      `Renomeie a ${name} para ${original}, nesta pasta: ${folder}`,
-      `Coloque no lugar a ${name} do Goldberg, de ${bits} bits.`,
-      open,
-    ],
-  };
 }
 
 /** Liga, no configs.main.ini do GSE, os contadores que não estão na lista dele. O que a pessoa escolheu fica. */
