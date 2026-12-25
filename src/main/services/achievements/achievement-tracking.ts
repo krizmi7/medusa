@@ -12,6 +12,7 @@ import { detectableKeys, findSaveProvider, readSaveFiles, saveSignature } from "
 import { ensureAutoConfig, ensureRecordConfig, getLocalConfig, markRecordChecked, recordCheckedAt, getLocalConfigAny, localSetupCandidate } from "./local-achievements";
 import { mergeAchievements } from "./merge-achievements";
 import { getAchievementSchema } from "./achievement-schema";
+import { achievementCodeOf, explainUntracked } from "./achievement-code";
 import type { EmulatorSetupResult } from "./emulator-setup";
 import {
   expectedAchievementPaths,
@@ -20,6 +21,8 @@ import {
 } from "./find-achivement-files";
 
 const signatures = new Map<string, string>();
+/** Quantos arquivos de save foram conferidos na última busca de cada jogo. */
+const savesChecked = new Map<string, number>();
 const gameKey = (game: Pick<Game, "shop" | "objectId">) => `${game.shop}:${game.objectId}`;
 
 /** Esquece o estado lido dos saves (ex.: depois de "Resetar conquistas"), para reler já. */
@@ -55,6 +58,7 @@ export async function enableAutoSaveAchievements(game: Game, locate?: LocateSave
     const schema = await getAchievementSchema(game.objectId, game.shop).catch(() => []);
     if (schema.length) {
       const located = await locate(game).catch(() => ({ files: [], folders: [] }));
+      savesChecked.set(gameKey(game), located.files.length);
       config = await ensureRecordConfig(game, located, schema.map((item) => item.name)).catch((error) => {
         achievementsLogger.warn("Conquistas gravadas pelo próprio jogo", game.title, error);
         return null;
@@ -221,7 +225,7 @@ export async function diagnoseTracking(game: Game, setup?: EmulatorSetupResult):
     // A ativação é automática (ensureLocalConfig). Se ainda não está ativa, é porque esta versão do
     // jogo não foi reconhecida: nada é marcado por suposição.
     if (candidate && !report.localSetup.configured && report.status === "unsupported") {
-      report.title = "Este jogo não registra conquistas";
+      report.title = "Versão do jogo não reconhecida";
       report.detail = "O Medusa não reconheceu esta versão do jogo, então não libera conquistas pelo save.";
     }
     if (stored?.stale) {
@@ -326,35 +330,7 @@ async function diagnose(game: Game): Promise<TrackingReport> {
     };
   }
 
-  if (info.gog) {
-    return {
-      ...base,
-      status: "unsupported",
-      title: "Este jogo não registra conquistas",
-      detail: info.galaxySdk
-        ? "Nesta versão GOG as conquistas ficam só na conta GOG (com o GOG Galaxy aberto)."
-        : "Esta versão GOG não grava conquistas em lugar nenhum.",
-      sources: [],
-    };
-  }
-
-  if (info.emulators.length === 0 && info.steamApi) {
-    return {
-      ...base,
-      status: "unsupported",
-      title: "Conquistas ficam na Steam",
-      detail: prefs?.enableSteamAchievements
-        ? "Este jogo usa a Steam original: as conquistas vão para a sua conta Steam e o Medusa copia o que a Steam guarda no PC."
-        : "Este jogo usa a Steam original. Ative \"Conquistas da Steam\" nos Ajustes para o Medusa copiar as que a Steam guarda no PC.",
-      sources: [],
-    };
-  }
-
-  return {
-    ...base,
-    status: "unsupported",
-    title: "Conquistas não encontradas",
-    detail: "Este jogo não tem um emulador de conquistas conhecido nem um save que o Medusa saiba ler.",
-    sources: [],
-  };
+  const schema = await getAchievementSchema(game.objectId, game.shop).catch(() => []);
+  const code = await achievementCodeOf(info.executable, schema.map(({ name }) => name)).catch(() => null);
+  return { ...base, ...explainUntracked({ info, code, saves: savesChecked.get(gameKey(game)), copiesSteam: !!prefs?.enableSteamAchievements }), sources: [] };
 }
