@@ -17,6 +17,7 @@
 - **Downloads:** baixa por torrent, por link direto e por serviços debrid (Real-Debrid, AllDebrid, Premiumize e TorBox).
 - **Saves:** acha onde cada jogo salva, guarda os saves e sincroniza com o **seu** Google Drive, com histórico de versões.
 - **Conquistas:** acompanha as conquistas, inclusive em jogos sem Steam (provadas pelo save), e mostra de onde veio cada uma.
+- **Traduções:** procura no [Central de Traduções](https://www.centraldetraducoes.net.br) a tradução para português do Brasil do jogo, feita por fãs, aplica e deixa voltar ao original.
 - **Perfil:** tem XP e nível calculados no PC, pela raridade das conquistas.
 - **Versões:** mantém várias versões do mesmo jogo em uma entrada só, cada uma com os seus saves.
 - **Compatibilidade:** reconhece alguns erros conhecidos e aplica correções só aos jogos que ela abre.
@@ -55,7 +56,7 @@ Tudo fica na pasta `dados`, dentro da pasta da Medusa. Para atualizar, feche a M
 **O Windows ou o antivírus avisou?** A Medusa ainda não tem assinatura digital, então o SmartScreen mostra "aplicativo não reconhecido". Baixe só desta página e compare o SHA-256 do arquivo com o que está na versão lançada:
 
 ```powershell
-Get-FileHash .\Medusa-1.3-portatil.zip
+Get-FileHash .\Medusa-1.4-portatil.zip
 ```
 
 ## Como funciona
@@ -118,7 +119,7 @@ Os componentes recomendados (.NET, DirectX e Visual C++) vêm do repositório p�
 ## Privacidade e segurança
 
 - A Medusa não tem conta, não tem telemetria e não envia dados para quem a desenvolve.
-- Ela se conecta às fontes que você adiciona, aos sites dos downloads, à Steam, a páginas públicas de informações sobre jogos, ao GitHub (componentes) e, se você ligar, ao Google Drive.
+- Ela se conecta às fontes que você adiciona, aos sites dos downloads, à Steam, a páginas públicas de informações sobre jogos, ao Central de Traduções (com a Medusa em português), ao GitHub (componentes) e, se você ligar, ao Google Drive.
 - Em torrents, outras pessoas conectadas ao mesmo arquivo podem ver o seu endereço IP, como em qualquer programa de torrent.
 - A autorização do Google fica gravada na pasta `dados`, **sem criptografia**. Não compartilhe essa pasta. Se perder o PC ou o pen drive, [remova o acesso na sua conta Google](https://myaccount.google.com/permissions).
 
