@@ -48,6 +48,8 @@ if errorlevel 1 (set "FALHA=1" & echo [FALHOU] test-eficiencia>> "%LOG%") else (
 echo === testes: registro de conquistas ===>> "%LOG%"
 "%NODE%" scripts\medusa\test-conquistas.mjs >> "%LOG%" 2>&1
 if errorlevel 1 (set "FALHA=1" & echo [FALHOU] test-conquistas>> "%LOG%") else (echo [OK] test-conquistas>> "%LOG%")
+"%NODE%" scripts\medusa\test-identificador.mjs >> "%LOG%" 2>&1
+if errorlevel 1 (set "FALHA=1" & echo [FALHOU] test-identificador>> "%LOG%") else (echo [OK] test-identificador>> "%LOG%")
 
 echo === testes: senha do Rclone ===>> "%LOG%"
 "%NODE%" scripts\medusa\test-rclone.cjs >> "%LOG%" 2>&1
