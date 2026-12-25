@@ -191,10 +191,13 @@ const T = Date.UTC(2026, 0, 1);
   if (process.platform === "win32") {
     // O Windows não deixa gravar num arquivo que um programa aberto carregou: vale igual para programa e DLL.
     const copy = path.join(folder, "aberto.exe");
-    await fs.copyFile(path.join(process.env.SystemRoot, "System32", "PING.EXE"), copy);
+    await fs.copyFile(process.execPath, copy);
     const wasInUse = isInUse(copy);
-    const holder = spawn(copy, ["-n", "60", "127.0.0.1"], { stdio: ["ignore", "pipe", "ignore"] });
-    await new Promise((resolve) => holder.stdout.once("data", resolve));
+    const holder = spawn(copy, ["-e", "console.log(1); setTimeout(() => {}, 60000)"], { stdio: ["ignore", "pipe", "ignore"] });
+    await new Promise((resolve, reject) => {
+      holder.stdout.once("data", resolve);
+      holder.once("exit", () => reject(Error("o programa de teste fechou antes da hora")));
+    });
     const seen = [isInUse(copy), isBusy(copy)];
     holder.kill();
     await new Promise((resolve) => holder.once("exit", resolve));
