@@ -12,6 +12,7 @@ import { inspectInstall, type InstallInfo } from "./game-identity";
 import { detectableKeys, findSaveProvider, readSaveFiles, saveSignature } from "./save-progress";
 import { ensureAutoConfig, ensureRecordConfig, getLocalConfig, markRecordChecked, recordCheckedAt, getLocalConfigAny, localSetupCandidate } from "./local-achievements";
 import { mergeAchievements, notifyRenderer } from "./merge-achievements";
+import { isUnreadable } from "./parse-achievement-file";
 import { getAchievementSchema } from "./achievement-schema";
 import { achievementCodeOf, deliversToSteam, explainUntracked } from "./achievement-code";
 import { finishWatching, hasRunAlone, isInSteamLibrary, isInUse, isWatching, needsSteam, watchAlone } from "./runs-alone";
@@ -437,6 +438,18 @@ async function diagnose(game: Game): Promise<TrackingReport> {
     return { ...base, ...text, origin: text.status === "waiting" ? "goldberg" : null, sources };
   }
 
+  const damaged = sources.filter((source) => isUnreadable(source.path));
+  if (damaged.length && damaged.length === sources.length) {
+    return {
+      ...base,
+      origin: originOf(sources, false),
+      status: "waiting",
+      title: "Arquivo de conquistas não lido",
+      detail: "A Medusa achou o arquivo de conquistas deste jogo, mas não conseguiu entender o conteúdo. Ela tenta de novo quando ele mudar.",
+      sources,
+    };
+  }
+
   if (sources.length) {
     return {
       ...base,
@@ -455,8 +468,8 @@ async function diagnose(game: Game): Promise<TrackingReport> {
       ...base,
       origin: info.emulators.includes("Goldberg / GSE") ? "goldberg" : "emulador",
       status: "waiting",
-      title: "Pronto — falta a primeira conquista",
-      detail: `${info.emulators.join(", ")} encontrado. O arquivo de conquistas aparece na primeira desbloqueada, e o Medusa registra na hora.`,
+      title: "Nenhuma conquista chegou ainda",
+      detail: `${info.emulators.join(", ")} encontrado. Quando o jogo avisar a primeira conquista, a Medusa registra na hora. Alguns jogos vêm com as conquistas desligadas por dentro e nunca avisam.`,
       sources: expected.map((file) => ({ label: LABELS[file.type] ?? String(file.type), path: file.filePath, found: false })),
     };
   }

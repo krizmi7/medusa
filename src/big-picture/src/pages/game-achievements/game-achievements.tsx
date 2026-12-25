@@ -122,7 +122,12 @@ export default function GameAchievements() {
                           {achievement.unlocked
                             ? getRarityText(achievement.percent) ||
                               l("Desbloqueada")
-                            : l("Bloqueada")}
+                            : achievement.progress
+                              ? l("{{done}} de {{total}}", {
+                                  done: achievement.progress.value,
+                                  total: achievement.progress.max,
+                                })
+                              : l("Bloqueada")}
                         </small>
                       </span>
                     </button>

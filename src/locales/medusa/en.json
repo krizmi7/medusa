@@ -625,7 +625,6 @@
   "Conquistas pelo Goldberg": "Achievements through Goldberg",
   "Conquistas acompanhadas": "Achievements tracked",
   "O Medusa lê o arquivo de conquistas e avisa assim que uma é desbloqueada.": "Medusa reads the achievements file and notifies you as soon as one is unlocked.",
-  "{{v1}} encontrado. O arquivo de conquistas aparece na primeira desbloqueada, e o Medusa registra na hora.": "{{v1}} found. The achievements file appears with the first unlock, and Medusa records it right away.",
   "Conquistas ficam na Steam": "Achievements stay on Steam",
   "Este jogo usa a Steam original: as conquistas vão para a sua conta Steam e o Medusa copia o que a Steam guarda no PC.": "This game uses the original Steam: achievements go to your Steam account and Medusa copies what Steam stores on this PC.",
   "Este jogo usa a Steam original. Ative \"Conquistas da Steam\" nos Ajustes para o Medusa copiar as que a Steam guarda no PC.": "This game uses the original Steam. Turn on \"Steam achievements\" in Settings so Medusa copies the ones Steam stores on this PC.",
@@ -767,7 +766,6 @@
   "O jogo ficou sem memória": "The game ran out of memory",
   "O jogo pediu mais memória do que havia livre. Feche outros programas pesados antes de jogar.": "The game asked for more memory than was free. Close other heavy programs before playing.",
   "Medusa - Editor de temas": "Medusa - Theme editor",
-  "Pronto — falta a primeira conquista": "Ready — waiting for the first achievement",
   "Steam (cache da biblioteca)": "Steam (library cache)",
   "Versão principal": "Main version",
   "A separação automática de saves funciona no Windows.": "Automatic save separation works on Windows.",
@@ -1339,5 +1337,9 @@
   "A Medusa conferiu o programa: ele tem {{v1}} das {{v2}} conquistas, mas pede à Steam para guardar. {{v3}}": "Medusa checked the program: it has {{v1}} of the {{v2}} achievements, but asks Steam to keep them. {{v3}}",
   "Usar o Goldberg": "Use Goldberg",
   "As conquistas deste jogo funcionam com a {{v1}} do Goldberg. A Medusa coloca sozinha a que você guardou.": "This game's achievements work with the Goldberg {{v1}}. Medusa puts in the one you stored by itself.",
-  "As conquistas deste jogo funcionam com a {{v1}} do Goldberg. Guarde a sua em Configurações → Compatibilidade → Conquistas, e a Medusa usa sozinha.": "This game's achievements work with the Goldberg {{v1}}. Store yours in Settings → Compatibility → Achievements, and Medusa uses it by itself."
+  "As conquistas deste jogo funcionam com a {{v1}} do Goldberg. Guarde a sua em Configurações → Compatibilidade → Conquistas, e a Medusa usa sozinha.": "This game's achievements work with the Goldberg {{v1}}. Store yours in Settings → Compatibility → Achievements, and Medusa uses it by itself.",
+  "Arquivo de conquistas não lido": "Achievement file not read",
+  "A Medusa achou o arquivo de conquistas deste jogo, mas não conseguiu entender o conteúdo. Ela tenta de novo quando ele mudar.": "Medusa found this game's achievement file, but could not understand its contents. It tries again when the file changes.",
+  "Nenhuma conquista chegou ainda": "No achievement has arrived yet",
+  "{{v1}} encontrado. Quando o jogo avisar a primeira conquista, a Medusa registra na hora. Alguns jogos vêm com as conquistas desligadas por dentro e nunca avisam.": "{{v1}} found. When the game reports its first achievement, Medusa records it right away. Some games ship with achievements turned off inside and never report them."
 }

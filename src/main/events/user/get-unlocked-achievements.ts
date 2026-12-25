@@ -50,6 +50,7 @@ export const getUnlockedAchievements = async (
       icongray,
       unlocked: false,
       unlockTime: null,
+      progress: stored?.progress?.[definition.name],
       description: !definition.hidden || showHiddenAchievementsDescription ? definition.description : undefined,
     };
   });

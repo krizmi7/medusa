@@ -38,6 +38,7 @@ const resetGameAchievements = async (
           await gameAchievementsSublevel.put(levelKey, {
             ...gameAchievements,
             unlockedAchievements: [],
+            progress: undefined,
             // Sem isto, a próxima união com o Drive traria de volta as conquistas apagadas agora.
             resetAt: Date.now(),
           });

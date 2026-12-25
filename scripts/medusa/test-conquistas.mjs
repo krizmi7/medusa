@@ -13,7 +13,7 @@ const dir = await fs.mkdtemp(path.join(os.tmpdir(), "medusa-conquistas-"));
 const outfile = path.join(dir, "lista.mjs");
 await esbuild.build({
   stdin: {
-    contents: ["unlocked-list", "achievement-code", "steam-dll", "game-identity", "emulator-setup", "mod-dll", "runs-alone"].map((name) => `export * from "./${name}";`).join("\n"),
+    contents: ["unlocked-list", "achievement-code", "steam-dll", "game-identity", "emulator-setup", "mod-dll", "runs-alone", "achievement-formats", "parse-achievement-file"].map((name) => `export * from "./${name}";`).join("\n") + '\nexport { Cracker } from "@shared";',
     resolveDir: path.join(root, "src", "main", "services", "achievements"), loader: "ts",
   },
   tsconfig: path.join(root, "tsconfig.node.json"), bundle: true, format: "esm", platform: "node", outfile, logLevel: "error",
@@ -33,7 +33,7 @@ await esbuild.build({
 });
 process.env.MEDUSA_TESTE = await fs.mkdtemp(path.join(os.tmpdir(), "medusa-dados-"));
 const {
-  ReadFiles, allowUnknownStats, citesAchievements, ensureEmulatorAchievements, applyDll, explainUntracked, healMissingDll,
+  Cracker, ReadFiles, isUnreadable, namesFromCodes, parseAchievementFile, readFormat, allowUnknownStats, citesAchievements, ensureEmulatorAchievements, applyDll, explainUntracked, healMissingDll,
   deliversToSteam, finishWatching, hasRunAlone, inspectInstall, isBusy, isInUse, mergeUnlocked, needsSteam, watchAlone, neededDll, normalizeUnlocked, readAchievementCode, recordOf, removeDll,
   restoreOriginal, storeDll, storedDlls, uniteFromDrive, useGoldbergAgain,
 } = await import(pathToFileURL(outfile).href);
@@ -267,6 +267,68 @@ const T = Date.UTC(2026, 0, 1);
   });
   await fs.rm(folder, { recursive: true, force: true });
   await fs.rm(process.env.MEDUSA_TESTE, { recursive: true, force: true });
+}
+
+{
+  const read = (type, text, name) => readFormat(type, Buffer.isBuffer(text) ? text : Buffer.from(text), name);
+  const done = (type, text) => read(type, text).filter((item) => item.unlockTime !== null).map((item) => [item.name, item.unlockTime]);
+  const DATE = 1700000000;
+  const HEX = "00f15365"; // a mesma data, em hexadecimal
+  const codex = `[SteamAchievements]\r\nCount=2\r\n[ACH_1]\r\nAchieved=1\r\nCurProgress=0\r\nMaxProgress=0\r\nUnlockTime=${DATE}\r\n[ACH_2]\r\nAchieved=0\r\nCurProgress=12\r\nMaxProgress=20\r\nUnlockTime=0\r\n`;
+  const one = [["ACH_1", DATE * 1000]];
+
+  test("cada emulador é lido como antes", () => {
+    assert.deepEqual(done(Cracker.codex, codex), one);
+    assert.deepEqual(done(Cracker.rune, codex), one);
+    assert.deepEqual(done(Cracker.onlineFix, `[ACH_1]\nachieved=true\ntimestamp=${DATE}\n[ACH_2]\nachieved=false\n`), one);
+    assert.deepEqual(done(Cracker.onlineFix, "[ACH_1]\nAchieved=true\nTimeUnlocked=1700000\n"), [["ACH_1", 1700000000000]]);
+    assert.deepEqual(done(Cracker.creamAPI, `[ACH_1]\nachieved=true\nunlocktime=${DATE}\n`), one);
+    assert.deepEqual(done(Cracker.skidrow, `[Achievements]\nACH_1=1@0@0@${DATE}\nACH_2=0@0@0@0\n`), one);
+    assert.deepEqual(done(Cracker.rld, `[Steam]\nx=1\n[ACH_1]\nState=01000000\nTime=${HEX}\n[ACH_2]\nState=00000000\nTime=00000000\n`), one);
+    assert.deepEqual(done(Cracker._3dm, `[State]\nACH_1=0101\nACH_2=0000\n[Time]\nACH_1=${HEX}\n`), one);
+    assert.deepEqual(done(Cracker.userstats, `[ACHIEVEMENTS]\n"ACH_1" = {unlocked = true, time = ${DATE}}\n"ACH_2" = {unlocked = false, time = 0}\n`), one);
+    assert.deepEqual(done(Cracker.razor1911, `ACH_1 1 ${DATE}\nACH_2 0 0\n`), one);
+    assert.deepEqual(done(Cracker.goldberg, JSON.stringify({ ACH_1: { earned: true, earned_time: DATE }, ACH_2: { earned: false, earned_time: 0 } })), one);
+    assert.deepEqual(done(Cracker.empress, JSON.stringify([{ name: "ACH_1", earned: true, earned_time: DATE }])), one);
+  });
+  test("um pedaço estranho não derruba o arquivo", () => {
+    const wide = Buffer.from(codex, "utf16le");
+    for (const text of [wide, Buffer.concat([Buffer.from([255, 254]), wide]), Buffer.concat([Buffer.from([254, 255]), Buffer.from(wide).swap16()]), `; gerado hoje\r\nsolta=1\r\n${codex}`, `\uFEFF${codex}`])
+      assert.deepEqual(done(Cracker.codex, text), one);
+    assert.deepEqual(done(Cracker.onlineFix, `[ACH_1]\nAchieved=True\nTimeStamp=${DATE}\n`), one);
+    assert.deepEqual(done(Cracker.rld, `[ACH_1]\nState=01000000\nTime=${HEX}\n[ACH_2]\nState=01000000\n[ACH_3]\nTime=${HEX}\n`), [...one, ["ACH_2", 0]]);
+    assert.deepEqual(done(Cracker.goldberg, JSON.stringify([{ name: "ACH_1", displayName: "Um" }])), []);
+    assert.deepEqual(read(Cracker.codex, ""), []);
+  });
+  test("SmartSteamEmu e RLE passam a ser lidos", () => {
+    const item = (code, time, state) => { const data = Buffer.alloc(24); data.writeUInt32LE(code, 0); data.writeInt32LE(time, 8); data.writeInt32LE(state, 20); return data; };
+    // 0xcbf43926 é o código conhecido de "123456789".
+    const bin = Buffer.concat([Buffer.from([4, 0, 0, 0]), item(0xcbf43926, DATE, 1), item(7, 0, 0), item(8, DATE, 1), item(9, 0, 350)]);
+    const list = read(Cracker.smartSteamEmu, bin, "stats.bin");
+    assert.equal(list.length, 3);
+    // O código 8 não é de nenhuma conquista do jogo: fica de fora.
+    assert.deepEqual(namesFromCodes(list, ["123456789", "OUTRA"]), [{ name: "123456789", unlockTime: DATE * 1000 }]);
+    assert.throws(() => read(Cracker.smartSteamEmu, bin.subarray(0, 40), "stats.bin"));
+    assert.deepEqual(done(Cracker.smartSteamEmu, codex), one);
+    assert.deepEqual(done(Cracker.rle, `[ACH_1]\nState=01000000\nTime=${HEX}\n`), one);
+  });
+  test("o progresso aparece, mas nunca desbloqueia", () => {
+    assert.deepEqual(read(Cracker.codex, codex).map((item) => item.progress), [undefined, { value: 12, max: 20 }]);
+    const full = read(Cracker.goldberg, JSON.stringify({ ACH_1: { earned: false, progress: 25, max_progress: 20 }, ACH_2: { earned: false, progress: 3 } }));
+    assert.deepEqual(full, [{ name: "ACH_1", unlockTime: null, progress: { value: 20, max: 20 } }, { name: "ACH_2", unlockTime: null }]);
+    assert.deepEqual(read(Cracker.rld, "[ACH_1]\nState=00000000\nCurProgress=05000000\nMaxProgress=0a000000\n")[0].progress, { value: 5, max: 10 });
+  });
+  const file = path.join(os.tmpdir(), `medusa-${process.pid}-achievements.json`);
+  await fs.writeFile(file, "{ quebrado");
+  const broken = parseAchievementFile(file, Cracker.goldberg);
+  const wasUnreadable = isUnreadable(file);
+  await fs.writeFile(file, JSON.stringify({ ACH_1: { earned: true, earned_time: DATE } }));
+  const fixed = parseAchievementFile(file, Cracker.goldberg);
+  const isStill = isUnreadable(file);
+  await fs.rm(file);
+  test("arquivo que não dá para entender é avisado, e deixa de ser quando volta ao normal", () => {
+    assert.deepEqual([broken.length, wasUnreadable, fixed.length, isStill], [0, true, 1, false]);
+  });
 }
 
 test("cada conquista guarda a origem da primeira prova", () => {

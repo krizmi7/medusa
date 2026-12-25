@@ -16,6 +16,7 @@ import { withAchievementLock } from "./achievement-lock";
 import { awardProgression, type ProgressResult } from "../progression";
 import { BRAND_ICON_DATA_URL } from "@shared";
 import { mergeUnlocked, normalizeUnlocked } from "./unlocked-list";
+import { namesFromCodes, type FileAchievement } from "./achievement-formats";
 import { l, lmsg, locale } from "@shared/l";
 
 /** Conquista rara: desbloqueada por menos de 10% dos jogadores na Steam. */
@@ -138,6 +139,31 @@ async function publishNotification(
   if (!shown) publishOsNotification();
 }
 
+/** Guarda o progresso das conquistas de contagem. Só mostra: progresso completo não desbloqueia nada. */
+export const recordProgress = async (game: Game, list: FileAchievement[]) => {
+  if (!list.some((item) => item.progress)) return;
+  const schema = await getAchievementSchema(game.objectId, game.shop);
+  const names = new Map(schema.map((item) => [item.name.trim().toUpperCase(), item.name]));
+  const gameKey = levelKeys.game(game.shop, game.objectId);
+  const isChanged = await withAchievementLock(gameKey, async () => {
+    const stored = (await gameAchievementsSublevel.get(gameKey).catch(() => null)) as GameAchievement | null;
+    if (!stored) return false;
+    const progress = { ...stored.progress };
+    let changed = false;
+    for (const item of namesFromCodes(list, [...names.values()])) {
+      const name = names.get(item.name.trim().toUpperCase());
+      if (!name || !item.progress) continue;
+      const before = progress[name];
+      if (before?.value === item.progress.value && before.max === item.progress.max) continue;
+      progress[name] = item.progress;
+      changed = true;
+    }
+    if (changed) await gameAchievementsSublevel.put(gameKey, { ...stored, progress });
+    return changed;
+  });
+  if (isChanged) await notifyRenderer(game);
+};
+
 /**
  * Registra conquistas lidas dos arquivos do jogo. Idempotente: chamar de novo com a
  * mesma lista não cria duplicatas nem notifica outra vez. Retorna quantas são novas.
@@ -150,7 +176,7 @@ export const mergeAchievements = async (
   const gameKey = levelKeys.game(game.shop, game.objectId);
   // Rede fora da fila: o esquema pode ser baixado agora (ou vem do cache).
   const schema = await getAchievementSchema(game.objectId, game.shop);
-  const incoming = normalizeUnlocked(achievements, schema);
+  const incoming = normalizeUnlocked(namesFromCodes(achievements, schema.map((item) => item.name)), schema);
   if (!incoming.size) return 0;
 
   const result = await withAchievementLock(gameKey, async () => {

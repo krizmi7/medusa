@@ -74,6 +74,7 @@ const crackers = [
   Cracker.empress,
   Cracker.flt,
   Cracker.razor1911,
+  Cracker.rle,
 ];
 
 const getPathFromCracker = (cracker: Cracker) => {
@@ -199,6 +200,10 @@ const getPathFromCracker = (cracker: Cracker) => {
       {
         folderPath: path.join(appData, "SmartSteamEmu"),
         fileLocation: ["<objectId>", "User", "Achievements.ini"],
+      },
+      {
+        folderPath: path.join(appData, "SmartSteamEmu"),
+        fileLocation: ["<objectId>", "stats.bin"],
       },
     ];
   }

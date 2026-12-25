@@ -7,7 +7,7 @@ import "./achievement-list.scss";
 import { EyeClosedIcon, SearchIcon } from "@renderer/components/icons";
 import { MedalIcon } from "@phosphor-icons/react";
 import { AchievementIcon } from "@renderer/components/achievements/achievement-icon";
-import { decimal, l, msg } from "@shared/l";
+import { decimal, l, locale, msg } from "@shared/l";
 
 interface AchievementListProps {
   achievements: UserAchievement[];
@@ -134,6 +134,22 @@ export function AchievementList({ achievements }: Readonly<AchievementListProps>
                     ? l("Conquista oculta — continue jogando para revelar.")
                     : achievement.description}
                 </p>
+                {achievement.progress && (
+                  <div className="achievement-percent achievement-percent--own">
+                    <div className="achievement-percent__track">
+                      <div
+                        className="achievement-percent__bar"
+                        style={{ width: `${(achievement.progress.value / achievement.progress.max) * 100}%` }}
+                      />
+                    </div>
+                    <small>
+                      {l("{{done}} de {{total}}", {
+                        done: achievement.progress.value.toLocaleString(locale()),
+                        total: achievement.progress.max.toLocaleString(locale()),
+                      })}
+                    </small>
+                  </div>
+                )}
                 {achievement.percent !== undefined && (
                   <div className="achievement-percent" title={l("{{percent}}% dos jogadores", { percent: decimal(achievement.percent) })}>
                     <div className="achievement-percent__track">

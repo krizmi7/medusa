@@ -1,5 +1,6 @@
 import { parseAchievementFile } from "./parse-achievement-file";
-import { mergeAchievements, notifyRenderer } from "./merge-achievements";
+import { mergeAchievements, notifyRenderer, recordProgress } from "./merge-achievements";
+import type { FileAchievement } from "./achievement-formats";
 import fs, { readdirSync } from "node:fs";
 import {
   findAchievementFileInExecutableDirectory,
@@ -233,10 +234,10 @@ const compareFile = (game: Game, file: AchievementFile) => {
   });
 };
 
-/** Conquistas de um arquivo, cada uma com a origem (Goldberg, outro emulador ou Steam). */
-const readAchievementFile = (file: AchievementFile): UnlockedAchievement[] => {
-  const origin = originOfFile(file.type);
-  return parseAchievementFile(file.filePath, file.type).map((item) => ({ ...item, origin }));
+/** Conquistas desbloqueadas de um arquivo, cada uma com a origem (Goldberg, outro emulador ou Steam). */
+const unlockedIn = (list: FileAchievement[], type: AchievementFile["type"]): UnlockedAchievement[] => {
+  const origin = originOfFile(type);
+  return list.flatMap(({ name, unlockTime }) => (unlockTime === null ? [] : [{ name, unlockTime, origin }]));
 };
 
 const processAchievementFileDiff = async (
@@ -244,10 +245,12 @@ const processAchievementFileDiff = async (
   file: AchievementFile,
   time?: number
 ) => {
-  const achievements = readAchievementFile(file);
+  const list = parseAchievementFile(file.filePath, file.type);
+  const achievements = unlockedIn(list, file.type);
   // Registra antes de marcar o arquivo como lido: se a gravação falhar, ele é relido.
   const added = achievements.length ? await mergeAchievements(game, achievements, true) : 0;
-  if (time !== undefined) readFiles.done(file.filePath, time, achievements.length > 0);
+  await recordProgress(game, list);
+  if (time !== undefined) readFiles.done(file.filePath, time, list.length > 0);
   return added;
 };
 
@@ -299,13 +302,12 @@ export class AchievementWatcherManager {
     }
 
     const unlockedAchievements: UnlockedAchievement[] = [];
+    const progress: FileAchievement[] = [];
 
     for (const achievementFile of gameAchievementFiles) {
-      const localAchievementFile = readAchievementFile(achievementFile);
-
-      if (localAchievementFile.length) {
-        unlockedAchievements.push(...localAchievementFile);
-      }
+      const list = parseAchievementFile(achievementFile.filePath, achievementFile.type);
+      unlockedAchievements.push(...unlockedIn(list, achievementFile.type));
+      progress.push(...list.filter((item) => item.progress));
     }
 
     let newAchievements = await mergeAchievements(
@@ -313,6 +315,7 @@ export class AchievementWatcherManager {
       unlockedAchievements,
       false
     );
+    await recordProgress(game, progress);
     newAchievements += await syncSaveProgress(game, false).catch(() => 0);
 
     if (newAchievements > 0) {
@@ -330,11 +333,12 @@ export class AchievementWatcherManager {
     return watchAchievementsWithWine();
   }
 
-  private static preProcessGameAchievementFiles(
+  private static async preProcessGameAchievementFiles(
     game: Game,
     gameAchievementFiles: AchievementFile[]
   ) {
     const unlockedAchievements: UnlockedAchievement[] = [];
+    const progress: FileAchievement[] = [];
     for (const achievementFile of gameAchievementFiles) {
       // A data é vista antes de ler: se o emulador gravar durante a leitura, o arquivo é relido.
       let time: number | null = null;
@@ -343,10 +347,12 @@ export class AchievementWatcherManager {
       } catch {
         /* o arquivo ainda não existe */
       }
-      const parsedAchievements = readAchievementFile(achievementFile);
+      const list = parseAchievementFile(achievementFile.filePath, achievementFile.type);
+      const parsedAchievements = unlockedIn(list, achievementFile.type);
       if (time !== null && achievementFile.type !== Cracker.flt) {
-        readFiles.done(achievementFile.filePath, time, parsedAchievements.length > 0);
+        readFiles.done(achievementFile.filePath, time, list.length > 0);
       }
+      progress.push(...list.filter((item) => item.progress));
 
       if (parsedAchievements.length) {
         unlockedAchievements.push(...parsedAchievements);
@@ -360,11 +366,9 @@ export class AchievementWatcherManager {
       }
     }
 
-    if (unlockedAchievements.length) {
-      return mergeAchievements(game, unlockedAchievements, false);
-    }
-
-    return 0;
+    const added = unlockedAchievements.length ? await mergeAchievements(game, unlockedAchievements, false) : 0;
+    await recordProgress(game, progress);
+    return added;
   }
 
   private static async getGameAchievementFilesWindows() {

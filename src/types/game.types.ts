@@ -12,6 +12,12 @@ export interface UnlockedAchievement {
   origin?: AchievementOrigin;
 }
 
+/** Quanto falta para uma conquista de contagem, como o emulador gravou ("12 de 20"). */
+export interface AchievementProgress {
+  value: number;
+  max: number;
+}
+
 export interface SteamAchievement {
   name: string;
   displayName: string;
@@ -28,6 +34,8 @@ export interface UserAchievement extends SteamAchievement {
   unlocked: boolean;
   unlockTime: number | null;
   origin?: AchievementOrigin;
+  /** Só nas bloqueadas. */
+  progress?: AchievementProgress;
 }
 
 /** Resumo público das análises de um jogo na loja Steam (sem login). */

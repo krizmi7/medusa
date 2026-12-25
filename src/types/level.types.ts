@@ -1,5 +1,6 @@
 import type { Downloader } from "@shared";
 import type {
+  AchievementProgress,
   GameShop,
   SteamAchievement,
   UnlockedAchievement,
@@ -129,6 +130,8 @@ export interface GameAchievement {
   language: string | undefined;
   /** Último "Resetar conquistas": as do Drive anteriores a esta data não voltam. */
   resetAt?: number;
+  /** Progresso das conquistas de contagem, pelo nome. */
+  progress?: Record<string, AchievementProgress>;
 }
 
 export type AchievementCustomNotificationPosition =

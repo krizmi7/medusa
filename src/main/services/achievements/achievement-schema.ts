@@ -301,6 +301,7 @@ async function loadSchema(key: string, objectId: string, shop: GameShop, force: 
       schemaVersion: SCHEMA_VERSION,
       schemaAppId: appId,
       ...(current?.resetAt ? { resetAt: current.resetAt } : {}),
+      ...(current?.progress ? { progress: current.progress } : {}),
     };
     await gameAchievementsSublevel.put(key, record as GameAchievement);
   });

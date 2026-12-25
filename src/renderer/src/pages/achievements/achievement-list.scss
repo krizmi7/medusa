@@ -124,6 +124,11 @@
     font-size: 11px;
     color: rgba(255, 255, 255, 0.5);
   }
+
+  // O progresso da pessoa, na cor da Medusa; a barra cinza é a dos outros jogadores.
+  &--own &__bar {
+    background-color: var(--mds-accent);
+  }
 }
 
 .achievement-locked-label {

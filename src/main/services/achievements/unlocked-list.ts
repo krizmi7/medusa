@@ -126,7 +126,7 @@ export class ReadFiles {
     return !known || known.time !== time || known.rereads > 0;
   }
 
-  /** `understood`: a leitura trouxe alguma conquista. */
+  /** `understood`: a leitura trouxe alguma conquista, desbloqueada ou não. */
   done(file: string, time: number, understood: boolean) {
     const known = this.files.get(file);
     const left = known?.time === time && known.rereads > 0 ? known.rereads - 1 : MAX_REREADS;

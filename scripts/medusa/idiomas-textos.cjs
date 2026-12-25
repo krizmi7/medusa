@@ -56,7 +56,7 @@ const render = (node) => {
 
 /** Mensagens montadas em pedaços ou guardadas em tabelas, que a leitura do código não junta sozinha. */
 const COMPOSED = [
-  "Pronto — falta a primeira conquista",
+  "Nenhuma conquista chegou ainda",
   "Steam (cache da biblioteca)",
   "Versão principal",
   "A separação automática de saves funciona no Windows.",
