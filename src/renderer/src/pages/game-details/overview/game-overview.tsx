@@ -211,7 +211,7 @@ interface TrackingReport {
   status: "tracking" | "waiting" | "unsupported" | "no-executable";
   title: string;
   detail: string;
-  modDll?: "applied" | "available" | "testing";
+  modDll?: "applied" | "off";
   sources: { label: string; path: string; found: boolean }[];
   appIds: { id: string; source: string }[];
   coverage?: { detectable: number; total: number };
@@ -253,7 +253,6 @@ function AchievementTracking({ shop, objectId, refreshKey }: Readonly<{ shop: st
   const [open, setOpen] = useState(false);
   const [asked, setAsked] = useState(0);
   const [isBusy, setIsBusy] = useState(false);
-  const { game } = useContext(gameDetailsContext);
   const { showErrorToast } = useToast();
   useEffect(() => {
     let alive = true;
@@ -272,29 +271,10 @@ function AchievementTracking({ shop, objectId, refreshKey }: Readonly<{ shop: st
   }, [shop, objectId, refreshKey, asked]);
   if (!report) return null;
 
-  const post = <T,>(url: string, data: Record<string, unknown>) => window.electron.hydraApi.post<T>(url, { data });
-
-  const applyDll = async () => {
-    const apply = () => post<"applied" | "test" | "no-dll">("/local/mod-dll/game", { shop, objectId, apply: true });
-    let result = await apply();
-    if (result === "no-dll") {
-      const { filePaths } = await window.electron.showOpenDialog({
-        properties: ["openFile"],
-        filters: [{ name: "steam_api", extensions: ["dll"] }],
-      });
-      if (!filePaths?.[0]) return;
-      await post("/local/mod-dll", { add: filePaths[0] });
-      result = await apply();
-      if (result === "no-dll") throw Error(msg("Este jogo precisa da outra steam_api (32 ou 64 bits). A que você escolheu ficou guardada para os outros jogos."));
-    }
-    // Falta ver o jogo rodar: ele abre, e a DLL entra quando fechar.
-    if (result === "test" && game?.executablePath)
-      await window.electron.openGame(game.shop, game.objectId, game.executablePath, game.launchOptions);
-  };
-
-  const run = (action: () => Promise<unknown>) => {
+  const switchDll = () => {
     setIsBusy(true);
-    action()
+    window.electron.hydraApi
+      .post("/local/mod-dll/game", { data: { shop, objectId, use: report.modDll === "off" } })
       .catch((error) => showErrorToast(l("Não foi possível trocar a DLL"), lmsg(error instanceof Error ? error.message : String(error))))
       .finally(() => {
         setIsBusy(false);
@@ -338,14 +318,9 @@ function AchievementTracking({ shop, objectId, refreshKey }: Readonly<{ shop: st
               </div>
             )}
 
-          {report.modDll === "applied" && (
-            <button
-              type="button"
-              className="game-panel__tracking-action"
-              disabled={isBusy}
-              onClick={() => run(() => post("/local/mod-dll/game", { shop, objectId }))}
-            >
-              {l("Voltar à DLL original")}
+          {report.modDll && (
+            <button type="button" className="game-panel__tracking-action" disabled={isBusy} onClick={switchDll}>
+              {report.modDll === "applied" ? l("Voltar à DLL original") : l("Usar o Goldberg")}
             </button>
           )}
           {(shown.length > 0 || report.appIds.length > 0) && (
@@ -368,16 +343,6 @@ function AchievementTracking({ shop, objectId, refreshKey }: Readonly<{ shop: st
             </details>
           )}
         </div>
-      )}
-      {(report.modDll === "available" || report.modDll === "testing") && (
-        <button
-          type="button"
-          className="game-panel__apply-dll"
-          disabled={isBusy || report.modDll === "testing"}
-          onClick={() => run(applyDll)}
-        >
-          {report.modDll === "testing" ? l("Entra ao fechar o jogo") : l("Aplicar DLL")}
-        </button>
       )}
     </div>
   );

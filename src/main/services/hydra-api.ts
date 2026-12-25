@@ -18,7 +18,7 @@ import { maintainLibraryArt } from "./art/library-art";
 import { getRecommendations, type RecommendationKind } from "./recommendations";
 import { isOnline, startConnectivityMonitor } from "./connectivity";
 import { isLiteMode } from "./lite-mode";
-import { applyDllNow, diagnoseTracking, enableAllAutoSaveAchievements, forgetSaveProgress, restoreDll, syncSaveProgress } from "./achievements/achievement-tracking";
+import { diagnoseTracking, enableAllAutoSaveAchievements, forgetSaveProgress, restoreDll, reuseDll, syncSaveProgress } from "./achievements/achievement-tracking";
 import { getAchievementSchema } from "./achievements/achievement-schema";
 import { setupLocalAchievements } from "./achievements/local-achievements";
 import { ensureEmulatorAchievements } from "./achievements/emulator-setup";
@@ -198,8 +198,8 @@ export class HydraApi {
       if (typeof p?.shop !== "string" || typeof p?.objectId !== "string") throw Error("Jogo inválido.");
       const game = await gamesSublevel.get(levelKeys.game(p.shop as GameShop, p.objectId)).catch(() => null);
       if (!game || game.isDeleted) throw Error("Jogo inválido.");
-      if (p.apply) return await applyDllNow(game) as T;
-      restoreDll(game);
+      if (p.use) await reuseDll(game);
+      else restoreDll(game);
       return null as T;
     }
     if (url === "/local/achievements/local-setup") {

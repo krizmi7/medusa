@@ -4,7 +4,6 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { msg } from "@shared/l";
 import type { AchievementOrigin, Game, UserPreferences } from "@types";
 import { Cracker } from "@shared";
 import { db, gamesSublevel, levelKeys } from "@main/level";
@@ -136,8 +135,8 @@ export interface TrackingReport {
   sources: { label: string; path: string; found: boolean }[];
   appIds: { id: string; source: string }[];
   install: { gog: InstallInfo["gog"]; galaxySdk: boolean; steamApi: boolean; emulators: string[] };
-  /** A DLL do Goldberg: no jogo, pronta para ser aplicada, ou esperando o jogo fechar para entrar. */
-  modDll?: "applied" | "available" | "testing";
+  /** A DLL do Goldberg guardada na Medusa: "applied" = está no jogo; "off" = a pessoa pediu a original de volta. */
+  modDll?: "applied" | "off";
   /** Para jogos lidos pelo save: quantas conquistas do jogo o save consegue comprovar. */
   coverage?: { detectable: number; total: number };
   /** Goldberg/GSE já aplicado: o que o Medusa completou na configuração e o que falta. */
@@ -224,7 +223,8 @@ export async function diagnoseTracking(game: Game, setup?: EmulatorSetupResult):
   const report = await diagnose(game);
   const info = inspectInstall(game);
   const record = recordOf(gameKey(game));
-  if (record?.backup && !report.modDll) report.modDll = "applied";
+  if (record?.backup) report.modDll = "applied";
+  else if (record?.isOff) report.modDll = "off";
   const candidate = localSetupCandidate(game);
   const stored = getLocalConfigAny(game);
   if (candidate || stored) {
@@ -289,11 +289,7 @@ async function dllPlan(game: Game, info: InstallInfo): Promise<DllPlan | null> {
   return { need, isProven: !!info.gog || hasRunAlone(gameKey(game), info.executable) };
 }
 
-/** Jogos em que a pessoa clicou em "Aplicar DLL" e que ainda vão abrir para a Medusa conferir. */
-const requested = new Set<string>();
-const requestProblems = new Map<string, string>();
-
-function explainPlan({ need: { name }, isProven }: DllPlan, game: Game, info: InstallInfo): Pick<TrackingReport, "status" | "title" | "detail" | "modDll"> {
+function explainPlan({ need: { name, bits }, isProven }: DllPlan, game: Game, info: InstallInfo): Pick<TrackingReport, "status" | "title" | "detail"> {
   const key = gameKey(game);
   const record = recordOf(key);
   if (!isProven && needsSteam(key, info.executable)) {
@@ -304,14 +300,12 @@ function explainPlan({ need: { name }, isProven }: DllPlan, game: Game, info: In
     };
   }
   const base = { status: "waiting", title: "Conquistas pelo Goldberg" } as const;
-  if (requested.has(key) && isWatching(key)) return { ...base, modDll: "testing", detail: `A ${name} do Goldberg entra assim que você fechar o jogo.` };
-  const problem = requestProblems.get(key) ?? record?.problem;
-  if (problem) return { ...base, modDll: "available", detail: problem };
-  if (record?.isOff) return { ...base, modDll: "available", detail: `Este jogo está com a ${name} original, como você pediu. Assim, as conquistas não são gravadas.` };
+  if (record?.problem) return { ...base, detail: record.problem };
+  if (record?.isOff) return { ...base, detail: `Este jogo está com a ${name} original, como você pediu. Assim, as conquistas não são gravadas.` };
+  if (isStored(bits)) return { ...base, detail: `As conquistas deste jogo funcionam com a ${name} do Goldberg. A Medusa coloca sozinha a que você guardou.` };
   return {
     ...base,
-    modDll: "available",
-    detail: `As conquistas deste jogo funcionam com a ${name} do Goldberg. Se você já guardou a sua, a Medusa aplica sozinha.`,
+    detail: `As conquistas deste jogo funcionam com a ${name} do Goldberg. Guarde a sua em Configurações → Compatibilidade → Conquistas, e a Medusa usa sozinha.`,
   };
 }
 
@@ -335,23 +329,10 @@ export async function useStoredDll(game: Game, limit = 8000) {
   return isApplied;
 }
 
-/** O botão "Aplicar DLL". "test": falta ver o jogo rodar; ele é aberto, e a DLL entra quando fechar. */
-export async function applyDllNow(game: Game): Promise<"applied" | "test" | "no-dll"> {
-  const key = gameKey(game);
-  requestProblems.delete(key);
-  const info = inspectInstall(game, true);
-  const plan = await dllPlan(game, info);
-  if (!plan) throw Error("Este jogo não precisa da DLL do Goldberg.");
-  if (!isStored(plan.need.bits)) return "no-dll";
-  refuseWhileOpen(path.join(plan.need.folder, plan.need.name));
-  useGoldbergAgain(key);
-  if (!plan.isProven) {
-    requested.add(key);
-    return "test";
-  }
-  if (!applyDll(key, plan.need)) throw Error(recordOf(key)?.problem ?? "Não foi possível trocar a DLL");
-  await ensureEmulatorAchievements(game).catch(() => undefined);
-  return "applied";
+/** A pessoa mudou de ideia depois de voltar à original. */
+export async function reuseDll(game: Game) {
+  useGoldbergAgain(gameKey(game));
+  if (await useStoredDll(game, 60_000)) await ensureEmulatorAchievements(game);
 }
 
 export function restoreDll(game: Game) {
@@ -387,9 +368,6 @@ export function watchDependency(game: Game, isSteamOpen: boolean, now: number) {
 export async function settleDependency(game: Game) {
   const key = gameKey(game);
   const outcome = finishWatching(key, game.executablePath);
-  if (requested.delete(key) && outcome === "unknown") {
-    requestProblems.set(key, msg("Não deu para aplicar: o jogo fechou antes de chegar ao menu. Tente de novo."));
-  }
   achievementsLogger.log("Conquistas: depende da Steam?", game.title, outcome);
   // O Windows leva um instante para soltar os arquivos do jogo.
   await new Promise((resolve) => setTimeout(resolve, 1500));
@@ -456,7 +434,7 @@ async function diagnose(game: Game): Promise<TrackingReport> {
   const plan = await dllPlan(game, info);
   if (plan && (plan.isProven || !sources.length)) {
     const text = explainPlan(plan, game, info);
-    return { ...base, ...text, origin: text.modDll ? "goldberg" : null, sources };
+    return { ...base, ...text, origin: text.status === "waiting" ? "goldberg" : null, sources };
   }
 
   if (sources.length) {

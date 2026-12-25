@@ -1334,14 +1334,10 @@
   "A cópia da DLL ficou diferente.": "The DLL copy came out different.",
   "A Medusa não conseguiu colocar a DLL do Goldberg: {{v1}}": "Medusa could not put in the Goldberg DLL: {{v1}}",
   "A DLL original não está mais na pasta do jogo.": "The original DLL is no longer in the game folder.",
-  "Este jogo precisa da outra steam_api (32 ou 64 bits). A que você escolheu ficou guardada para os outros jogos.": "This game needs the other steam_api (32 or 64-bit). The one you chose was kept for other games.",
-  "Entra ao fechar o jogo": "Applied when the game closes",
-  "Aplicar DLL": "Apply DLL",
-  "Não deu para aplicar: o jogo fechou antes de chegar ao menu. Tente de novo.": "Could not apply: the game closed before reaching the menu. Try again.",
   "Este jogo só abre com a Steam, então as conquistas ficam nela.": "This game only opens with Steam, so achievements stay there.",
-  "A {{v1}} do Goldberg entra assim que você fechar o jogo.": "The Goldberg {{v1}} goes in as soon as you close the game.",
-  "As conquistas deste jogo funcionam com a {{v1}} do Goldberg. Se você já guardou a sua, a Medusa aplica sozinha.": "This game's achievements work with the Goldberg {{v1}}. If you already stored yours, Medusa applies it by itself.",
-  "Este jogo não precisa da DLL do Goldberg.": "This game does not need the Goldberg DLL.",
   "Feche o jogo primeiro.": "Close the game first.",
-  "A Medusa conferiu o programa: ele tem {{v1}} das {{v2}} conquistas, mas pede à Steam para guardar. {{v3}}": "Medusa checked the program: it has {{v1}} of the {{v2}} achievements, but asks Steam to keep them. {{v3}}"
+  "A Medusa conferiu o programa: ele tem {{v1}} das {{v2}} conquistas, mas pede à Steam para guardar. {{v3}}": "Medusa checked the program: it has {{v1}} of the {{v2}} achievements, but asks Steam to keep them. {{v3}}",
+  "Usar o Goldberg": "Use Goldberg",
+  "As conquistas deste jogo funcionam com a {{v1}} do Goldberg. A Medusa coloca sozinha a que você guardou.": "This game's achievements work with the Goldberg {{v1}}. Medusa puts in the one you stored by itself.",
+  "As conquistas deste jogo funcionam com a {{v1}} do Goldberg. Guarde a sua em Configurações → Compatibilidade → Conquistas, e a Medusa usa sozinha.": "This game's achievements work with the Goldberg {{v1}}. Store yours in Settings → Compatibility → Achievements, and Medusa uses it by itself."
 }
