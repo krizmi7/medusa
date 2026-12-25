@@ -25,6 +25,7 @@ import {
 } from "./galaxy-messages";
 import { mergeAchievements } from "./merge-achievements";
 import { isInSteamLibrary } from "./runs-alone";
+import { hasMovedSaves } from "./save-guard";
 
 const PORT = 9977;
 const RETRY_PORT = 10_000;
@@ -33,6 +34,8 @@ const ENOUGH_TO_CONNECT = 90_000;
 /** Mandado abrir e nunca visto aberto. */
 const NEVER_OPENED = 5 * 60_000;
 const TRIES = 3;
+
+type LocateSaves = (game: Game) => Promise<{ files: string[] }>;
 
 interface Waiting {
   game: Game;
@@ -60,8 +63,11 @@ interface Seen {
   stamp?: string;
   /** "linked" = o jogo já procurou a Medusa; "silent" = ficou aberto e não procurou. */
   result?: "linked" | "silent";
-  /** A pessoa preferiu que a Medusa não atenda este jogo. */
-  isOff?: boolean;
+  /** Quando se ligou pela primeira vez, e quanto se jogou desde então (até saber se os saves continuam no lugar). */
+  linkedAt?: number;
+  minutes?: number;
+  /** "kept" = continuam; "moved" = o jogo trocou de pasta, e a Medusa parou de atender. */
+  saves?: "kept" | "moved";
 }
 
 const file = () =>
@@ -122,7 +128,7 @@ export function galaxyState(
   if (!usesGalaxy(info)) return null;
   const key = keyOf(game);
   const seen = records()[key];
-  if (seen?.isOff) return "off";
+  if (seen?.saves === "moved") return "protected";
   if (isPortTaken && waiting.has(key)) return "taken";
   const isSame = seen?.stamp === stampOf(info.executable);
   if (seen?.result === "linked" || waiting.get(key)?.isLinked) return "linked";
@@ -131,10 +137,25 @@ export function galaxyState(
   return isSame && seen?.result === "silent" ? "silent" : "waiting";
 }
 
-export function turnGalaxy(game: Game, isOn: boolean) {
+/** Jogou mais que isto depois de se ligar: é nesse progresso que a pessoa está, e trocar de novo seria pior. */
+const SETTLED_MINUTES = 15;
+
+/** Fim da partida de um jogo que se ligou: os saves de antes continuam sendo os dele? Devolve true se não. */
+async function checkSaves(game: Game, minutes: number, locate: LocateSaves) {
   const key = keyOf(game);
-  remember(key, { isOff: !isOn });
-  if (!isOn) forget(key);
+  const seen = records()[key];
+  if (!seen?.linkedAt || seen.saves) return false;
+  const total = (seen.minutes ?? 0) + minutes;
+  if (total >= SETTLED_MINUTES) {
+    remember(key, { saves: "kept", minutes: undefined });
+    return false;
+  }
+  const { files } = await locate(game);
+  const hasMoved = hasMovedSaves(files, seen.linkedAt);
+  remember(key, hasMoved ? { saves: "moved" } : { minutes: total });
+  if (hasMoved)
+    achievementsLogger.warn("GOG: o jogo trocou de pasta de saves", game.title);
+  return hasMoved;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -190,6 +211,7 @@ function talkWith(socket: net.Socket) {
     socket.once("close", () => found.sockets.delete(socket));
     remember(keyOf(game), {
       result: "linked",
+      linkedAt: records()[keyOf(game)]?.linkedAt ?? Date.now(),
       stamp: stampOf(inspectInstall(game).executable),
     });
     achievementsLogger.log("GOG: o jogo está ligado à Medusa", game.title);
@@ -262,7 +284,7 @@ export async function awaitGalaxy(game: Game, isRunning = false) {
   let entry = waiting.get(key);
   if (!entry) {
     const info = inspectInstall(game);
-    if (!usesGalaxy(info) || records()[key]?.isOff) return;
+    if (!usesGalaxy(info) || records()[key]?.saves === "moved") return;
     entry = {
       game,
       clientId: info.gog?.clientId ?? null,
@@ -287,10 +309,11 @@ function giveUpLater(key: string, entry: Waiting) {
   }, NEVER_OPENED).unref();
 }
 
-export function finishGalaxy(game: Game) {
+/** O jogo fechou. Devolve true se a Medusa parou de atendê-lo para proteger o progresso. */
+export async function finishGalaxy(game: Game, locate: LocateSaves) {
   const key = keyOf(game);
   const entry = waiting.get(key);
-  if (!entry) return;
+  if (!entry) return false;
   const isLong = !!entry.since && Date.now() - entry.since > ENOUGH_TO_CONNECT;
   if (!entry.isLinked && isLong && !isPortTaken)
     remember(key, {
@@ -298,4 +321,7 @@ export function finishGalaxy(game: Game) {
       stamp: stampOf(inspectInstall(game).executable),
     });
   forget(key);
+  if (!entry.isLinked) return false;
+  const minutes = entry.since ? (Date.now() - entry.since) / 60_000 : 0;
+  return checkSaves(game, minutes, locate);
 }

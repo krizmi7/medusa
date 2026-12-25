@@ -220,13 +220,14 @@ function withEmulator(evidence: Evidence): Answer {
 function withGalaxy(evidence: Evidence, state: GalaxyState): Answer {
   const base = { origin: "medusa-local", receiver: "Medusa" } as const;
   const elsewhere = { origin: null, receiver: "GOG Galaxy" } as const;
-  if (state === "off") {
+  if (state === "protected") {
     return {
       ...elsewhere,
       receiver: null,
       situation: "elsewhere",
-      title: "Conquistas desligadas neste jogo",
-      detail: "Você pediu para a Medusa não receber as conquistas dele.",
+      title: "Seu progresso veio primeiro",
+      detail:
+        "Com as conquistas ligadas, este jogo abria outra pasta de saves. A Medusa parou de recebê-las para você continuar de onde estava.",
     };
   }
   if (state === "taken") {

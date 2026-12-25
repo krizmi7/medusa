@@ -11,13 +11,13 @@ import { achievementsLogger } from "../logger";
 import { inspectInstall, type InstallInfo } from "./game-identity";
 import { detectableKeys, findSaveProvider, readSaveFiles, saveSignature } from "./save-progress";
 import { ensureAutoConfig, ensureRecordConfig, getLocalConfig, markRecordChecked, recordCheckedAt, getLocalConfigAny, localSetupCandidate } from "./local-achievements";
-import { askToRestart, mergeAchievements, notifyRenderer } from "./merge-achievements";
+import { askToRestart, mergeAchievements, notifyRenderer, tellProgressIsBack } from "./merge-achievements";
 import { isUnreadable } from "./parse-achievement-file";
 import { getAchievementSchema, hasNoAchievements } from "./achievement-schema";
 import { achievementCodeOf, deliversToSteam } from "./achievement-code";
 import { finishWatching, hasRunAlone, isInSteamLibrary, isInUse, isWatching, needsSteam, watchAlone } from "./runs-alone";
 import { ensureEmulatorAchievements } from "./emulator-setup";
-import { galaxyState, usesGalaxy } from "./galaxy-service";
+import { finishGalaxy, galaxyState, usesGalaxy } from "./galaxy-service";
 import { addQuietTime, quietMinutes } from "./quiet-time";
 import { identify, type Evidence, type Situation, type Verdict } from "./receiver";
 import { getSteamRunningApp } from "../steam";
@@ -136,8 +136,6 @@ export interface TrackingReport extends Verdict {
   appIds: { id: string; source: string }[];
   /** A DLL do Goldberg guardada na Medusa: "applied" = está no jogo; "off" = a pessoa pediu a original de volta. */
   modDll?: "applied" | "off";
-  /** Jogo da GOG: a Medusa recebe as conquistas direto dele ("on"), ou a pessoa desligou ("off"). */
-  galaxy?: "on" | "off";
   /** Goldberg/GSE já aplicado: o que o Medusa completou na configuração e o que falta. */
   emulatorSetup?: { changes: string[]; problems: string[]; notes: string[] };
   /** Jogo sem suporte nativo que o Medusa lê pelo save (ativado sozinho, sem botão). */
@@ -213,9 +211,6 @@ export async function diagnoseTracking(game: Game, setup?: EmulatorSetupResult):
   const record = recordOf(gameKey(game));
   if (record?.backup) report.modDll = "applied";
   else if (record?.isOff) report.modDll = "off";
-  const galaxy = galaxyState(game, info);
-  if (galaxy === "off") report.galaxy = "off";
-  else if (galaxy === "linked" || galaxy === "waiting") report.galaxy = "on";
   const candidate = localSetupCandidate(game);
   const stored = getLocalConfigAny(game);
   if (candidate || stored) {
@@ -416,6 +411,14 @@ export async function countQuietTime(game: Game, ms: number) {
   const isReceiving = info.emulators.length > 0 || galaxyState(game, info) === "linked";
   if (!isReceiving || findSaveProvider(game, info) || (await registeredIn(game))) return;
   addQuietTime(gameKey(game), info.executable, receiverMark(info), ms);
+}
+
+/** Fim da partida: conta a espera, e o jogo da GOG deixa de ser atendido até a próxima. */
+export async function closeAchievements(game: Game, ms: number, locate: LocateSaves) {
+  await countQuietTime(game, ms).catch((error) => achievementsLogger.warn("Conquistas: tempo de espera", game.title, error));
+  if (!(await finishGalaxy(game, locate))) return;
+  tellProgressIsBack(game);
+  await notifyRenderer(game);
 }
 
 const COLORS: Record<Situation, TrackingStatus> = {

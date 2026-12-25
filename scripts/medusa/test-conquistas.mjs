@@ -14,7 +14,7 @@ const dir = await fs.mkdtemp(path.join(os.tmpdir(), "medusa-conquistas-"));
 const outfile = path.join(dir, "lista.mjs");
 await esbuild.build({
   stdin: {
-    contents: ["unlocked-list", "achievement-code", "steam-dll", "game-identity", "emulator-setup", "mod-dll", "runs-alone", "achievement-formats", "parse-achievement-file", "galaxy-messages"].map((name) => `export * from "./${name}";`).join("\n") + '\nexport { Cracker } from "@shared";',
+    contents: ["unlocked-list", "achievement-code", "steam-dll", "game-identity", "emulator-setup", "mod-dll", "runs-alone", "achievement-formats", "parse-achievement-file", "galaxy-messages", "save-guard"].map((name) => `export * from "./${name}";`).join("\n") + '\nexport { Cracker } from "@shared";',
     resolveDir: path.join(root, "src", "main", "services", "achievements"), loader: "ts",
   },
   tsconfig: path.join(root, "tsconfig.node.json"), bundle: true, format: "esm", platform: "node", outfile, logLevel: "error",
@@ -34,7 +34,7 @@ await esbuild.build({
 });
 process.env.MEDUSA_TESTE = await fs.mkdtemp(path.join(os.tmpdir(), "medusa-dados-"));
 const {
-  Cracker, GalaxyReader, galaxyTalk, ownerOf, ReadFiles, isUnreadable, namesFromCodes, parseAchievementFile, readFormat, allowUnknownStats, ensureEmulatorAchievements, applyDll, healMissingDll,
+  Cracker, LOCAL_USER_NAMES, hasMovedSaves, GalaxyReader, galaxyTalk, ownerOf, ReadFiles, isUnreadable, namesFromCodes, parseAchievementFile, readFormat, allowUnknownStats, ensureEmulatorAchievements, applyDll, healMissingDll,
   deliversToSteam, finishWatching, hasRunAlone, inspectInstall, isBusy, isInUse, mergeUnlocked, needsSteam, watchAlone, neededDll, normalizeUnlocked, readAchievementCode, recordOf, removeDll,
   restoreOriginal, storeDll, storedDlls, uniteFromDrive, useGoldbergAgain,
 } = await import(pathToFileURL(outfile).href);
@@ -372,6 +372,26 @@ const T = Date.UTC(2026, 0, 1);
     const item = (strID, bAchieved = true) => ({ strID, bAchieved, rtUnlocked: 1700000000 });
     const steam = [["achievements", { data: { vecHighlight: [item("A")], vecAchievedHidden: [item("A"), item("SECRETA")], vecUnachieved: [item("C", false)] } }]];
     assert.deepEqual(read(Cracker.Steam, steam).map(({ name }) => name).sort(), ["A", "SECRETA"]);
+  });
+
+  const saves = await fs.mkdtemp(path.join(os.tmpdir(), "medusa-saves-"));
+  const at = (...names) => path.join(saves, ...names);
+  await fs.mkdir(at("padrao"));
+  await fs.writeFile(at("padrao", "1.sav"), "antigo");
+  const since = Date.now();
+  await fs.utimes(at("padrao", "1.sav"), new Date(since - 9e6), new Date(since - 9e6));
+  const old = [at("padrao", "1.sav")];
+  const moved = { before: hasMovedSaves(old, since) };
+  await fs.mkdir(at("outra-pasta"));
+  moved.unrelated = hasMovedSaves(old, since);
+  await fs.mkdir(at(`user_${LOCAL_USER_NAMES[0]}`));
+  moved.after = hasMovedSaves(old, since);
+  moved.newPlayer = hasMovedSaves([at(`user_${LOCAL_USER_NAMES[0]}`, "1.sav")], since);
+  moved.longAgo = hasMovedSaves(old, since + 60_000);
+  await fs.rm(saves, { recursive: true, force: true });
+  test("GOG: só uma pasta nova do usuário da Medusa, com saves mais antigos ao lado, indica progresso trocado", () => {
+    assert.deepEqual(moved, { before: false, unrelated: false, after: true, newPlayer: false, longAgo: false });
+    assert.ok(LOCAL_USER_NAMES.every((name) => name.length >= 14));
   });
 
   const folder = await fs.mkdtemp(path.join(os.tmpdir(), "medusa-gog-"));

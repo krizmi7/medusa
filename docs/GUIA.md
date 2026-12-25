@@ -53,7 +53,8 @@ onde veio a prova:
 - **Local da Medusa:** comprovada pelo save ou avisada pelo próprio jogo. Funciona em:
   - **jogos da GOG** com uma versão recente da DLL dela: enquanto o jogo está aberto, a Medusa atende no lugar do GOG
     Galaxy e recebe as conquistas direto do jogo, sem conta e sem trocar arquivos. Se o GOG Galaxy estiver aberto, ele
-    continua recebendo. A página do jogo tem a opção de desligar;
+    continua recebendo. Se o
+    jogo passar a abrir outra pasta de saves por causa disso, a Medusa percebe e para de atendê-lo;
   - **qualquer jogo de RPG Maker** (XP, VX, VX Ace, MV, MZ) com conquistas na Steam: "derrotar X" vira a vitória na
     batalha contra X (uma marca que o jogo grava só quando você vence) e "obter X" vira ter o item X no inventário;
   - **jogos que guardam o próprio registro de conquistas**: o arquivo `persistent` do Ren'Py, o registro do Windows

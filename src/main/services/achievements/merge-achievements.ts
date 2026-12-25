@@ -165,6 +165,14 @@ export async function askToRestart(game: Game) {
     }).show();
 }
 
+/** O jogo trocou de pasta de saves por causa das conquistas: a Medusa já voltou atrás, e a pessoa precisa saber. */
+export function tellProgressIsBack(game: Game) {
+  new Notification({
+    title: l("Seu progresso em {{jogo}} está seguro", { jogo: game.title }),
+    body: l("Com as conquistas ligadas, ele abria outra pasta de saves. A Medusa as desligou neste jogo: abra de novo e continue de onde parou."),
+  }).show();
+}
+
 /** Guarda o progresso das conquistas de contagem. Só mostra: progresso completo não desbloqueia nada. */
 export const recordProgress = async (game: Game, list: FileAchievement[]) => {
   if (!list.some((item) => item.progress)) return;

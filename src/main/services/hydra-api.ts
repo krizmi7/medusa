@@ -22,7 +22,6 @@ import { diagnoseTracking, enableAllAutoSaveAchievements, forgetSaveProgress, re
 import { getAchievementSchema } from "./achievements/achievement-schema";
 import { setupLocalAchievements } from "./achievements/local-achievements";
 import { ensureEmulatorAchievements } from "./achievements/emulator-setup";
-import { turnGalaxy } from "./achievements/galaxy-service";
 import { removeDll, storeDll, storedDlls } from "./achievements/mod-dll";
 
 export interface HydraApiOptions { needsAuth?: boolean; ifModifiedSince?: Date }
@@ -201,14 +200,6 @@ export class HydraApi {
       if (!game || game.isDeleted) throw Error("Jogo inválido.");
       if (p.use) await reuseDll(game);
       else restoreDll(game);
-      return null as T;
-    }
-    if (url === "/local/galaxy/game") {
-      // Medusa: receber ou não as conquistas deste jogo da GOG direto dele.
-      if (typeof p?.shop !== "string" || typeof p?.objectId !== "string") throw Error("Jogo inválido.");
-      const game = await gamesSublevel.get(levelKeys.game(p.shop as GameShop, p.objectId)).catch(() => null);
-      if (!game || game.isDeleted) throw Error("Jogo inválido.");
-      turnGalaxy(game, !!p.use);
       return null as T;
     }
     if (url === "/local/achievements/local-setup") {

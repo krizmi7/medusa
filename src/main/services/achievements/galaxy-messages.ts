@@ -25,7 +25,13 @@ const NOT_IMPLEMENTED = 501;
 const UNAVAILABLE = 503;
 
 /** Usuário local, sem conta. É sempre o mesmo: alguns jogos usam o número no nome da pasta de saves. */
-const LOCAL_USER = (2n << 56n) | 46899977000000001n;
+const USER_NUMBER = 46899977000000001n;
+const LOCAL_USER = (2n << 56n) | USER_NUMBER;
+/** Como esse número pode aparecer no nome de uma pasta: com ou sem o tipo, em decimal ou hexadecimal. */
+export const LOCAL_USER_NAMES = [USER_NUMBER, LOCAL_USER].flatMap((value) => [
+  value.toString(),
+  value.toString(16),
+]);
 /** Os números das conquistas são só desta conversa. */
 const FIRST_ID = 1000;
 
@@ -155,8 +161,16 @@ export interface GalaxyGame {
   unlock: (name: string, time: number) => void;
 }
 
-/** "waiting" = ainda não se viu; "taken" = o GOG Galaxy está com a porta; "silent" = jogou e não procurou. */
-export type GalaxyState = "linked" | "silent" | "waiting" | "taken" | "off";
+/**
+ * "waiting" = ainda não se viu; "taken" = o GOG Galaxy está com a porta; "silent" = jogou e não procurou;
+ * "protected" = a Medusa parou de atender, porque o jogo trocava de pasta de saves.
+ */
+export type GalaxyState =
+  | "linked"
+  | "silent"
+  | "waiting"
+  | "taken"
+  | "protected";
 
 /** A conversa com um jogo, uma mensagem por vez. `find`: que jogo é, pelo número que ele tem na GOG. */
 export function galaxyTalk(
