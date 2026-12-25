@@ -1385,6 +1385,10 @@ const app = Object.assign(new EventEmitter(), {
   disableDomainBlockingFor3DAPIs() {},
   setLoginItemSettings() {},
   getLoginItemSettings: () => ({ openAtLogin: false, openAsHidden: false, wasOpenedAtLogin: false }),
+  // Medusa: que tipo de janela um programa aberto mostra ("window", "dialog" ou "none").
+  windowKind(executable) {
+    return bridge.call("proc.windows", { exe: String(executable) });
+  },
   getAppMetrics() {
     // Medido pelo Medusa.exe (Toolhelp + GetProcessMemoryInfo): Host, Node, WebView2 e auxiliares.
     // getAppMetrics é síncrono no Electron: devolve a última medição (atualizada em segundo plano).

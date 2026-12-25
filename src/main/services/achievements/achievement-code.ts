@@ -9,7 +9,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { msg } from "@shared/l";
 import type { InstallInfo } from "./game-identity";
-import { ALONE_MINUTES, isInSteamLibrary } from "./runs-alone";
+import { isInSteamLibrary } from "./runs-alone";
 
 export interface AchievementCode {
   /** Quantas conquistas o programa cita, das que existem na Steam. */
@@ -146,7 +146,7 @@ export const deliversToSteam = ({ total, callsSteam, callsGalaxy }: AchievementC
  * causa vista, a Medusa diz que ainda não sabe e continua conferindo.
  */
 export function explainUntracked({ info, code, saves, copiesSteam }: {
-  info: Pick<InstallInfo, "executable" | "gog" | "galaxySdk" | "steamApi" | "steamDlls" | "emulators">;
+  info: Pick<InstallInfo, "executable" | "gog" | "galaxySdk" | "steamApi" | "emulators">;
   code: AchievementCode | null;
   /** Arquivos de save já conferidos; undefined = ainda não procurou. */
   saves: number | undefined;
@@ -161,13 +161,6 @@ export function explainUntracked({ info, code, saves, copiesSteam }: {
 
   const isSteamCopy = !!info.executable && isInSteamLibrary(info.executable);
 
-  if (!isSteamCopy && !info.gog && !info.galaxySdk && code && deliversToSteam(code) && info.steamDlls.some(({ isValve }) => isValve)) {
-    return {
-      status: "waiting",
-      title: "Conferindo se o jogo roda sem a Steam",
-      detail: `Este jogo entrega as conquistas à Steam. Jogue ${ALONE_MINUTES} minutos com a Steam fechada: se ele rodar, a Medusa usa o Goldberg na próxima vez que você abrir.`,
-    };
-  }
   if (info.steamApi && !info.gog && !info.emulators.length && (isSteamCopy || !code?.isComplete)) {
     return {
       status: "unsupported",
@@ -181,7 +174,7 @@ export function explainUntracked({ info, code, saves, copiesSteam }: {
     return {
       status: "unsupported",
       title: "Este jogo só entrega as conquistas à Steam",
-      detail: `A Medusa conferiu o programa: ele tem ${code.cited} das ${code.total} conquistas, mas pede à Steam para guardar, e esta versão roda sem ela. ${next}`,
+      detail: `A Medusa conferiu o programa: ele tem ${code.cited} das ${code.total} conquistas, mas pede à Steam para guardar. ${next}`,
     };
   }
   if (info.galaxySdk || code?.callsGalaxy) {

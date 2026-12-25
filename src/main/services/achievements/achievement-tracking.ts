@@ -3,6 +3,8 @@
  * conquistas) e diagnóstico do que o Medusa consegue acompanhar em cada instalação.
  */
 import fs from "node:fs";
+import path from "node:path";
+import { msg } from "@shared/l";
 import type { AchievementOrigin, Game, UserPreferences } from "@types";
 import { Cracker } from "@shared";
 import { db, gamesSublevel, levelKeys } from "@main/level";
@@ -10,11 +12,14 @@ import { achievementsLogger } from "../logger";
 import { inspectInstall, type InstallInfo } from "./game-identity";
 import { detectableKeys, findSaveProvider, readSaveFiles, saveSignature } from "./save-progress";
 import { ensureAutoConfig, ensureRecordConfig, getLocalConfig, markRecordChecked, recordCheckedAt, getLocalConfigAny, localSetupCandidate } from "./local-achievements";
-import { mergeAchievements } from "./merge-achievements";
+import { mergeAchievements, notifyRenderer } from "./merge-achievements";
 import { getAchievementSchema } from "./achievement-schema";
 import { achievementCodeOf, deliversToSteam, explainUntracked } from "./achievement-code";
-import { hasRunAlone, isInSteamLibrary } from "./runs-alone";
-import { applyDll, healMissingDll, recordOf, storedDlls } from "./mod-dll";
+import { finishWatching, hasRunAlone, isInSteamLibrary, isInUse, isWatching, needsSteam, watchAlone } from "./runs-alone";
+import { ensureEmulatorAchievements } from "./emulator-setup";
+import { getSteamRunningApp } from "../steam";
+import { windowKind } from "../game-windows";
+import { applyDll, healMissingDll, isBusy, recordOf, restoreOriginal, storedDlls, useGoldbergAgain } from "./mod-dll";
 import { neededDll, type DllNeed } from "./steam-dll";
 import type { EmulatorSetupResult } from "./emulator-setup";
 import {
@@ -131,8 +136,8 @@ export interface TrackingReport {
   sources: { label: string; path: string; found: boolean }[];
   appIds: { id: string; source: string }[];
   install: { gog: InstallInfo["gog"]; galaxySdk: boolean; steamApi: boolean; emulators: string[] };
-  /** A DLL do Goldberg guardada na Medusa: "applied" = está no jogo; "off" = a pessoa pediu a original de volta. */
-  modDll?: "applied" | "off";
+  /** A DLL do Goldberg: no jogo, pronta para ser aplicada, ou esperando o jogo fechar para entrar. */
+  modDll?: "applied" | "available" | "testing";
   /** Para jogos lidos pelo save: quantas conquistas do jogo o save consegue comprovar. */
   coverage?: { detectable: number; total: number };
   /** Goldberg/GSE já aplicado: o que o Medusa completou na configuração e o que falta. */
@@ -219,8 +224,7 @@ export async function diagnoseTracking(game: Game, setup?: EmulatorSetupResult):
   const report = await diagnose(game);
   const info = inspectInstall(game);
   const record = recordOf(gameKey(game));
-  if (record?.backup) report.modDll = "applied";
-  else if (record?.isOff) report.modDll = "off";
+  if (record?.backup && !report.modDll) report.modDll = "applied";
   const candidate = localSetupCandidate(game);
   const stored = getLocalConfigAny(game);
   if (candidate || stored) {
@@ -260,50 +264,138 @@ export async function diagnoseTracking(game: Game, setup?: EmulatorSetupResult):
   return report;
 }
 
+interface DllPlan {
+  need: DllNeed;
+  /** Pode ser colocada já: o jogo roda sem a Steam. */
+  isProven: boolean;
+}
+
 /**
- * A DLL do Goldberg que falta, em jogo de qualquer loja. Só com tudo isto visto: o jogo tem conquistas na Steam, o
- * programa as entrega à Steam (e não ao Galaxy), a DLL em uso é a da Valve, ele não foi instalado pela Steam e roda sem
- * ela — por ser da GOG ou porque já rodou assim neste PC. O que não abre sem a Steam fica como está. Nada é marcado por
+ * A DLL do Goldberg que falta, em jogo de qualquer loja: o jogo tem conquistas na Steam, o programa as entrega à Steam
+ * (e não ao Galaxy), a DLL em uso é a da Valve e ele não foi instalado pela Steam. Só é colocada em jogo que roda sem a
+ * Steam — por ser da GOG ou porque já rodou assim neste PC. O que não abre sem ela fica como está. Nada é marcado por
  * suposição: a conquista só aparece quando o próprio jogo a libera. Se a pessoa já colocou o Goldberg, confere também se
  * é a DLL que o programa usa.
  */
-async function missingDll(game: Game, info: InstallInfo): Promise<DllNeed | null> {
+async function dllPlan(game: Game, info: InstallInfo): Promise<DllPlan | null> {
   const need = neededDll(info.steamDlls, info.programBits);
   if (!need) return null;
-  if (need.why === "wrong-bits" || info.goldbergDirs.length) return need;
-  if (info.galaxySdk || !info.executable || isInSteamLibrary(info.executable)) return null;
-  if (!info.gog && !hasRunAlone(gameKey(game), info.executable)) return null;
+  if (need.why === "wrong-bits" || info.goldbergDirs.length) return { need, isProven: true };
+  // Outro emulador já cuida das conquistas.
+  if (info.emulators.length || info.galaxySdk || !info.executable || isInSteamLibrary(info.executable)) return null;
   const schema = await getAchievementSchema(game.objectId, game.shop).catch(() => []);
   const code = await achievementCodeOf(info.executable, schema.map(({ name }) => name)).catch(() => null);
-  return code && deliversToSteam(code) ? need : null;
+  if (!code || !deliversToSteam(code)) return null;
+  return { need, isProven: !!info.gog || hasRunAlone(gameKey(game), info.executable) };
 }
 
-function explainNeeded({ name, bits }: DllNeed, game: Game) {
-  const title = "Conquistas pelo Goldberg";
-  const record = recordOf(gameKey(game));
-  if (record?.problem) return { title, detail: record.problem };
-  if (record?.isOff) return { title, detail: `Este jogo está com a ${name} original, como você pediu. Assim, as conquistas não são gravadas.` };
-  if (storedDlls().some((dll) => dll.bits === bits && dll.isStored))
-    return { title, detail: `Ao abrir o jogo, a Medusa coloca a ${name} do Goldberg que você guardou e registra as conquistas.` };
+/** Jogos em que a pessoa clicou em "Aplicar DLL" e que ainda vão abrir para a Medusa conferir. */
+const requested = new Set<string>();
+const requestProblems = new Map<string, string>();
+
+function explainPlan({ need: { name }, isProven }: DllPlan, game: Game, info: InstallInfo): Pick<TrackingReport, "status" | "title" | "detail" | "modDll"> {
+  const key = gameKey(game);
+  const record = recordOf(key);
+  if (!isProven && needsSteam(key, info.executable)) {
+    return {
+      status: "unsupported",
+      title: "Conquistas ficam na Steam",
+      detail: "Este jogo só abre com a Steam, então as conquistas ficam nela.",
+    };
+  }
+  const base = { status: "waiting", title: "Conquistas pelo Goldberg" } as const;
+  if (requested.has(key) && isWatching(key)) return { ...base, modDll: "testing", detail: `A ${name} do Goldberg entra assim que você fechar o jogo.` };
+  const problem = requestProblems.get(key) ?? record?.problem;
+  if (problem) return { ...base, modDll: "available", detail: problem };
+  if (record?.isOff) return { ...base, modDll: "available", detail: `Este jogo está com a ${name} original, como você pediu. Assim, as conquistas não são gravadas.` };
   return {
-    title,
-    detail: `As conquistas deste jogo funcionam com a ${name} do Goldberg. Guarde a sua em Configurações → Compatibilidade → Conquistas, e a Medusa usa sozinha.`,
+    ...base,
+    modDll: "available",
+    detail: `As conquistas deste jogo funcionam com a ${name} do Goldberg. Se você já guardou a sua, a Medusa aplica sozinha.`,
   };
 }
 
-/** Antes de abrir o jogo: coloca a DLL do Goldberg guardada, se ele precisa dela. Nunca impede o jogo de abrir. */
+const isStored = (bits: number) => storedDlls().some((dll) => dll.bits === bits && dll.isStored);
+
+/** Coloca a DLL do Goldberg guardada, se o jogo precisa dela e roda sem a Steam. Nunca impede o jogo de abrir. */
 export async function useStoredDll(game: Game, limit = 8000) {
   const key = gameKey(game);
   if (healMissingDll(key)) achievementsLogger.warn("DLL mod", game.title, "sumiu do jogo; a original voltou");
-  if (!storedDlls().some(({ isStored }) => isStored) || recordOf(key)?.isOff) return;
+  if (!storedDlls().some((dll) => dll.isStored) || recordOf(key)?.isOff) return false;
   const info = inspectInstall(game, true);
-  if (findSaveProvider(game, info)) return;
+  if (findSaveProvider(game, info)) return false;
   // A troca só acontece dentro do prazo: depois dele o jogo pode já estar abrindo.
-  const need = await Promise.race([
-    missingDll(game, info),
+  const plan = await Promise.race([
+    dllPlan(game, info),
     new Promise<null>((resolve) => setTimeout(() => resolve(null), limit)),
   ]);
-  if (need) achievementsLogger.log("DLL mod", game.title, need.name, applyDll(key, need) ? "colocada" : recordOf(key)?.problem ?? "não guardada");
+  if (!plan?.isProven || !isStored(plan.need.bits)) return false;
+  const isApplied = applyDll(key, plan.need);
+  achievementsLogger.log("DLL mod", game.title, plan.need.name, isApplied ? "colocada" : recordOf(key)?.problem);
+  return isApplied;
+}
+
+/** O botão "Aplicar DLL". "test": falta ver o jogo rodar; ele é aberto, e a DLL entra quando fechar. */
+export async function applyDllNow(game: Game): Promise<"applied" | "test" | "no-dll"> {
+  const key = gameKey(game);
+  requestProblems.delete(key);
+  const info = inspectInstall(game, true);
+  const plan = await dllPlan(game, info);
+  if (!plan) throw Error("Este jogo não precisa da DLL do Goldberg.");
+  if (!isStored(plan.need.bits)) return "no-dll";
+  refuseWhileOpen(path.join(plan.need.folder, plan.need.name));
+  useGoldbergAgain(key);
+  if (!plan.isProven) {
+    requested.add(key);
+    return "test";
+  }
+  if (!applyDll(key, plan.need)) throw Error(recordOf(key)?.problem ?? "Não foi possível trocar a DLL");
+  await ensureEmulatorAchievements(game).catch(() => undefined);
+  return "applied";
+}
+
+export function restoreDll(game: Game) {
+  const key = gameKey(game);
+  const record = recordOf(key);
+  if (record) refuseWhileOpen(path.join(record.folder, record.name));
+  restoreOriginal(key, true);
+}
+
+function refuseWhileOpen(file: string) {
+  if (isBusy(file)) throw Error("Feche o jogo primeiro.");
+}
+
+/** Com o jogo aberto: a Medusa vê, por dentro, se ele roda sem a Steam (runs-alone.ts). */
+export function watchDependency(game: Game, isSteamOpen: boolean, now: number) {
+  watchAlone(gameKey(game), isSteamOpen, now, async () => {
+    const info = inspectInstall(game);
+    const need = neededDll(info.steamDlls, info.programBits);
+    if (!need || need.why !== "missing" || info.gog || info.emulators.length || !info.executable) return null;
+    if (isInSteamLibrary(info.executable)) return null;
+    const [kind, running] = await Promise.all([windowKind(info.executable), isSteamOpen ? getSteamRunningApp() : null]);
+    const mine = [game.objectId, ...info.appIds];
+    return {
+      hasWindow: kind === "window",
+      isDllLoaded: isInUse(path.join(need.folder, need.name)),
+      // Atendendo a outro jogo: não diz nada deste.
+      isServedBySteam: running === "0" ? false : running && mine.includes(running) ? true : null,
+    };
+  });
+}
+
+/** O jogo fechou: se ele roda sem a Steam, a DLL já entra agora e a próxima partida conta. */
+export async function settleDependency(game: Game) {
+  const key = gameKey(game);
+  const outcome = finishWatching(key, game.executablePath);
+  if (requested.delete(key) && outcome === "unknown") {
+    requestProblems.set(key, msg("Não deu para aplicar: o jogo fechou antes de chegar ao menu. Tente de novo."));
+  }
+  achievementsLogger.log("Conquistas: depende da Steam?", game.title, outcome);
+  // O Windows leva um instante para soltar os arquivos do jogo.
+  await new Promise((resolve) => setTimeout(resolve, 1500));
+  if (isWatching(key)) return;
+  if (await useStoredDll(game, 60_000)) await ensureEmulatorAchievements(game);
+  await notifyRenderer(game);
 }
 
 async function diagnose(game: Game): Promise<TrackingReport> {
@@ -361,8 +453,11 @@ async function diagnose(game: Game): Promise<TrackingReport> {
   }
 
   // Falta a DLL que grava as conquistas: vem antes de "pronto" e do que já foi registrado antes.
-  const missing = await missingDll(game, info);
-  if (missing) return { ...base, ...explainNeeded(missing, game), origin: "goldberg", status: "waiting", sources };
+  const plan = await dllPlan(game, info);
+  if (plan && (plan.isProven || !sources.length)) {
+    const text = explainPlan(plan, game, info);
+    return { ...base, ...text, origin: text.modDll ? "goldberg" : null, sources };
+  }
 
   if (sources.length) {
     return {

@@ -496,6 +496,26 @@
     }
   }
 
+  &__apply-dll {
+    display: block;
+    width: calc(100% - 2 * var(--mds-space-3));
+    margin: 0 var(--mds-space-3) var(--mds-space-3);
+    padding: 9px var(--mds-space-3);
+    border: 0;
+    border-radius: var(--mds-radius-sm);
+    background: var(--mds-accent);
+    color: var(--mds-accent-ink);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+  }
+
   &__tracking-head {
     display: flex;
     align-items: center;

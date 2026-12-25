@@ -17,6 +17,19 @@ export interface SteamAppDetailsResponse {
   };
 }
 
+/** O jogo que a Steam está atendendo agora ("0" = nenhum); null = não dá para saber. */
+export const getSteamRunningApp = () =>
+  new Promise<string | null>((resolve) => {
+    if (process.platform !== "win32") return resolve(null);
+    new WinReg({ hive: WinReg.HKCU, key: "\\Software\\Valve\\Steam" }).get(
+      "RunningAppID",
+      (error, item) => {
+        const id = error || !item ? NaN : Number(item.value);
+        resolve(Number.isInteger(id) ? String(id) : null);
+      }
+    );
+  });
+
 export const getSteamLocation = async () => {
   if (process.platform === "linux") {
     const possiblePaths = [

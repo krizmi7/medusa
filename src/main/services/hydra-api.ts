@@ -18,11 +18,11 @@ import { maintainLibraryArt } from "./art/library-art";
 import { getRecommendations, type RecommendationKind } from "./recommendations";
 import { isOnline, startConnectivityMonitor } from "./connectivity";
 import { isLiteMode } from "./lite-mode";
-import { diagnoseTracking, enableAllAutoSaveAchievements, forgetSaveProgress, syncSaveProgress } from "./achievements/achievement-tracking";
+import { applyDllNow, diagnoseTracking, enableAllAutoSaveAchievements, forgetSaveProgress, restoreDll, syncSaveProgress } from "./achievements/achievement-tracking";
 import { getAchievementSchema } from "./achievements/achievement-schema";
 import { setupLocalAchievements } from "./achievements/local-achievements";
 import { ensureEmulatorAchievements } from "./achievements/emulator-setup";
-import { removeDll, restoreOriginal, storeDll, storedDlls, useGoldbergAgain } from "./achievements/mod-dll";
+import { removeDll, storeDll, storedDlls } from "./achievements/mod-dll";
 
 export interface HydraApiOptions { needsAuth?: boolean; ifModifiedSince?: Date }
 export class HydraApi {
@@ -196,9 +196,10 @@ export class HydraApi {
     }
     if (url === "/local/mod-dll/game") {
       if (typeof p?.shop !== "string" || typeof p?.objectId !== "string") throw Error("Jogo inválido.");
-      const key = `${p.shop}:${p.objectId}`;
-      if (p.use) useGoldbergAgain(key);
-      else restoreOriginal(key, true);
+      const game = await gamesSublevel.get(levelKeys.game(p.shop as GameShop, p.objectId)).catch(() => null);
+      if (!game || game.isDeleted) throw Error("Jogo inválido.");
+      if (p.apply) return await applyDllNow(game) as T;
+      restoreDll(game);
       return null as T;
     }
     if (url === "/local/achievements/local-setup") {

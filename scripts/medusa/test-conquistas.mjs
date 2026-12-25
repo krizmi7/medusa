@@ -1,5 +1,6 @@
 // Medusa — testes do registro de conquistas. node scripts/medusa/test-conquistas.mjs
 import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -33,7 +34,7 @@ await esbuild.build({
 process.env.MEDUSA_TESTE = await fs.mkdtemp(path.join(os.tmpdir(), "medusa-dados-"));
 const {
   ReadFiles, allowUnknownStats, citesAchievements, ensureEmulatorAchievements, applyDll, explainUntracked, healMissingDll,
-  deliversToSteam, hasRunAlone, inspectInstall, mergeUnlocked, stopWatchingAlone, watchAlone, neededDll, normalizeUnlocked, readAchievementCode, recordOf, removeDll,
+  deliversToSteam, finishWatching, hasRunAlone, inspectInstall, isBusy, isInUse, mergeUnlocked, needsSteam, watchAlone, neededDll, normalizeUnlocked, readAchievementCode, recordOf, removeDll,
   restoreOriginal, storeDll, storedDlls, uniteFromDrive, useGoldbergAgain,
 } = await import(pathToFileURL(outfile).href);
 await fs.rm(dir, { recursive: true, force: true });
@@ -77,8 +78,7 @@ const T = Date.UTC(2026, 0, 1);
     // Sem uma causa vista, não se afirma nada: segue conferindo.
     for (const code of [wide, partial, { ...none, isComplete: false }, null]) assert.equal(why({}, code).status, "waiting");
     assert.match(why({ gog: null }, null).title, /ficam na Steam/);
-    // Fora da GOG: antes de tudo, saber se o jogo depende da Steam. O que ela instalou fica com ela.
-    assert.match(why({ gog: null }, steam).title, /roda sem a Steam/);
+    // O que a Steam instalou fica com ela.
     assert.match(why({ gog: null, executable: "D:\\Steam\\steamapps\\common\\Jogo\\jogo.exe" }, steam).title, /ficam na Steam/);
     assert.match(why({ gog: null }, none).title, /parece não ter/);
   });
@@ -153,25 +153,53 @@ const T = Date.UTC(2026, 0, 1);
     assert.equal(deliversToSteam({ cited: 0, total: 0, callsSteam: true, callsGalaxy: false }), false);
   });
 
-  // Rodar sem a Steam: só uma partida inteira de 5 minutos com ela fechada prova.
+  // Rodar sem a Steam: 15 segundos com a janela do jogo aberta e a DLL carregada, sem a Steam atendendo a ele.
   const exe = path.join(folder, "jogo.exe");
-  const play = (minutes, isSteamOpen) => {
-    let isProved = false;
-    for (let at = 0; at <= minutes * 60; at += 2) isProved = watchAlone("steam:10", exe, isSteamOpen(at), at * 1000) || isProved;
-    stopWatchingAlone("steam:10");
-    return isProved;
+  const inMenu = { hasWindow: true, isDllLoaded: true, isServedBySteam: null };
+  const play = async (seconds, isSteamOpen, look) => {
+    for (let at = 0; at <= seconds; at++) {
+      watchAlone("steam:10", isSteamOpen(at), at * 1000, async () => look(at));
+      await new Promise(setImmediate);
+    }
+    return finishWatching("steam:10", exe);
   };
-  const tries = [play(4.5, () => false), play(4.5, () => false), play(30, () => true), play(30, (at) => at === 20), hasRunAlone("steam:10", exe)];
-  const isProved = play(6, (at) => at > 330);
-  const isKnown = [hasRunAlone("steam:10", exe), hasRunAlone("steam:11", exe)];
+  const never = () => false;
+  const always = () => true;
+  const outcomes = {
+    quick: await play(10, never, () => inMenu),
+    message: await play(120, never, () => ({ ...inMenu, hasWindow: false })),
+    launcher: await play(120, never, () => ({ ...inMenu, isDllLoaded: false })),
+    unreadable: await play(120, always, () => inMenu),
+    before: hasRunAlone("steam:10", exe),
+    opensSteam: await play(40, (at) => at > 20, () => inMenu),
+    served: await play(20, always, () => ({ ...inMenu, isServedBySteam: true })),
+    isNeeded: needsSteam("steam:10", exe) && !hasRunAlone("steam:10", exe),
+    ignored: await play(20, always, () => ({ ...inMenu, isServedBySteam: false })),
+    slow: await play(40, never, (at) => ({ ...inMenu, hasWindow: at > 30 })),
+    menu: await play(16, never, () => inMenu),
+    isKnown: hasRunAlone("steam:10", exe) && !needsSteam("steam:10", exe) && !hasRunAlone("steam:11", exe),
+  };
   await fs.writeFile(exe, program(64, "atualizado"));
-  const isStale = hasRunAlone("steam:10", exe);
-  test("só uma partida inteira com a Steam fechada prova que o jogo não depende dela", () => {
-    assert.deepEqual(tries, [false, false, false, false, false]);
-    assert.equal(isProved, true);
-    assert.deepEqual(isKnown, [true, false]);
-    assert.equal(isStale, false);
+  outcomes.isStale = hasRunAlone("steam:10", exe);
+  test("15 segundos no menu provam que o jogo roda sem a Steam; uma caixa de erro parada, não", () => {
+    assert.deepEqual(outcomes, {
+      quick: "unknown", message: "unknown", launcher: "unknown", unreadable: "unknown", before: false,
+      opensSteam: "needs-steam", served: "needs-steam", isNeeded: true,
+      ignored: "alone", slow: "alone", menu: "alone", isKnown: true, isStale: false,
+    });
   });
+  if (process.platform === "win32") {
+    // O Windows não deixa gravar num arquivo que um programa aberto carregou: vale igual para programa e DLL.
+    const copy = path.join(folder, "aberto.exe");
+    await fs.copyFile(path.join(process.env.SystemRoot, "System32", "PING.EXE"), copy);
+    const wasInUse = isInUse(copy);
+    const holder = spawn(copy, ["-n", "60", "127.0.0.1"], { stdio: ["ignore", "pipe", "ignore"] });
+    await new Promise((resolve) => holder.stdout.once("data", resolve));
+    const seen = [isInUse(copy), isBusy(copy)];
+    holder.kill();
+    await new Promise((resolve) => holder.once("exit", resolve));
+    test("um arquivo carregado por um programa aberto é reconhecido", () => assert.deepEqual([wasInUse, ...seen], [false, true, true]));
+  }
 
   // A original é antiga, sai sem cópia, e o jogo é aberto logo em seguida.
   await look({ "jogo.exe": program(32), "steam_api.dll": valve(32, OLD), "steam_appid.txt": "10" });

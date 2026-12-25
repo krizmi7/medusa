@@ -285,13 +285,26 @@ pub fn replace_other_copy(quit_arg: &str) -> bool {
     }
 }
 
+/// Janela que um programa aberto mostra: "window" (a dele), "dialog" (parado numa caixa de mensagem) ou "none".
+pub fn window_kind(exe: &str) -> &'static str {
+    #[cfg(windows)]
+    {
+        windows_impl::window_kind(exe)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = exe;
+        "none"
+    }
+}
+
 #[cfg(windows)]
 mod windows_impl {
     use std::ffi::OsStr;
     use std::os::windows::ffi::{OsStrExt, OsStringExt};
     use std::path::Path;
 
-    use windows_sys::Win32::Foundation::{CloseHandle, HWND, WAIT_OBJECT_0};
+    use windows_sys::Win32::Foundation::{CloseHandle, BOOL, HWND, LPARAM, WAIT_OBJECT_0};
     use windows_sys::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED, COINIT_DISABLE_OLE1DDE};
     use windows_sys::Win32::System::Power::{SetThreadExecutionState, ES_CONTINUOUS, ES_DISPLAY_REQUIRED, ES_SYSTEM_REQUIRED};
     use windows_sys::Win32::System::Threading::{
@@ -424,6 +437,60 @@ mod windows_impl {
         }
     }
 
+    /// Caminho do programa de um processo.
+    fn image_of(pid: u32) -> Option<std::path::PathBuf> {
+        unsafe {
+            let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+            if process.is_null() {
+                return None;
+            }
+            let mut buffer = vec![0u16; 32_768];
+            let mut size = buffer.len() as u32;
+            let ok = QueryFullProcessImageNameW(process, 0, buffer.as_mut_ptr(), &mut size);
+            CloseHandle(process);
+            (ok != 0).then(|| std::ffi::OsString::from_wide(&buffer[..size as usize]).into())
+        }
+    }
+
+    struct WindowSearch {
+        exe: String,
+        kind: &'static str,
+    }
+
+    unsafe extern "system" fn visit_window(hwnd: HWND, param: LPARAM) -> BOOL {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{GetClassNameW, IsWindowVisible};
+        unsafe {
+            let search = &mut *(param as *mut WindowSearch);
+            if IsWindowVisible(hwnd) == 0 {
+                return 1;
+            }
+            let mut pid = 0u32;
+            GetWindowThreadProcessId(hwnd, &mut pid);
+            let is_game = image_of(pid).is_some_and(|path| path.to_string_lossy().to_lowercase() == search.exe);
+            if !is_game {
+                return 1;
+            }
+            let mut class = [0u16; 32];
+            let size = GetClassNameW(hwnd, class.as_mut_ptr(), class.len() as i32).max(0) as usize;
+            // Classe das caixas de mensagem do Windows. Uma aberta vale mais que a janela atrás dela.
+            if String::from_utf16_lossy(&class[..size]) == "#32770" {
+                search.kind = "dialog";
+                return 0;
+            }
+            search.kind = "window";
+            1
+        }
+    }
+
+    pub fn window_kind(exe: &str) -> &'static str {
+        use windows_sys::Win32::UI::WindowsAndMessaging::EnumWindows;
+        let mut search = WindowSearch { exe: exe.to_lowercase(), kind: "none" };
+        unsafe {
+            EnumWindows(Some(visit_window), &mut search as *mut WindowSearch as LPARAM);
+        }
+        search.kind
+    }
+
     /// Janela invisível do tauri-plugin-single-instance (identifier do tauri.conf.json + "-sic"/"-siw").
     fn running_copy() -> Option<(u32, std::path::PathBuf)> {
         let class = wide(OsStr::new("org.medusa.launcher-sic"));
@@ -435,15 +502,7 @@ mod windows_impl {
             }
             let mut pid = 0u32;
             GetWindowThreadProcessId(window, &mut pid);
-            let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
-            if process.is_null() {
-                return None;
-            }
-            let mut buffer = vec![0u16; 32_768];
-            let mut size = buffer.len() as u32;
-            let ok = QueryFullProcessImageNameW(process, 0, buffer.as_mut_ptr(), &mut size);
-            CloseHandle(process);
-            (ok != 0).then(|| (pid, std::ffi::OsString::from_wide(&buffer[..size as usize]).into()))
+            image_of(pid).map(|path| (pid, path))
         }
     }
 

@@ -164,3 +164,13 @@ export function healMissingDll(game: string): boolean {
     )
   );
 }
+
+/** Um programa aberto está com a DLL carregada. */
+export function isBusy(file: string) {
+  try {
+    fs.closeSync(fs.openSync(file, "r+"));
+    return false;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === "EBUSY";
+  }
+}

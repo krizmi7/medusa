@@ -488,6 +488,10 @@ fn handle_call(host: &'static Host, id: u64, method: &str, args: Value) {
             // Toolhelp + GetProcessMemoryInfo: rápido, mas fora da thread do evento por garantia.
             std::thread::spawn(move || host.ret(id, Ok(crate::memory::metrics())));
         }
+        "proc.windows" => {
+            let exe = str_arg(&args, "exe").to_string();
+            std::thread::spawn(move || host.ret(id, Ok(json!(native::window_kind(&exe)))));
+        }
         "clipboard.write" => host.ret(id, native::clipboard_write(app, str_arg(&args, "text"))),
         "notify" => host.ret(id, native::notify(app, &args)),
         "power.set" => {
