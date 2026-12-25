@@ -15,6 +15,7 @@ import { CommonRedistManager } from "@main/services/common-redist-manager";
 import { needsVersionSwap, prepareVersionSaves } from "@main/services/game-versions";
 import { ensureEmulatorAchievements } from "@main/services/achievements/emulator-setup";
 import { useStoredDll } from "@main/services/achievements/achievement-tracking";
+import { awaitGalaxy } from "@main/services/achievements/galaxy-service";
 // Import estático de propósito: se este módulo só fosse carregado por import(), o empacotador criaria
 // um pedaço compartilhado com o banco/logger que roda ANTES de bootstrap-paths e a Medusa abriria
 // a pasta de dados errada (ver bootstrap-paths.ts).
@@ -340,6 +341,8 @@ const performLaunch = async (options: LaunchGameOptions): Promise<boolean> => {
       ),
       new Promise((resolve) => setTimeout(resolve, 8000)),
     ]);
+    // Jogo da GOG: a Medusa já precisa estar atendendo quando ele procurar o Galaxy.
+    await awaitGalaxy({ ...game, executablePath: parsedPath }).catch((error) => logger.warn("Conquistas: GOG", error));
   }
 
 

@@ -50,7 +50,10 @@ onde veio a prova:
 
 - **Steam:** lida da cópia que a Steam guarda no seu PC.
 - **Goldberg/Emulador:** lida dos arquivos do emulador que já está no jogo. Se um jogo só entrega as conquistas à Steam, mas roda sem ela, a Medusa pode usar a DLL do Goldberg que você guardou em **Configurações → Compatibilidade → Conquistas**. A original fica na pasta do jogo, e a página do jogo tem a opção de voltar a ela. A Medusa não baixa essa DLL. A Medusa aplica sozinha. O que foi instalado pela Steam, ou só abre com ela, fica como está.
-- **Local da Medusa:** comprovada pelo save. Funciona em:
+- **Local da Medusa:** comprovada pelo save ou avisada pelo próprio jogo. Funciona em:
+  - **jogos da GOG** com uma versão recente da DLL dela: enquanto o jogo está aberto, a Medusa atende no lugar do GOG
+    Galaxy e recebe as conquistas direto do jogo, sem conta e sem trocar arquivos. Se o GOG Galaxy estiver aberto, ele
+    continua recebendo. A página do jogo tem a opção de desligar;
   - **qualquer jogo de RPG Maker** (XP, VX, VX Ace, MV, MZ) com conquistas na Steam: "derrotar X" vira a vitória na
     batalha contra X (uma marca que o jogo grava só quando você vence) e "obter X" vira ter o item X no inventário;
   - **jogos que guardam o próprio registro de conquistas**: o arquivo `persistent` do Ren'Py, o registro do Windows

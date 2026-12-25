@@ -184,6 +184,17 @@ function goldberg(data: unknown): FileAchievement[] {
   return list;
 }
 
+/** Nemirtingas (GOG): { "NOME": { "unlock_time": 1700000000 } }, com -1 enquanto está bloqueada. */
+function nemirtingas(data: unknown): FileAchievement[] {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return [];
+  const entries = Object.entries(data as Record<string, unknown>);
+  return entries.flatMap(([name, item]) => {
+    const time = (item as { unlock_time?: unknown } | null)?.unlock_time;
+    if (!name || time === undefined) return [];
+    return [{ name, unlockTime: seconds(time) || null }];
+  });
+}
+
 /** SKIDROW: [Achievements] NOME=1@...@data */
 function skidrow(text: string): FileAchievement[] {
   const section = iniSections(text).get("Achievements") ?? {};
@@ -252,25 +263,33 @@ function smartSteamEmu(data: Buffer): FileAchievement[] {
   }).flatMap(({ isStat, ...item }) => (isStat ? [] : [item]));
 }
 
+interface SteamItem {
+  bAchieved?: boolean;
+  strID?: string;
+  rtUnlocked?: number;
+}
+
 type SteamCache = [
   string,
   {
     data?: {
-      vecHighlight?: {
-        bAchieved?: boolean;
-        strID?: string;
-        rtUnlocked?: number;
-      }[];
+      vecHighlight?: SteamItem[];
+      vecAchievedHidden?: SteamItem[];
     };
   },
 ][];
 
 function steamCache(data: unknown): FileAchievement[] {
   if (!Array.isArray(data)) return [];
-  const list =
-    (data as SteamCache).find(([key]) => key === "achievements")?.[1]?.data
-      ?.vecHighlight ?? [];
-  return list.flatMap((item) =>
+  const lists = (data as SteamCache).find(([key]) => key === "achievements")?.[1]
+    ?.data;
+  // As secretas já desbloqueadas ficam numa lista à parte; a mesma conquista pode estar nas duas.
+  const list = new Map(
+    [...(lists?.vecAchievedHidden ?? []), ...(lists?.vecHighlight ?? [])].map(
+      (item) => [item.strID, item]
+    )
+  );
+  return [...list.values()].flatMap((item) =>
     item.strID
       ? [
           {
@@ -296,12 +315,15 @@ export function readFormat(
     case Cracker.goldberg:
     case Cracker.empress:
       return goldberg(JSON.parse(text));
+    case Cracker.nemirtingasGalaxy:
+      return nemirtingas(JSON.parse(text));
     case Cracker.Steam:
       return steamCache(JSON.parse(text));
     case Cracker.codex:
     case Cracker.rune:
     case Cracker.onlineFix:
     case Cracker.creamAPI:
+    case Cracker.universeLan:
       return fromSections(text, plain);
     case Cracker.rld:
       return fromSections(text, hexadecimal);

@@ -8,7 +8,7 @@ export const ACHIEVEMENT_ORIGINS: Record<
 > = {
   "medusa-local": {
     label: msg("Local da Medusa"),
-    hint: msg("comprovada pelo save"),
+    hint: msg("comprovada pelo save ou pelo jogo"),
     tone: "medusa",
   },
   goldberg: {

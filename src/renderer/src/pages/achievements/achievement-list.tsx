@@ -27,7 +27,7 @@ const rarityLabel = (percent?: number) => {
 
 /** De onde veio a prova. Sem etiqueta: registrada antes de a Medusa guardar a origem. */
 const ORIGIN: Record<AchievementOrigin, { text: string; hint: string }> = {
-  "medusa-local": { text: msg("Local da Medusa"), hint: msg("Comprovada pelo save do jogo.") },
+  "medusa-local": { text: msg("Local da Medusa"), hint: msg("Comprovada pelo save ou avisada pelo próprio jogo.") },
   goldberg: { text: "Goldberg", hint: msg("Registrada pelo emulador Goldberg. Não vai para a sua conta Steam.") },
   emulador: { text: msg("Emulador"), hint: msg("Lida do arquivo de um emulador. Não vai para a sua conta Steam.") },
   "steam-importado": { text: "Steam", hint: msg("Cópia do que a Steam guarda no PC.") },

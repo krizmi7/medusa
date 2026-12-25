@@ -291,6 +291,23 @@ export const getAlternativeObjectIds = (objectId: string) => {
   return [objectId];
 };
 
+/** Jogos da GOG com um emulador no lugar da DLL dela: os arquivos usam o número do jogo na GOG. */
+function gogEmulatorFiles(game: Game, folders: string[]): AchievementFile[] {
+  const id = inspectInstall(game).gog?.gameId;
+  const prefix = Wine.getEffectivePrefixPath(game.winePrefixPath, game.objectId) ?? "";
+  const data = path.join("UniverseLANData", "Achievements.ini");
+  const files = folders.map((folder) => ({ type: Cracker.universeLan, filePath: path.join(prefix, folder, data) }));
+  if (!id) return files;
+  files.push({ type: Cracker.universeLan, filePath: path.join(prefix, localAppData, "UniverseLAN", id, data) });
+  // Uma pasta por usuário do emulador.
+  const users = path.join(prefix, appData, "NemirtingasGalaxyEmu");
+  const names = fs.existsSync(users) ? fs.readdirSync(users) : [];
+  return [
+    ...files,
+    ...names.map((name) => ({ type: Cracker.nemirtingasGalaxy, filePath: path.join(users, name, id, "achievements.json") })),
+  ];
+}
+
 export const findAchievementFiles = (game: Game) => {
   const achievementFiles: AchievementFile[] = [];
   const effectiveWinePrefixPath =
@@ -415,6 +432,7 @@ export const findAchievementFileInExecutableDirectory = (
 
   return [
     ...localGoldberg,
+    ...gogEmulatorFiles(game, inspectInstall(game).folders),
     {
       type: Cracker.userstats,
       filePath: path.join(

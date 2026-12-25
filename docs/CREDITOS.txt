@@ -10,4 +10,8 @@ dependências listadas em package.json / yarn.lock, cada um com a sua licença.
 Os componentes recomendados para jogos (.NET, DirectX, Visual C++…) são baixados do repositório
 público do Hydra Launcher (hydralauncher/hydra-common-redist), numa versão fixa e conferida por SHA-256.
 
+As conquistas recebidas direto dos jogos da GOG seguem as definições de domínio público (CC0) de
+https://github.com/Yepoleb/gog_protocols; o projeto Comet (https://github.com/imLinguin/comet, Apache 2.0)
+serviu de referência para o funcionamento. Nenhum código deles foi copiado.
+
 Compilar no Windows: Compilar-Tauri.cmd (ferramentas portáteis; ver docs/COMPILAR.md).

@@ -22,8 +22,11 @@ export interface InstallInfo {
   appIds: string[];
   /** De onde veio cada AppID (para o diagnóstico). */
   appIdSources: Record<string, string>;
-  gog: { gameId: string; name: string | null } | null;
+  /** `clientId`: o número com que o jogo se apresenta ao GOG Galaxy. */
+  gog: { gameId: string; name: string | null; clientId?: string | null } | null;
   galaxySdk: boolean;
+  /** Emulador no lugar da DLL da GOG (UniverseLAN, Nemirtingas). */
+  galaxyEmulator: string | null;
   steamApi: boolean;
   /** Emuladores/cracks reconhecidos pelos arquivos de configuração. */
   emulators: string[];
@@ -124,7 +127,11 @@ const DLL_MARKERS: { label: string; needles: string[] }[] = [
   { label: "SmartSteamEmu", needles: ["SmartSteamEmu"] },
   { label: "CreamAPI", needles: ["cream_api.ini", "CreamAPI"] },
   { label: "OnlineFix", needles: ["OnlineFix"] },
+  { label: "UniverseLAN", needles: ["UniverseLAN"] },
+  { label: "Nemirtingas Galaxy", needles: ["NemirtingasGalaxyEmu"] },
 ];
+/** Os que ficam no lugar da DLL da GOG, e não da Steam. */
+const GALAXY_EMULATORS = ["UniverseLAN", "Nemirtingas Galaxy"];
 interface DllFacts { emulators: string[]; bits: Bits | null; isValve: boolean }
 const UNREAD: DllFacts = { emulators: [], bits: null, isValve: false };
 const dllCache = new Map<string, DllFacts>();
@@ -210,6 +217,7 @@ function inspectNow(game: Pick<Game, "shop" | "objectId" | "executablePath">): I
 
   let gog: InstallInfo["gog"] = null;
   let galaxySdk = false;
+  let galaxyEmulator: string | null = null;
   let steamApi = false;
   const emulators = new Set<string>();
   const goldbergDirs: string[] = [];
@@ -275,14 +283,21 @@ function inspectNow(game: Pick<Game, "shop" | "objectId" | "executablePath">): I
       const index = originalSteamApiDirs.indexOf(dir);
       if (index >= 0) originalSteamApiDirs.splice(index, 1);
     }
-    if (lower.has("galaxy.dll") || lower.has("galaxy64.dll")) galaxySdk = true;
+    for (const entry of entries) {
+      if (!/^galaxy(?:64)?\.dll$/i.test(entry)) continue;
+      galaxySdk = true;
+      const label = readDll(path.join(dir, entry)).emulators.find((name) => GALAXY_EMULATORS.includes(name));
+      if (!label) continue;
+      galaxyEmulator = label;
+      emulators.add(label);
+    }
 
     if (!gog) {
       const info = entries.find((entry) => /^goggame-\d+\.info$/i.test(entry));
       if (info) {
         try {
-          const data = JSON.parse(readText(path.join(dir, info)) ?? "{}") as { gameId?: string; rootGameId?: string; name?: string };
-          gog = { gameId: String(data.rootGameId ?? data.gameId ?? info.replace(/\D/g, "")), name: data.name ?? null };
+          const data = JSON.parse(readText(path.join(dir, info)) ?? "{}") as { gameId?: string; rootGameId?: string; name?: string; clientId?: string };
+          gog = { gameId: String(data.rootGameId ?? data.gameId ?? info.replace(/\D/g, "")), name: data.name ?? null, clientId: data.clientId ? String(data.clientId) : null };
         } catch {
           gog = { gameId: info.replace(/\D/g, ""), name: null };
         }
@@ -294,7 +309,7 @@ function inspectNow(game: Pick<Game, "shop" | "objectId" | "executablePath">): I
   if (isGoldbergNamed && !steamDlls.some(({ isValve }) => isValve)) emulators.add("Goldberg / GSE");
 
   return {
-    executable, folders, appIds, appIdSources, gog, galaxySdk, steamApi, emulators: [...emulators],
+    executable, folders, appIds, appIdSources, gog, galaxySdk, galaxyEmulator, steamApi, emulators: [...emulators],
     goldbergDirs, originalSteamApiDirs, steamDlls, programBits: programBitsOf(executable),
   };
 }

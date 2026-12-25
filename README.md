@@ -98,7 +98,8 @@ A lista oficial de conquistas da Steam do jogo é o gabarito, e nenhuma conquist
 
 - **Steam:** lida da cópia que a Steam guarda no seu PC.
 - **Goldberg/Emulador:** lida dos arquivos do emulador que já está no jogo.
-- **Local da Medusa:** comprovada pelo save, com regras gerais, que valem para qualquer jogo do tipo:
+- **Local da Medusa:** comprovada pelo save ou avisada pelo próprio jogo, com regras gerais, que valem para qualquer jogo do tipo:
+  - **jogos da GOG**: a Medusa recebe a conquista direto do jogo, sem o GOG Galaxy e sem trocar arquivos (versões recentes da DLL da GOG);
   - **RPG Maker** (XP, VX, VX Ace, MV e MZ): "derrotar X" vira a vitória na batalha contra X e "obter X" vira ter o item X no inventário;
   - **jogos que guardam o próprio registro de conquistas**: Ren'Py, Unity (registro do Windows) e saves em JSON, INI ou XML.
 

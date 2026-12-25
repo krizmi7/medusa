@@ -16,6 +16,7 @@ import { INTERVALS } from "@main/constants";
 import { Wine } from "./wine";
 import { NativeAddon } from "./native-addon";
 import { recordSavePlaytime, scheduleAccountSync } from "./libre-account";
+import { awaitGalaxy, finishGalaxy } from "./achievements/galaxy-service";
 import { enableAutoSaveAchievements, settleDependency, watchDependency } from "./achievements/achievement-tracking";
 import { notifyRenderer } from "./achievements/merge-achievements";
 
@@ -311,6 +312,7 @@ export const watchProcesses = async () => {
         onOpenGame(game);
       }
       watchDependency(game, isSteamOpen, performance.now());
+      void awaitGalaxy(game, true).catch((error) => logger.warn("Conquistas: GOG", game.title, error));
     } else if (gamesPlaytime.has(gameKey)) {
       // Um instante sem o processo (troca de janela, snapshot incompleto, launcher que reabre o
       // jogo) não fecha a sessão: só depois de CLOSE_TICKS verificações seguidas sem ele.
@@ -529,6 +531,7 @@ const onCloseGame = (game: Game) => {
   const now = performance.now();
   const gamePlaytime = gamesPlaytime.get(gameKey)!;
   gamesPlaytime.delete(gameKey);
+  finishGalaxy(game);
   void settleDependency(game).catch((error) => logger.warn("Conquistas: DLL mod ao fechar", game.title, error));
   PowerSaveBlockerManager.markGameClosed(gameKey);
   WindowManager.notificationGameClosed(gameKey);

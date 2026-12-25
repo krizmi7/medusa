@@ -212,6 +212,7 @@ interface TrackingReport {
   title: string;
   detail: string;
   modDll?: "applied" | "off";
+  galaxy?: "on" | "off";
   sources: { label: string; path: string; found: boolean }[];
   appIds: { id: string; source: string }[];
   coverage?: { detectable: number; total: number };
@@ -230,7 +231,7 @@ interface TrackingReport {
 export const ORIGIN_TEXT: Record<string, { label: string; hint: string }> = {
   "medusa-local": {
     label: msg("Local da Medusa"),
-    hint: msg("Liberadas pelo Medusa a partir do save. Contam no seu perfil; não vão para a Steam."),
+    hint: msg("Comprovadas pelo save ou avisadas pelo próprio jogo à Medusa. Contam no seu perfil; não vão para a Steam."),
   },
   goldberg: {
     label: "Goldberg",
@@ -271,11 +272,11 @@ function AchievementTracking({ shop, objectId, refreshKey }: Readonly<{ shop: st
   }, [shop, objectId, refreshKey, asked]);
   if (!report) return null;
 
-  const switchDll = () => {
+  const change = (route: string, use: boolean, failure: string) => {
     setIsBusy(true);
     window.electron.hydraApi
-      .post("/local/mod-dll/game", { data: { shop, objectId, use: report.modDll === "off" } })
-      .catch((error) => showErrorToast(l("Não foi possível trocar a DLL"), lmsg(error instanceof Error ? error.message : String(error))))
+      .post(route, { data: { shop, objectId, use } })
+      .catch((error) => showErrorToast(failure, lmsg(error instanceof Error ? error.message : String(error))))
       .finally(() => {
         setIsBusy(false);
         setAsked((count) => count + 1);
@@ -319,8 +320,13 @@ function AchievementTracking({ shop, objectId, refreshKey }: Readonly<{ shop: st
             )}
 
           {report.modDll && (
-            <button type="button" className="game-panel__tracking-action" disabled={isBusy} onClick={switchDll}>
+            <button type="button" className="game-panel__tracking-action" disabled={isBusy} onClick={() => change("/local/mod-dll/game", report.modDll === "off", l("Não foi possível trocar a DLL"))}>
               {report.modDll === "applied" ? l("Voltar à DLL original") : l("Usar o Goldberg")}
+            </button>
+          )}
+          {report.galaxy && (
+            <button type="button" className="game-panel__tracking-action" disabled={isBusy} onClick={() => change("/local/galaxy/game", report.galaxy === "off", l("Não foi possível mudar agora"))}>
+              {report.galaxy === "on" ? l("Desligar neste jogo") : l("Receber as conquistas")}
             </button>
           )}
           {(shown.length > 0 || report.appIds.length > 0) && (

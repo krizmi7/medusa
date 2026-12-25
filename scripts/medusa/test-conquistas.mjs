@@ -13,7 +13,7 @@ const dir = await fs.mkdtemp(path.join(os.tmpdir(), "medusa-conquistas-"));
 const outfile = path.join(dir, "lista.mjs");
 await esbuild.build({
   stdin: {
-    contents: ["unlocked-list", "achievement-code", "steam-dll", "game-identity", "emulator-setup", "mod-dll", "runs-alone", "achievement-formats", "parse-achievement-file"].map((name) => `export * from "./${name}";`).join("\n") + '\nexport { Cracker } from "@shared";',
+    contents: ["unlocked-list", "achievement-code", "steam-dll", "game-identity", "emulator-setup", "mod-dll", "runs-alone", "achievement-formats", "parse-achievement-file", "galaxy-messages"].map((name) => `export * from "./${name}";`).join("\n") + '\nexport { Cracker } from "@shared";',
     resolveDir: path.join(root, "src", "main", "services", "achievements"), loader: "ts",
   },
   tsconfig: path.join(root, "tsconfig.node.json"), bundle: true, format: "esm", platform: "node", outfile, logLevel: "error",
@@ -33,7 +33,7 @@ await esbuild.build({
 });
 process.env.MEDUSA_TESTE = await fs.mkdtemp(path.join(os.tmpdir(), "medusa-dados-"));
 const {
-  Cracker, ReadFiles, isUnreadable, namesFromCodes, parseAchievementFile, readFormat, allowUnknownStats, citesAchievements, ensureEmulatorAchievements, applyDll, explainUntracked, healMissingDll,
+  Cracker, GalaxyReader, galaxyTalk, ownerOf, ReadFiles, isUnreadable, namesFromCodes, parseAchievementFile, readFormat, allowUnknownStats, citesAchievements, ensureEmulatorAchievements, applyDll, explainUntracked, healMissingDll,
   deliversToSteam, finishWatching, hasRunAlone, inspectInstall, isBusy, isInUse, mergeUnlocked, needsSteam, watchAlone, neededDll, normalizeUnlocked, readAchievementCode, recordOf, removeDll,
   restoreOriginal, storeDll, storedDlls, uniteFromDrive, useGoldbergAgain,
 } = await import(pathToFileURL(outfile).href);
@@ -328,6 +328,89 @@ const T = Date.UTC(2026, 0, 1);
   await fs.rm(file);
   test("arquivo que não dá para entender é avisado, e deixa de ser quando volta ao normal", () => {
     assert.deepEqual([broken.length, wasUnreadable, fixed.length, isStill], [0, true, 1, false]);
+  });
+}
+
+{
+  // As mensagens abaixo têm o formato que a DLL original da GOG (1.152.8) usou nos testes.
+  const pack = (type, body, request) => {
+    const header = Buffer.from([8, 1, 16, type, 24, body.length, 32, request]);
+    return Buffer.concat([Buffer.from([0, header.length]), header, body]);
+  };
+  const text = (id, value) => Buffer.concat([Buffer.from([(id << 3) | 2, value.length]), Buffer.from(value)]);
+  const unlockBody = (id, time) => {
+    const body = Buffer.alloc(14);
+    body[0] = 9; body.writeBigUInt64LE(BigInt(id), 1);
+    body[9] = 21; body.writeUInt32LE(time, 10);
+    return body;
+  };
+  const asked = [], unlocked = [];
+  const answer = galaxyTalk(async (clientId) => {
+    asked.push(clientId);
+    return clientId !== "50" ? null : {
+      userName: "Medusa",
+      achievements: async () => [
+        { name: "ACH_1", displayName: "Um", description: "ação", unlockTime: null },
+        { name: "ACH_2", displayName: "Dois", description: "", unlockTime: T },
+      ],
+      unlock: (name, time) => unlocked.push([name, time]),
+    };
+  });
+  const all = Buffer.concat([pack(3, text(1, "50"), 7), pack(23, Buffer.alloc(0), 8), pack(25, unlockBody(1000, 1700000000), 9), pack(25, unlockBody(5000, 1700000000), 10), pack(31, Buffer.alloc(0), 11)]);
+  // Um byte por vez: a rede pode entregar em pedaços de qualquer tamanho.
+  const reader = new GalaxyReader();
+  const messages = [...all].flatMap((byte) => reader.push(Buffer.from([byte])));
+  const replies = [];
+  for (const message of messages) replies.push(await answer(message));
+  const heads = new GalaxyReader().push(Buffer.concat(replies));
+  const refused = await galaxyTalk(async () => null)(messages[0]);
+  const early = await galaxyTalk(async () => null)(messages[2]);
+  test("GOG: o jogo entra sem conta, recebe a lista e só a conquista que ele avisa é registrada", () => {
+    assert.deepEqual(messages.map(({ type, request }) => [type, request]), [[3, 7], [23, 8], [25, 9], [25, 10], [31, 11]]);
+    assert.deepEqual(asked, ["50"]);
+    assert.deepEqual(heads.map(({ type }) => type), [4, 24, 26, 26, 32]);
+    // O campo 1 da entrada é o código de uma conta: nunca é enviado.
+    assert.equal(heads[0].body[0], 16);
+    for (const name of ["ACH_1", "ACH_2", "ação"]) assert.ok(heads[1].body.includes(name));
+    assert.deepEqual(unlocked, [["ACH_1", 1700000000000]]);
+    assert.equal(new GalaxyReader().push(refused)[0].body.length, 0);
+    assert.equal(new GalaxyReader().push(early)[0].body.length, 0);
+  });
+  test("GOG: mensagem estranha é recusada, sem travar", () => {
+    assert.throws(() => new GalaxyReader().push(Buffer.from([0, 2, 0xff, 0xff])));
+    assert.throws(() => new GalaxyReader().push(Buffer.from([0, 9, 8, 1, 16, 3, 24, 0xff, 0xff, 0xff, 0x7f])));
+  });
+  test("GOG: o número diz de que jogo é; na dúvida entre dois, de nenhum", () => {
+    const a = { clientId: "1" }, b = { clientId: null }, c = { clientId: null };
+    assert.equal(ownerOf([a, b], "1"), a);
+    assert.equal(ownerOf([a, b], "9"), b);
+    assert.equal(ownerOf([a], "9"), null);
+    assert.equal(ownerOf([a, b, c], "9"), null);
+  });
+  test("emuladores da GOG e conquistas secretas da cópia da Steam são lidos", () => {
+    const read = (type, data) => readFormat(type, Buffer.from(typeof data === "string" ? data : JSON.stringify(data)));
+    assert.deepEqual(read(Cracker.universeLan, "[A]\nDescription=\nUnlocked=true\nUnlockTime=1700000000\n[B]\nUnlocked=false\nUnlockTime=0\n"),
+      [{ name: "A", unlockTime: 1700000000000 }, { name: "B", unlockTime: null }]);
+    assert.deepEqual(read(Cracker.nemirtingasGalaxy, { A: { unlock_time: 1700000000 }, B: { unlock_time: -1 }, C: {} }),
+      [{ name: "A", unlockTime: 1700000000000 }, { name: "B", unlockTime: null }]);
+    const item = (strID, bAchieved = true) => ({ strID, bAchieved, rtUnlocked: 1700000000 });
+    const steam = [["achievements", { data: { vecHighlight: [item("A")], vecAchievedHidden: [item("A"), item("SECRETA")], vecUnachieved: [item("C", false)] } }]];
+    assert.deepEqual(read(Cracker.Steam, steam).map(({ name }) => name).sort(), ["A", "SECRETA"]);
+  });
+
+  const folder = await fs.mkdtemp(path.join(os.tmpdir(), "medusa-gog-"));
+  const inspect = async (dll) => {
+    await fs.writeFile(path.join(folder, "jogo.exe"), "x");
+    await fs.writeFile(path.join(folder, "Galaxy64.dll"), dll);
+    await fs.writeFile(path.join(folder, "goggame-1.info"), JSON.stringify({ gameId: "1", clientId: 50 }));
+    return inspectInstall({ shop: "steam", objectId: "10", executablePath: path.join(folder, "jogo.exe") }, true);
+  };
+  const official = await inspect("GOG Galaxy Library");
+  const emulated = await inspect("UniverseLAN Client, com outro tamanho");
+  await fs.rm(folder, { recursive: true, force: true });
+  test("GOG: a DLL dela é diferenciada da de um emulador", () => {
+    assert.deepEqual([official.galaxySdk, official.galaxyEmulator, official.gog.clientId], [true, null, "50"]);
+    assert.deepEqual([emulated.galaxyEmulator, emulated.emulators], ["UniverseLAN", ["UniverseLAN"]]);
   });
 }
 
