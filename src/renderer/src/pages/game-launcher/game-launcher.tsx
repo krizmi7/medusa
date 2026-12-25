@@ -304,7 +304,7 @@ export default function GameLauncher() {
             </button>
           )}
         </div>
-        <SerpentProgress target={Math.min(1, reached)} isMoving={busy} />
+        <SerpentProgress target={Math.min(1, reached)} />
         <ol className="game-launcher__steps">
           {steps.map(({ id, label }, at) => {
             const state = at < stepIndex ? "done" : at === stepIndex ? "current" : "next";

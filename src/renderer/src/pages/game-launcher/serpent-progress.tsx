@@ -3,8 +3,6 @@ import { useEffect, useRef } from "react";
 interface SerpentProgressProps {
   /** Até onde a serpente vai, de 0 a 1. */
   target: number;
-  /** Ondulando; parada, ela se estica. */
-  isMoving: boolean;
 }
 
 const FRAME_MS = 1000 / 40;
@@ -23,8 +21,6 @@ const colorOf = (element: Element, name: string) =>
 interface Pose {
   /** Posição da cabeça, de 0 a 1. */
   head: number;
-  /** De 0 (esticada) a 1 (ondulando). */
-  wave: number;
   time: number;
 }
 
@@ -59,7 +55,7 @@ function paint(canvas: HTMLCanvasElement, pose: Pose) {
     const share = Math.min(1, x / Math.max(end, 60));
     const phase =
       ((x - end) / WAVE_LENGTH) * Math.PI * 2 + pose.time * SWIM_SPEED;
-    return middle + Math.sin(phase) * WAVE_HEIGHT * pose.wave * share;
+    return middle + Math.sin(phase) * WAVE_HEIGHT * share;
   };
 
   // Um corpo só, que engrossa da cauda até a cabeça.
@@ -82,7 +78,7 @@ function paint(canvas: HTMLCanvasElement, pose: Pose) {
   context.rotate(Math.atan2(heightAt(end + 1) - heightAt(end - 1), 2));
   // A língua, num estalo de vez em quando.
   const flick = pose.time % 1.7;
-  if (pose.wave > 0.5 && flick < 0.22) {
+  if (flick < 0.22) {
     const reach = HEAD + 3 + Math.sin((flick / 0.22) * Math.PI) * 5;
     context.strokeStyle = accent;
     context.lineWidth = 1;
@@ -107,35 +103,23 @@ function paint(canvas: HTMLCanvasElement, pose: Pose) {
   context.restore();
 }
 
-/** Progresso da abertura do jogo: a serpente anda conforme as etapas terminam. */
-export function SerpentProgress({
-  target,
-  isMoving,
-}: Readonly<SerpentProgressProps>) {
+/**
+ * Progresso da abertura do jogo: a serpente anda conforme as etapas terminam e continua nadando até a janela
+ * fechar. Ela se mexe também com as animações do Windows desligadas: é o que mostra que a Medusa não travou.
+ */
+export function SerpentProgress({ target }: Readonly<SerpentProgressProps>) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const poseRef = useRef<Pose>({ head: 0, wave: 1, time: 0 });
+  const targetRef = useRef(target);
+  targetRef.current = target;
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const pose = poseRef.current;
 
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      Object.assign(pose, { head: target, wave: 0 });
-      paint(canvas, pose);
-      return;
-    }
-
+    const pose: Pose = { head: 0, time: 0 };
     let frame = 0;
     let last = 0;
     const tick = (now: number) => {
-      const isSettled =
-        !isMoving && pose.wave < 0.01 && Math.abs(target - pose.head) < 0.002;
-      if (isSettled) {
-        Object.assign(pose, { head: target, wave: 0 });
-        paint(canvas, pose);
-        return;
-      }
       frame = requestAnimationFrame(tick);
       if (now - last < FRAME_MS - 2) return;
 
@@ -145,13 +129,12 @@ export function SerpentProgress({
       // Avança a cada braçada, em vez de deslizar sempre igual.
       const stroke = 0.9 + 0.7 * Math.sin(pose.time * SWIM_SPEED);
       pose.head +=
-        (target - pose.head) * Math.min(1, delta * (isMoving ? stroke : 5));
-      pose.wave += ((isMoving ? 1 : 0) - pose.wave) * Math.min(1, delta * 4);
+        (targetRef.current - pose.head) * Math.min(1, delta * stroke);
       paint(canvas, pose);
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [target, isMoving]);
+  }, []);
 
   return (
     <canvas
