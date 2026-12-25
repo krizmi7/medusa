@@ -13,6 +13,7 @@ import { HashRouter, Route, Routes } from "react-router-dom";
 import "@fontsource/noto-sans/400.css";
 import "@fontsource/noto-sans/500.css";
 import "@fontsource/noto-sans/700.css";
+import "@fontsource/space-grotesk/700.css";
 
 // "?inline": como CSS comum, estes estilos seriam movidos para um arquivo compartilhado, que a interface
 // principal carregaria antes dos componentes — e a ordem dos estilos dela mudaria.

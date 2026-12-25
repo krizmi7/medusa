@@ -1,6 +1,5 @@
 import type { GameShop } from "@types";
 
-import Color from "color";
 import i18next from "i18next";
 import { v4 as uuidv4 } from "uuid";
 import { THEME_WEB_STORE_URL } from "./constants";
@@ -54,9 +53,6 @@ export const buildGameAchievementPath = (
 
   return `/achievements/?${searchParams.toString()}`;
 };
-
-export const darkenColor = (color: string, amount: number, alpha: number = 1) =>
-  new Color(color).darken(amount).alpha(alpha).toString();
 
 export const injectCustomCss = (
   css: string,

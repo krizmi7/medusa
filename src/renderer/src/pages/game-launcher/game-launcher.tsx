@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ClockIcon, TrophyIcon, ToolsIcon } from "@renderer/components/icons";
+import { CheckIcon, ClockIcon, TrophyIcon, ToolsIcon } from "@renderer/components/icons";
+import { MedusaEyes } from "@renderer/components/medusa-logo/medusa-eyes";
 import { MAX_MINUTES_TO_SHOW_IN_PLAYTIME } from "@renderer/constants";
-import { darkenColor } from "@renderer/helpers";
 import { logger } from "@renderer/logger";
-import { average } from "color.js";
 import type { Game, GameShop, ShopAssets } from "@types";
 import "./game-launcher.scss";
 import { l, lmsg } from "@shared/l";
+import { SerpentProgress } from "./serpent-progress";
 
 type PreflightStatus = "idle" | "checking" | "downloading" | "installing" | "complete" | "error";
 
@@ -50,20 +50,17 @@ const firstOk = async (urls: string[]) => (await Promise.all(urls.map((url) => p
 
 /**
  * Escolhe as imagens da tela pelo formato real:
- *  - fundo: a arte larga (hero) com boa resolução; sem ela, qualquer imagem larga; sem nenhuma, a capa
- *    ou o ícone desfocados (modo "blur"), nunca uma imagem pequena ampliada nítida;
- *  - miniatura: capa vertical > ícone quadrado > imagem larga, cada uma na caixa do seu formato;
+ *  - arte: a larga (hero) com boa resolução; sem ela, qualquer imagem larga; sem nenhuma, a capa ou o
+ *    ícone desfocados (modo "blur"), nunca uma imagem pequena ampliada nítida;
  *  - logo: o logo do jogo, se existir (senão o título em texto).
  */
 function useLauncherArt(game: Game | null, assets: ShopAssets | null, shop: GameShop | null, objectId: string | null) {
   const [art, setArt] = useState<{
     backdrop: Probed | null;
     backdropMode: "hero" | "blur" | "none";
-    thumb: Probed | null;
-    thumbShape: Shape | null;
     logo: Probed | null;
     done: boolean;
-  }>({ backdrop: null, backdropMode: "none", thumb: null, thumbShape: null, logo: null, done: false });
+  }>({ backdrop: null, backdropMode: "none", logo: null, done: false });
 
   // Jogo adicionado pelo .exe: usa as artes do jogo da Steam ligado a ele (libreSteamAppId).
   const steamId = shop === "steam" ? objectId : game?.libreSteamAppId ?? null;
@@ -86,15 +83,9 @@ function useLauncherArt(game: Game | null, assets: ShopAssets | null, shop: Game
       const wideGood = (image: Probed) => shapeOf(image) === "wide" && image.width >= 600;
       const backdrop = heroOk.find(wideGood) ?? all.find(wideGood) ?? all.find((image) => shapeOf(image) === "wide") ?? null;
       const blurSource = backdrop ? null : coverOk[0] ?? iconOk[0] ?? null;
-      const portrait = coverOk.find((image) => shapeOf(image) === "portrait") ?? null;
-      const square = iconOk.find((image) => shapeOf(image) === "square" && image.width >= 32) ?? null;
-      const wideThumb = wideOk.find((image) => shapeOf(image) === "wide") ?? null;
-      const thumb = portrait ?? square ?? wideThumb ?? null;
       setArt({
         backdrop: backdrop ?? blurSource,
         backdropMode: backdrop ? "hero" : blurSource ? "blur" : "none",
-        thumb,
-        thumbShape: thumb ? shapeOf(thumb) : null,
         logo: logoOk.find((image) => image.width >= 64) ?? null,
         done: true,
       });
@@ -126,7 +117,6 @@ export default function GameLauncher() {
   const [game, setGame] = useState<Game | null>(null);
   const [gameAssets, setGameAssets] = useState<ShopAssets | null>(null);
   const [loadedInfo, setLoadedInfo] = useState(false);
-  const [accentColor, setAccentColor] = useState<string | null>(null);
   const [windowShown, setWindowShown] = useState(false);
   const [isMainWindowOpen, setIsMainWindowOpen] = useState(false);
   const [preflightStatus, setPreflightStatus] = useState<PreflightStatus>("idle");
@@ -198,23 +188,6 @@ export default function GameLauncher() {
   const art = useLauncherArt(loadedInfo ? game : null, loadedInfo ? gameAssets : null, shop, objectId);
   const artDone = art.done || (loadedInfo && !game && !gameAssets);
 
-  // Cor de destaque (fundo quando não há arte larga): média da miniatura ou do fundo.
-  useEffect(() => {
-    const source = art.thumb?.url ?? art.backdrop?.url;
-    if (!source) return;
-    let alive = true;
-    const remote = /^https?:\/\//.test(source);
-    (remote ? window.electron.getImageDataUrl(source) : Promise.resolve(source))
-      .then((url) => (url ? average(url, { amount: 1, format: "hex" }) : null))
-      .then((color) => {
-        if (alive && color) setAccentColor(typeof color === "string" ? color : color.toString());
-      })
-      .catch(() => undefined);
-    return () => {
-      alive = false;
-    };
-  }, [art.thumb?.url, art.backdrop?.url]);
-
   useEffect(() => {
     let cancelled = false;
     const isWindowsExecutable = game?.executablePath?.toLowerCase().endsWith(".exe") ?? false;
@@ -252,7 +225,7 @@ export default function GameLauncher() {
       case "installing":
         return preflightDetail ? t("preflight_installing_detail", { detail: preflightDetail }) : t("preflight_installing");
       default:
-        return t("launching_base");
+        return l("Abrindo o jogo");
     }
   }, [preflightStatus, preflightDetail, checkingSaves, saveStep, t]);
 
@@ -263,13 +236,17 @@ export default function GameLauncher() {
   const playTime = game?.playTimeInMilliseconds ?? 0;
   const achievementCount = game?.achievementCount ?? 0;
   const unlockedAchievements = game?.unlockedAchievementCount ?? 0;
-  const initials = gameTitle.trim().charAt(0).toUpperCase() || "?";
 
-  const accentStyle = accentColor
-    ? {
-        background: `radial-gradient(120% 140% at 85% 0%, ${darkenColor(accentColor, 0.35, 0.55)} 0%, ${darkenColor(accentColor, 0.82)} 55%, #0e1116 100%)`,
-      }
-    : undefined;
+  // As etapas que esta abertura tem de verdade, na ordem em que acontecem.
+  const steps = [
+    ...(startsWithSaveCheck ? [{ id: "saves", label: l("Saves") }] : []),
+    { id: "components", label: l("Componentes") },
+    { id: "game", label: l("Jogo") },
+  ];
+  const currentStep = checkingSaves ? "saves" : busy ? "components" : "game";
+  const stepIndex = steps.findIndex(({ id }) => id === currentStep);
+  // Durante uma etapa, a serpente vai até quase o fim do trecho dela.
+  const reached = busy ? (stepIndex + 0.8) / (steps.length - 1 || 1) : 1;
 
   const handleOpenMedusa = () => {
     window.electron.openMainWindow();
@@ -277,18 +254,13 @@ export default function GameLauncher() {
   };
 
   return (
-    <div className="game-launcher" style={accentStyle}>
-      {art.backdrop && (
-        <img
-          src={art.backdrop.url}
-          alt=""
-          aria-hidden="true"
-          className={`game-launcher__backdrop game-launcher__backdrop--${art.backdropMode}`}
-        />
-      )}
-      <div className="game-launcher__shade" />
+    <div className="game-launcher">
+      <div className={`game-launcher__art game-launcher__art--${art.backdropMode}`} aria-hidden="true">
+        {art.backdrop ? <img src={art.backdrop.url} alt="" /> : artDone && <MedusaEyes />}
+      </div>
 
-      <div className="game-launcher__brand">
+      <header className="game-launcher__game">
+        <span className="game-launcher__eyebrow">{busy ? l("Preparando") : l("Iniciando")}</span>
         {art.logo ? (
           <img
             src={art.logo.url}
@@ -299,53 +271,52 @@ export default function GameLauncher() {
         ) : (
           <h1 className="game-launcher__title">{gameTitle}</h1>
         )}
-      </div>
-
-      <div className="game-launcher__bar">
-        <div className={`game-launcher__thumb game-launcher__thumb--${art.thumbShape ?? "none"}`}>
-          {art.thumb ? (
-            <img src={art.thumb.url} alt="" style={{ aspectRatio: `${art.thumb.width} / ${art.thumb.height}` }} />
-          ) : (
-            <span>{initials}</span>
-          )}
-        </div>
-
-        <div className="game-launcher__state">
-          <span className="game-launcher__eyebrow">{busy ? l("Preparando") : l("Iniciando")}</span>
-          <p className="game-launcher__status" title={statusMessage}>
-            {saveResult && !checkingSaves ? `✓ ${saveResult}` : statusMessage}
-          </p>
-          <span className={`game-launcher__progress${busy ? "" : " game-launcher__progress--done"}`}>
-            <span />
-          </span>
-        </div>
-
-        <div className="game-launcher__meta">
+        <div className="game-launcher__stats">
           {playTime > 0 && (
-            <span className="game-launcher__stat" title={l("Tempo de jogo")}>
+            <span title={l("Tempo de jogo")}>
               <ClockIcon size={12} />
-              {formatPlayTime(playTime)}
+              {l("{{tempo}} jogados", { tempo: formatPlayTime(playTime) })}
             </span>
           )}
           {achievementCount > 0 && (
-            <span className="game-launcher__stat" title={l("Conquistas")}>
+            <span title={l("Conquistas")}>
               <TrophyIcon size={12} />
               {unlockedAchievements}/{achievementCount}
             </span>
           )}
           {protonVersion && (
-            <span className="game-launcher__stat">
+            <span>
               <ToolsIcon size={12} />
               {protonVersion}
             </span>
           )}
+        </div>
+      </header>
+
+      <footer className="game-launcher__journey">
+        <div className="game-launcher__now">
+          <p title={statusMessage} role="status">
+            {saveResult && !checkingSaves ? saveResult : statusMessage}
+          </p>
           {!isMainWindowOpen && (
             <button type="button" className="game-launcher__button" onClick={handleOpenMedusa}>
               {t("open_hydra")}
             </button>
           )}
         </div>
-      </div>
+        <SerpentProgress target={Math.min(1, reached)} isMoving={busy} />
+        <ol className="game-launcher__steps">
+          {steps.map(({ id, label }, at) => {
+            const state = at < stepIndex ? "done" : at === stepIndex ? "current" : "next";
+            return (
+              <li key={id} className={`game-launcher__step game-launcher__step--${state}`}>
+                {state === "done" && <CheckIcon size={11} />}
+                {label}
+              </li>
+            );
+          })}
+        </ol>
+      </footer>
     </div>
   );
 }
