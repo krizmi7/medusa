@@ -58,6 +58,7 @@ const render = (node) => {
 const COMPOSED = [
   "Fora de loja",
   "Falta a DLL do Goldberg",
+  "A DLL entra sozinha",
   "DLL original no lugar",
   "A Medusa libera as que o save comprova.",
   "Emulador da Steam",

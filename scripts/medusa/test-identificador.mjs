@@ -22,7 +22,7 @@ const fake = {
   "@main/level": `export const levelKeys = { game: (shop, id) => shop + ":" + id }; export const db = ${nothing}, gamesSublevel = ${nothing};
     export const gameAchievementsSublevel = { ...${nothing}, get: async () => ({ unlockedAchievements: Array.from({ length: globalThis.CASO.registradas ?? 0 }, (_, at) => ({ name: "ACH_" + at, unlockTime: 1, origin: "goldberg" })) }) };`,
   "../logger": `export const achievementsLogger = ${silent}, logger = ${silent};`,
-  "./achievement-schema": `export const getAchievementSchema = async () => Array.from({ length: globalThis.CASO.conquistas ?? 0 }, (_, at) => ({ name: "ACH_" + at, displayName: "Conquista " + at, hidden: at === 0, percent: globalThis.CASO.semPorcentagem ? undefined : 90 - at }));
+  "./achievement-schema": `export const getAchievementSchema = async () => Array.from({ length: globalThis.CASO.conquistas ?? 0 }, (_, at) => ({ name: "ACH_" + at, displayName: "" }));
     export const hasNoAchievements = () => globalThis.CASO.conquistas === 0;`,
   "./merge-achievements": `export const mergeAchievements = async () => 0, notifyRenderer = async () => {}, recordProgress = async () => {}, askToRestart = async () => {}, tellProgressIsBack = () => {};`,
   "./local-achievements": `const no = () => null; export const ensureAutoConfig = no, ensureRecordConfig = no, getLocalConfig = no, markRecordChecked = no, recordCheckedAt = no, getLocalConfigAny = no, localSetupCandidate = no;`,
@@ -35,7 +35,7 @@ const fake = {
 const outfile = path.join(work, "identificador.mjs");
 await esbuild.build({
   stdin: {
-    contents: `export { diagnoseTracking, countQuietTime } from "./achievement-tracking";`,
+    contents: `export { diagnoseTracking } from "./achievement-tracking";`,
     resolveDir: path.join(root, "src", "main", "services", "achievements"),
     loader: "ts",
   },
@@ -48,7 +48,7 @@ await esbuild.build({
     },
   }],
 });
-const { diagnoseTracking, countQuietTime } = await import(pathToFileURL(outfile).href);
+const { diagnoseTracking } = await import(pathToFileURL(outfile).href);
 
 const { jogos } = JSON.parse(await fs.readFile(path.join(here, "fixtures", "jogos.json"), "utf8"));
 let number = 0;
@@ -61,13 +61,12 @@ for (const caso of jogos) {
     await fs.writeFile(file, kind.startsWith("=") ? kind.slice(1) : KINDS[kind]());
   }
   const game = { shop: caso.loja ?? "steam", objectId: String(number), title: caso.nome, executablePath: caso.exe && path.join(folder, ...caso.exe.split("/")) };
-  if (caso.silencio) await countQuietTime(game, caso.silencio * 60_000);
   const report = await diagnoseTracking(game);
   const answer = [report.situation, report.edition, report.receiver];
   assert.deepEqual(answer, [caso.situacao, caso.versao, caso.registra], `${caso.nome}: ${report.title} — ${report.detail}`);
-  if (caso.explica) assert.ok(report.detail.includes(caso.explica), `${caso.nome}: ${report.detail}`);
+  assert.equal(!!report.asksUser, !!caso.pede, `${caso.nome}: explicação à mostra`);
   if (caso.titulo) assert.equal(report.title, caso.titulo, caso.nome);
-  assert.ok(report.detail.length > 20 && report.detail.length < 260, `${caso.nome}: texto fora do tamanho`);
+  assert.ok(report.detail.length > 15 && report.detail.length < 130, `${caso.nome}: texto fora do tamanho`);
   console.log(`ok - ${caso.nome}: ${report.title}`);
 }
 await fs.rm(work, { recursive: true, force: true });

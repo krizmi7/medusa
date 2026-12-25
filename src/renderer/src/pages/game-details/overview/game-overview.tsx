@@ -208,10 +208,10 @@ export function GameDescription({ html }: Readonly<{ html: string }>) {
 }
 
 interface TrackingReport {
-  status: "tracking" | "waiting" | "unsupported" | "no-executable" | "elsewhere";
-  situation: string;
+  status: "tracking" | "waiting" | "no-executable" | "elsewhere";
   title: string;
   detail: string;
+  asksUser?: boolean;
   edition: string | null;
   receiver: string | null;
   modDll?: "applied" | "off";
@@ -301,7 +301,7 @@ function AchievementTracking({ shop, objectId, refreshKey }: Readonly<{ shop: st
         )}
         {open ? <ChevronUpIcon size={14} /> : <ChevronDownIcon size={14} />}
       </button>
-      {(open || report.situation !== "working") && <p className="game-panel__tracking-detail">{lmsg(report.detail)}</p>}
+      {(open || report.asksUser) && <p className="game-panel__tracking-detail">{lmsg(report.detail)}</p>}
       {open && (
         <div className="game-panel__tracking-body">
           {report.edition && (
@@ -312,8 +312,6 @@ function AchievementTracking({ shop, objectId, refreshKey }: Readonly<{ shop: st
               <dd>{report.receiver ? lmsg(report.receiver) : l("Ninguém")}</dd>
             </dl>
           )}
-          {origin && <p className="game-panel__tracking-meta">{l(origin.hint)}</p>}
-
           {report.emulatorSetup &&
             (report.emulatorSetup.changes.length > 0 ||
               report.emulatorSetup.problems.length > 0 ||

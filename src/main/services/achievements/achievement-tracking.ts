@@ -4,7 +4,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import type { AchievementOrigin, Game, GameAchievement, SteamAchievement, UserPreferences } from "@types";
+import type { AchievementOrigin, Game, GameAchievement, UserPreferences } from "@types";
 import { Cracker } from "@shared";
 import { db, gameAchievementsSublevel, gamesSublevel, levelKeys } from "@main/level";
 import { achievementsLogger } from "../logger";
@@ -18,7 +18,6 @@ import { achievementCodeOf, deliversToSteam } from "./achievement-code";
 import { finishWatching, hasRunAlone, isInSteamLibrary, isInUse, isWatching, needsSteam, watchAlone } from "./runs-alone";
 import { ensureEmulatorAchievements } from "./emulator-setup";
 import { finishGalaxy, galaxyState, usesGalaxy } from "./galaxy-service";
-import { addQuietTime, quietMinutes } from "./quiet-time";
 import { identify, type Evidence, type Situation, type Verdict } from "./receiver";
 import { getSteamRunningApp } from "../steam";
 import { windowKind } from "../game-windows";
@@ -126,7 +125,7 @@ export async function syncSaveProgress(game: Game, publish: boolean): Promise<nu
 // Diagnóstico
 // ---------------------------------------------------------------------------------------------
 
-export type TrackingStatus = "tracking" | "waiting" | "unsupported" | "no-executable" | "elsewhere";
+export type TrackingStatus = "tracking" | "waiting" | "no-executable" | "elsewhere";
 
 export interface TrackingReport extends Verdict {
   /** A cor da situação. */
@@ -391,19 +390,9 @@ async function evidenceOf(game: Game, info: InstallInfo, sources: TrackingReport
     galaxy: galaxyState(game, info),
     registered: await registeredIn(game),
     isFileDamaged: sources.length > 0 && sources.every((source) => isUnreadable(source.path)),
-    quietMinutes: quietMinutes(key, info.executable, receiverMark(info)),
-    easiest: easiestOf(schema),
     copiesSteam: !!prefs?.enableSteamAchievements,
   };
 }
-
-function easiestOf(schema: SteamAchievement[]): Evidence["easiest"] {
-  const [first] = schema.filter((item) => !item.hidden && item.displayName && (item.percent ?? 0) >= 1).sort((a, b) => b.percent! - a.percent!);
-  return first ? { name: first.displayName, percent: Math.round(first.percent!) } : null;
-}
-
-/** Muda quando muda quem recebe: a espera de um não conta para o outro. */
-const receiverMark = (info: InstallInfo) => [...info.emulators, usesGalaxy(info) ? "gog" : ""].join("+");
 
 /** Já registradas, sem contar as copiadas da Steam. */
 async function registeredIn(game: Game) {
@@ -411,17 +400,8 @@ async function registeredIn(game: Game) {
   return (stored?.unlockedAchievements ?? []).filter(({ origin }) => origin !== "steam-importado").length;
 }
 
-/** Fim da partida: com quem recebe no lugar e nenhuma conquista até hoje, a espera aumenta. */
-export async function countQuietTime(game: Game, ms: number) {
-  const info = inspectInstall(game);
-  const isReceiving = info.emulators.length > 0 || galaxyState(game, info) === "linked";
-  if (!isReceiving || findSaveProvider(game, info) || (await registeredIn(game))) return;
-  addQuietTime(gameKey(game), info.executable, receiverMark(info), ms);
-}
-
-/** Fim da partida: conta a espera, e o jogo da GOG deixa de ser atendido até a próxima. */
-export async function closeAchievements(game: Game, ms: number, locate: LocateSaves) {
-  await countQuietTime(game, ms).catch((error) => achievementsLogger.warn("Conquistas: tempo de espera", game.title, error));
+/** Fim da partida: o jogo da GOG deixa de ser atendido até a próxima. */
+export async function closeAchievements(game: Game, locate: LocateSaves) {
   if (!(await finishGalaxy(game, locate))) return;
   tellProgressIsBack(game);
   await notifyRenderer(game);
@@ -433,7 +413,6 @@ const COLORS: Record<Situation, TrackingStatus> = {
   ready: "tracking",
   "needs-dll": "waiting",
   unknown: "waiting",
-  quiet: "unsupported",
   none: "elsewhere",
   elsewhere: "elsewhere",
 };

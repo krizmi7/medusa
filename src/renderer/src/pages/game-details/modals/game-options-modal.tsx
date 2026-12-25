@@ -372,20 +372,16 @@ export function GameOptionsModal({
     );
   };
 
-  /** Com o executável escolhido, a pessoa já fica sabendo se falta algo para as conquistas. */
+  /** Com o executável escolhido, só avisa se faltar algo que a pessoa precisa fazer. */
   const tellAboutAchievements = async () => {
     const report = await window.electron.hydraApi
-      .post<{ situation: string; title: string; detail: string } | null>(
+      .post<{ asksUser?: boolean; title: string; detail: string } | null>(
         "/local/achievements/tracking",
         { data: { shop: game.shop, objectId: game.objectId } }
       )
       .catch(() => null);
-    if (!report) return;
-    const text = [lmsg(report.title), lmsg(report.detail)] as const;
-    if (["ready", "working"].includes(report.situation))
-      showSuccessToast(...text);
-    else if (["needs-dll", "unknown"].includes(report.situation))
-      showWarningToast(...text);
+    if (report?.asksUser)
+      showWarningToast(lmsg(report.title), lmsg(report.detail));
   };
 
   const handleChangeExecutableLocation = async () => {

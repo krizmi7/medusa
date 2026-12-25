@@ -15,7 +15,6 @@ export type Situation =
   | "working"
   | "ready"
   | "needs-dll"
-  | "quiet"
   | "elsewhere"
   | "none"
   | "unknown";
@@ -29,6 +28,8 @@ export interface Verdict {
   edition: string | null;
   /** Quem registra as conquistas. */
   receiver: string | null;
+  /** Só a pessoa pode resolver: a explicação aparece sem precisar abrir os detalhes. */
+  asksUser?: boolean;
 }
 
 export interface DllSituation {
@@ -64,15 +65,14 @@ export interface Evidence {
   registered: number;
   /** Há arquivo de conquistas de emulador, e nenhum pôde ser lido. */
   isFileDamaged: boolean;
-  /** Minutos jogados com tudo no lugar, sem aviso nenhum do jogo. */
-  quietMinutes: number;
-  /** A que mais jogadores da Steam têm, sem contar as secretas. */
-  easiest: { name: string; percent: number } | null;
   copiesSteam: boolean;
 }
 
-/** Minutos sem conquista a partir dos quais vale dizer qual é a mais comum do jogo. */
-const LONG_SILENCE = 60;
+/** A resposta para toda dúvida: uma só, curta. O motivo fica nos detalhes. */
+const DOUBT = {
+  situation: "unknown",
+  title: "Talvez não tenha conquistas",
+} as const;
 
 const GOLDBERG = "Goldberg / GSE";
 
@@ -108,8 +108,7 @@ function withoutList({ hasNone, isOnSteam }: Evidence): Answer {
     ...base,
     situation: "unknown",
     title: "Falta a lista de conquistas",
-    detail:
-      "A Medusa não conseguiu baixar da Steam a lista deste jogo. Ela tenta de novo sozinha, com internet.",
+    detail: "A Steam não respondeu. A Medusa tenta de novo sozinha.",
   };
 }
 
@@ -135,47 +134,36 @@ function needsDll(dll: DllSituation, evidence: Evidence): Answer {
   if (isStrippedGog(evidence)) {
     return {
       ...base,
-      situation: "unknown",
-      title: "Talvez não tenha conquistas",
-      detail: dll.isStored
-        ? "Esta versão da GOG veio sem o Galaxy, que é por onde a GOG entrega conquistas. A Medusa tenta pela DLL do Goldberg que você guardou."
-        : `Esta versão da GOG veio sem o Galaxy, que é por onde a GOG entrega conquistas. Se você guardar a ${dll.name} do Goldberg em Configurações → Compatibilidade → Conquistas, a Medusa tenta por ela.`,
+      ...DOUBT,
+      detail:
+        "Esta versão da GOG veio sem o Galaxy, que é por onde a GOG entrega conquistas.",
     };
   }
   const title = "Falta a DLL do Goldberg";
   if (dll.problem)
-    return { ...base, situation: "needs-dll", title, detail: dll.problem };
+    return {
+      ...base,
+      situation: "needs-dll",
+      title,
+      detail: dll.problem,
+      asksUser: true,
+    };
   if (!dll.isStored) {
     return {
       ...base,
       situation: "needs-dll",
       title,
-      detail: `O jogo entrega as conquistas à Steam, e esta cópia não passa por ela. Guarde a ${dll.name} do Goldberg em Configurações → Compatibilidade → Conquistas: a Medusa coloca no jogo sozinha.`,
+      detail: `Guarde a ${dll.name} em Configurações → Compatibilidade → Conquistas. A Medusa coloca no jogo sozinha.`,
+      asksUser: true,
     };
   }
   return {
     ...base,
     situation: "needs-dll",
-    title: dll.isProven ? "A DLL entra ao jogar" : title,
+    title: "A DLL entra sozinha",
     detail: dll.isProven
-      ? `A Medusa coloca a ${dll.name} do Goldberg que você guardou quando você abrir o jogo por ela.`
-      : `Você já guardou a ${dll.name}. Jogue uma vez pela Medusa: se o jogo rodar sem a Steam, ela coloca a DLL sozinha.`,
-  };
-}
-
-/**
- * Muito tempo sem conquista não prova defeito: a primeira de um jogo pode demorar horas. A situação não muda; a
- * conquista mais comum da Steam vira a referência para a própria pessoa conferir.
- */
-function stillWaiting({ quietMinutes, easiest }: Evidence) {
-  if (quietMinutes < LONG_SILENCE) return {};
-  if (!easiest)
-    return {
-      detail:
-        "Está tudo no lugar. Você ainda não ganhou nenhuma, e em alguns jogos a primeira demora.",
-    };
-  return {
-    detail: `Está tudo no lugar, e a primeira pode demorar. A mais comum deste jogo é “${easiest.name}” (${easiest.percent}% dos jogadores têm). Se você já a ganhou e ela não apareceu aqui, esta versão não avisa.`,
+      ? `A Medusa coloca a ${dll.name} do Goldberg quando você abrir o jogo por ela.`
+      : `Jogue uma vez pela Medusa: se o jogo rodar sem a Steam, ela coloca a ${dll.name} do Goldberg.`,
   };
 }
 
@@ -193,7 +181,7 @@ function withEmulator(evidence: Evidence): Answer {
       situation: "unknown",
       title: "Arquivo de conquistas não lido",
       detail:
-        "A Medusa achou o arquivo de conquistas deste jogo, mas não conseguiu entender o conteúdo. Ela tenta de novo quando ele mudar.",
+        "A Medusa não entendeu o arquivo de conquistas deste jogo. Ela tenta de novo quando ele mudar.",
     };
   }
   if (registered) {
@@ -207,18 +195,16 @@ function withEmulator(evidence: Evidence): Answer {
   if (isStrippedGog(evidence)) {
     return {
       ...base,
-      situation: "unknown",
-      title: "Talvez não tenha conquistas",
+      ...DOUBT,
       detail:
-        "Esta versão da GOG veio sem o Galaxy, que é por onde a GOG entrega conquistas. A DLL está no lugar, caso o jogo ainda avise.",
+        "Esta versão da GOG veio sem o Galaxy, que é por onde a GOG entrega conquistas.",
     };
   }
   return {
     ...base,
     situation: "ready",
     title: "Pronto para receber conquistas",
-    detail: "Está tudo no lugar. Falta só ganhar a primeira conquista.",
-    ...stillWaiting(evidence),
+    detail: "Está tudo no lugar.",
   };
 }
 
@@ -232,7 +218,7 @@ function withGalaxy(evidence: Evidence, state: GalaxyState): Answer {
       situation: "elsewhere",
       title: "Seu progresso veio primeiro",
       detail:
-        "Com as conquistas ligadas, este jogo abria outra pasta de saves. A Medusa parou de recebê-las para você continuar de onde estava.",
+        "Com as conquistas ligadas, este jogo abria outra pasta de saves. A Medusa as desligou.",
     };
   }
   if (state === "taken") {
@@ -241,7 +227,8 @@ function withGalaxy(evidence: Evidence, state: GalaxyState): Answer {
       situation: "elsewhere",
       title: "O GOG Galaxy está recebendo",
       detail:
-        "Ele está aberto e fica com as conquistas. Para a Medusa receber, feche o GOG Galaxy antes de jogar.",
+        "Feche o GOG Galaxy antes de jogar, e a Medusa recebe as conquistas.",
+      asksUser: true,
     };
   }
   if (evidence.registered) {
@@ -255,10 +242,9 @@ function withGalaxy(evidence: Evidence, state: GalaxyState): Answer {
   if (state === "silent") {
     return {
       ...elsewhere,
-      situation: "quiet",
-      title: "O jogo não se ligou à Medusa",
+      ...DOUBT,
       detail:
-        "Você jogou e ele não procurou a Medusa. Versões antigas da DLL da GOG só falam com o GOG Galaxy instalado. Ela tenta de novo cada vez que você joga.",
+        "O jogo abriu e não se ligou à Medusa. Ela tenta de novo sozinha.",
     };
   }
   return {
@@ -267,9 +253,8 @@ function withGalaxy(evidence: Evidence, state: GalaxyState): Answer {
     title: "Pronto para receber conquistas",
     detail:
       state === "linked"
-        ? "O jogo já se ligou à Medusa. Falta só ganhar a primeira conquista."
-        : "O jogo entrega as conquistas ao GOG Galaxy, e a Medusa recebe no lugar dele. Abra o jogo pela Medusa, com o GOG Galaxy fechado.",
-    ...(state === "linked" ? stillWaiting(evidence) : {}),
+        ? "O jogo já se ligou à Medusa."
+        : "A Medusa recebe no lugar do GOG Galaxy quando você abre o jogo por ela.",
   };
 }
 
@@ -280,6 +265,7 @@ function choose(evidence: Evidence): Answer {
       situation: "choose",
       title: "Escolha o executável do jogo",
       detail: "Com ele, a Medusa vê sozinha como registrar as conquistas.",
+      asksUser: true,
       origin: null,
       receiver: null,
     };
@@ -319,8 +305,7 @@ function choose(evidence: Evidence): Answer {
     return {
       situation: "none",
       title: "Esta versão não avisa conquistas",
-      detail:
-        "A Medusa leu o programa inteiro, e ele não pede conquistas a nenhuma loja. Ela ainda confere os saves cada vez que você joga.",
+      detail: "O programa deste jogo não entrega conquistas a nenhuma loja.",
       origin: null,
       receiver: null,
     };
@@ -330,16 +315,14 @@ function choose(evidence: Evidence): Answer {
       situation: "none",
       title: "Esta versão não avisa conquistas",
       detail:
-        "Falta nesta cópia a parte da Steam ou da GOG que entrega as conquistas. A Medusa ainda confere os saves cada vez que você joga.",
+        "Falta nesta cópia a parte da Steam ou da GOG que entrega as conquistas.",
       origin: null,
       receiver: null,
     };
   }
   return {
-    situation: "unknown",
-    title: "Ainda não dá para saber",
-    detail:
-      "Abra o jogo uma vez pela Medusa para ela ver como ele entrega as conquistas.",
+    ...DOUBT,
+    detail: "Não foi possível ver como este jogo entrega as conquistas.",
     origin: null,
     receiver: null,
   };

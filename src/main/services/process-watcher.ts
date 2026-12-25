@@ -531,7 +531,7 @@ const onCloseGame = (game: Game) => {
   const now = performance.now();
   const gamePlaytime = gamesPlaytime.get(gameKey)!;
   gamesPlaytime.delete(gameKey);
-  void closeAchievements(game, now - gamePlaytime.firstTick, locateSaves).catch((error) => logger.warn("Conquistas: fim da partida", game.title, error));
+  void closeAchievements(game, locateSaves).catch((error) => logger.warn("Conquistas: fim da partida", game.title, error));
   void settleDependency(game).catch((error) => logger.warn("Conquistas: DLL mod ao fechar", game.title, error));
   PowerSaveBlockerManager.markGameClosed(gameKey);
   WindowManager.notificationGameClosed(gameKey);
