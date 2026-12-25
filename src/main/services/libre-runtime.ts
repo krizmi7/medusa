@@ -530,6 +530,8 @@ export async function setPreference(field:"drive"|"catalogue", value:boolean, cr
     try { await profile.pullProfile(); } catch (e) { logger.error("Perfil: ao conectar o Google Drive", e); }
     // Conta conectada: traz do Drive a biblioteca, as conquistas e as fontes (juntando com as deste PC).
     try { await syncAccount({ force: true }); } catch (e) { logger.error("Conta: ao conectar o Google Drive", e); }
+    // Em segundo plano: os saves dos jogos jogados com o Drive desligado.
+    void processPendingSaves();
   }
   return preferences();
 }
@@ -656,12 +658,17 @@ export const saveResultText: Record<string, string> = {
 type SavePhase = "before" | "after" | "manual" | "restore";
 /** Sincroniza o save de um jogo. Fechar a Medusa no meio espera terminar (save-work.ts). */
 export function gameSave(game: Pick<Game, "shop" | "objectId" | "title" | "executablePath">, phase: SavePhase,
-  onStep?: (text: string) => void, revision?: string): Promise<string> {
-  return trackSaveWork(syncGameSave(game, phase, onStep, revision));
+  onStep?: (text: string) => void, revision?: string, isQuiet = false): Promise<string> {
+  return trackSaveWork(syncGameSave(game, phase, onStep, revision, isQuiet));
 }
 async function syncGameSave(game: Pick<Game, "shop" | "objectId" | "title" | "executablePath">, phase: SavePhase,
-  onStep?: (text: string) => void, revision?: string): Promise<string> {
-  if (process.platform !== "win32" || !(await preferences()).drive) return "desligado";
+  onStep?: (text: string) => void, revision?: string, isQuiet = false): Promise<string> {
+  if (process.platform !== "win32") return "desligado";
+  if (!(await preferences()).drive) {
+    // Jogado com o Drive desligado: o save sobe quando a pessoa ligar.
+    if (phase === "after") await markPendingSave(game, phase);
+    return "desligado";
+  }
   // Sem internet: não tenta o Drive (nada de esperar timeouts nem mostrar erro). O jogo abre/fecha
   // normalmente e a sincronização fica pendente para quando a conexão voltar.
   if (phase === "before" || phase === "after") {
@@ -678,6 +685,8 @@ async function syncGameSave(game: Pick<Game, "shop" | "objectId" | "title" | "ex
   const title = canonical ?? (custom ? game.title.trim() : null);
   if (!title) {
     if (phase === "after") notifyOnce("nf:" + game.objectId, l("A Medusa ainda não achou os saves de “{{jogo}}”. Ela procura de novo depois de cada partida; você também pode escolher a pasta na aba Saves.", { jogo: game.title }));
+    // Sem saber onde o jogo salva, não há o que esperar para enviar.
+    await clearPendingSave(game);
     return "sem-manifesto";
   }
   const folder = custom?.specs[0]?.dir;
@@ -758,7 +767,7 @@ async function syncGameSave(game: Pick<Game, "shop" | "objectId" | "title" | "ex
     "restaurado-arquivos": l("Os arquivos de “{{jogo}}” foram aplicados. Os dados do Registro ficaram no backup do Ludusavi.", { jogo: game.title }),
     conflito: l("Há versões diferentes de “{{jogo}}”. Abra o jogo pelo launcher ou use Sincronizar no Google Drive.", { jogo: game.title }),
   };
-  if (messages[status]) new Notification({ title: "Cloud Save", body: messages[status] }).show();
+  if (messages[status] && !isQuiet) new Notification({ title: "Cloud Save", body: messages[status] }).show();
   return status;
 }
 
@@ -1120,18 +1129,26 @@ export function processPendingSaves(): Promise<void> {
   processingPending = (async () => {
     const { gamesSublevel } = await import("@main/level");
     const { gamesPlaytime } = await import("./process-watcher");
+    if (!(await preferences()).drive) return;
+    let sent = 0;
     for (const item of Object.values(await readPending())) {
-      if (!(await isOnline())) return;
+      if (!(await isOnline())) break;
       const key = levelKeys.game(item.shop, item.objectId);
       if (gamesPlaytime.has(key)) continue; // ainda aberto: sincroniza ao fechar
       const game = await gamesSublevel.get(key).catch(() => null);
       if (!game || game.isDeleted) { await clearPendingSave(item); continue; }
       try {
-        const status = await gameSave(game, "after");
+        const status = await gameSave(game, "after", undefined, undefined, true);
+        if (status === "enviado") sent++;
         logger.info("Save pendente sincronizado", game.title, status);
       } catch (error) {
         logger.error("Save pendente", game.title, error);
       }
+    }
+    // Um aviso só, mesmo com muitos jogos.
+    if (sent) {
+      const body = ln(sent, "{{count}} save que faltava foi enviado para o Google Drive.", "{{count}} saves que faltavam foram enviados para o Google Drive.");
+      new Notification({ title: "Cloud Save", body }).show();
     }
   })().finally(() => { processingPending = null; });
   return processingPending;

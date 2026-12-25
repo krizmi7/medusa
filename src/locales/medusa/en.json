@@ -1306,5 +1306,7 @@
   "Seu Google Drive está cheio. Libere espaço nele para os saves voltarem a ser enviados. Por enquanto, eles ficam neste PC.": "Your Google Drive is full. Free up space so saves can be uploaded again. For now, they stay on this PC.",
   "O Google pediu para esperar um pouco. A Medusa tenta de novo sozinha, e seus saves continuam neste PC.": "Google asked to wait a little. Medusa will try again on its own, and your saves are still on this PC.",
   "O Google Drive não respondeu. A Medusa tenta de novo sozinha, e seus saves continuam neste PC.": "Google Drive did not respond. Medusa will try again on its own, and your saves are still on this PC.",
-  "O Google Drive falhou. A Medusa tenta de novo sozinha, e seus saves continuam neste PC.": "Google Drive failed. Medusa will try again on its own, and your saves are still on this PC."
+  "O Google Drive falhou. A Medusa tenta de novo sozinha, e seus saves continuam neste PC.": "Google Drive failed. Medusa will try again on its own, and your saves are still on this PC.",
+  "{{count}} save que faltava foi enviado para o Google Drive.": "{{count}} missing save was uploaded to Google Drive.",
+  "{{count}} saves que faltavam foram enviados para o Google Drive.": "{{count}} missing saves were uploaded to Google Drive."
 }
