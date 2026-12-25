@@ -111,6 +111,7 @@ function serviceMessages() {
         if (/^fromLocator$/.test(name)) node.arguments.forEach(add);
       }
       if (ts.isPropertyAssignment(node) && FIELDS.test(node.name.getText())) add(node.initializer);
+      if (ts.isPropertyAssignment(node) && node.name.getText() === "steps" && ts.isArrayLiteralExpression(node.initializer)) node.initializer.elements.forEach(add);
       if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.EqualsToken && /\.(reason|detail|title|label|message)$/.test(node.left.getText())) add(node.right);
       ts.forEachChild(node, visit);
     };

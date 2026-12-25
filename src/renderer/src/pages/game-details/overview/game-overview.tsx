@@ -208,9 +208,10 @@ export function GameDescription({ html }: Readonly<{ html: string }>) {
 }
 
 interface TrackingReport {
-  status: "tracking" | "waiting" | "unsupported" | "no-executable";
+  status: "tracking" | "waiting" | "needs-dll" | "unsupported" | "no-executable";
   title: string;
   detail: string;
+  steps?: string[];
   sources: { label: string; path: string; found: boolean }[];
   appIds: { id: string; source: string }[];
   coverage?: { detectable: number; total: number };
@@ -249,15 +250,22 @@ export const ORIGIN_TEXT: Record<string, { label: string; hint: string }> = {
 /** `refreshKey`: muda quando algo que pode alterar a situação muda (executável, partida ou conquistas). */
 function AchievementTracking({ shop, objectId, refreshKey }: Readonly<{ shop: string; objectId: string; refreshKey: unknown }>) {
   const [report, setReport] = useState<TrackingReport | null>(null);
-  const [open, setOpen] = useState(false);
+  // Sem escolha da pessoa, abre sozinho quando ela precisa fazer algo no jogo.
+  const [chosen, setOpen] = useState<boolean | null>(null);
+  const open = chosen ?? report?.status === "needs-dll";
   useEffect(() => {
     let alive = true;
-    window.electron.hydraApi
-      .post<TrackingReport | null>("/local/achievements/tracking", { data: { shop, objectId } })
-      .then((result) => alive && setReport(result))
-      .catch(() => alive && setReport(null));
+    const ask = () =>
+      window.electron.hydraApi
+        .post<TrackingReport | null>("/local/achievements/tracking", { data: { shop, objectId } })
+        .then((result) => alive && setReport(result))
+        .catch(() => alive && setReport(null));
+    ask();
+    // De volta da pasta do jogo: os arquivos podem ter mudado.
+    window.addEventListener("focus", ask);
     return () => {
       alive = false;
+      window.removeEventListener("focus", ask);
     };
   }, [shop, objectId, refreshKey]);
   if (!report) return null;
@@ -269,7 +277,7 @@ function AchievementTracking({ shop, objectId, refreshKey }: Readonly<{ shop: st
   const shown = sources.length ? sources : report.sources;
   return (
     <div className={`game-panel__tracking game-panel__tracking--${report.status}`}>
-      <button type="button" className="game-panel__tracking-head" onClick={() => setOpen((value) => !value)} aria-expanded={open}>
+      <button type="button" className="game-panel__tracking-head" onClick={() => setOpen(!open)} aria-expanded={open}>
         <span className="game-panel__tracking-dot" aria-hidden="true" />
         <span className="game-panel__tracking-title">{lmsg(report.title)}</span>
         {origin && (
@@ -282,6 +290,13 @@ function AchievementTracking({ shop, objectId, refreshKey }: Readonly<{ shop: st
       {open && (
         <div className="game-panel__tracking-body">
           <p>{lmsg(report.detail)}</p>
+          {report.steps && (
+            <ol className="game-panel__tracking-steps">
+              {report.steps.map((step) => (
+                <li key={step}>{lmsg(step)}</li>
+              ))}
+            </ol>
+          )}
           {origin && <p className="game-panel__tracking-meta">{l(origin.hint)}</p>}
 
           {report.emulatorSetup &&

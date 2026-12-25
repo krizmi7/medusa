@@ -490,6 +490,12 @@
       --tracking-color: #e6c35c;
     }
 
+    // Falta algo que só a pessoa pode fazer: chama a atenção.
+    &--needs-dll {
+      --tracking-color: #e6c35c;
+      border-color: color-mix(in srgb, #e6c35c 55%, transparent);
+    }
+
     &--unsupported,
     &--no-executable {
       --tracking-color: #e08a5f;
@@ -543,6 +549,15 @@
     p {
       margin: 0;
     }
+  }
+
+  &__tracking-steps {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding-left: 18px;
+    color: var(--mds-text);
+    overflow-wrap: anywhere;
   }
 
   &__tracking-setup {

@@ -12,12 +12,29 @@ const dir = await fs.mkdtemp(path.join(os.tmpdir(), "medusa-conquistas-"));
 const outfile = path.join(dir, "lista.mjs");
 await esbuild.build({
   stdin: {
-    contents: 'export * from "./unlocked-list"; export * from "./achievement-code";',
+    contents: ["unlocked-list", "achievement-code", "steam-dll", "game-identity", "emulator-setup"].map((name) => `export * from "./${name}";`).join("\n"),
     resolveDir: path.join(root, "src", "main", "services", "achievements"), loader: "ts",
   },
   tsconfig: path.join(root, "tsconfig.node.json"), bundle: true, format: "esm", platform: "node", outfile, logLevel: "error",
+  // Fora da Medusa: sem o Electron, sem o banco e com uma lista de conquistas de mentira.
+  plugins: [{
+    name: "de-mentira",
+    setup(build) {
+      const fake = {
+        electron: `export const shell = {}; export const app = { getPath: () => process.env.MEDUSA_TESTE };`,
+        "./achievement-schema": `export const getAchievementSchema = async () => [{ name: "ACH_1", displayName: "Um", icon: "" }];`,
+        "../logger": `export const achievementsLogger = { log() {}, warn() {}, error() {} };`,
+      };
+      build.onResolve({ filter: /^(?:electron|\.\/achievement-schema|\.\.\/logger)$/ }, ({ path }) => ({ path, namespace: "falso" }));
+      build.onLoad({ filter: /.*/, namespace: "falso" }, ({ path }) => ({ contents: fake[path] }));
+    },
+  }],
 });
-const { ReadFiles, citesAchievements, explainUntracked, mergeUnlocked, normalizeUnlocked, readAchievementCode, uniteFromDrive } = await import(pathToFileURL(outfile).href);
+process.env.MEDUSA_TESTE = await fs.mkdtemp(path.join(os.tmpdir(), "medusa-dados-"));
+const {
+  ReadFiles, allowUnknownStats, citesAchievements, ensureEmulatorAchievements, explainNeed, explainUntracked, inspectInstall,
+  mergeUnlocked, neededDll, normalizeUnlocked, readAchievementCode, uniteFromDrive,
+} = await import(pathToFileURL(outfile).href);
 await fs.rm(dir, { recursive: true, force: true });
 
 let passed = 0;
@@ -61,6 +78,95 @@ const T = Date.UTC(2026, 0, 1);
     assert.match(why({ gog: null }, null).title, /ficam na Steam/);
   });
   await fs.rm(game, { recursive: true, force: true });
+}
+
+{
+  /** Um programa do Windows de mentira: cabeçalho, conteúdo e, se for o caso, a assinatura no fim. */
+  const program = (bits, text = "", signer = "") => {
+    const start = Buffer.alloc(512);
+    start.write("MZ");
+    start.writeUInt32LE(0x80, 0x3c);
+    start.write("PE\0\0", 0x80, "latin1");
+    start.writeUInt16LE(bits === 64 ? 0x8664 : 0x14c, 0x84);
+    const body = Buffer.from(`${text}\0`, "latin1");
+    if (signer) {
+      const entry = 0x80 + 24 + (bits === 64 ? 112 : 96) + 32;
+      start.writeUInt32LE(start.length + body.length, entry);
+      start.writeUInt32LE(signer.length, entry + 4);
+    }
+    return Buffer.concat([start, body, Buffer.from(signer)]);
+  };
+  const OLD = "SteamUser017\0SteamFriends014\0STEAMUSERSTATS_INTERFACE_VERSION011";
+  const valve = (bits, text = "SteamInternal_CreateInterface") => program(bits, text, "Valve Corp.");
+  const goldberg = (bits, text = "") => program(bits, `steam_settings\0${text}`);
+  const folder = await fs.mkdtemp(path.join(os.tmpdir(), "medusa-dll-"));
+  const game = { shop: "steam", objectId: "10", executablePath: path.join(folder, "jogo.exe") };
+  const put = async (files) => {
+    for (const [name, data] of Object.entries(files)) {
+      await fs.mkdir(path.dirname(path.join(folder, name)), { recursive: true });
+      await fs.writeFile(path.join(folder, name), data);
+    }
+  };
+  const look = async (files) => {
+    await fs.rm(folder, { recursive: true, force: true });
+    await put(files);
+    const info = inspectInstall(game, true);
+    const need = neededDll(info.steamDlls, info.programBits);
+    return { info, need: need && `${need.why} ${need.name} ${need.bits}` };
+  };
+
+  const original = await look({ "jogo.exe": program(32), "steam_api.dll": valve(32) });
+  const original64 = await look({ "jogo.exe": program(64), "steam_api.dll": valve(32), "steam_api64.dll": valve(64) });
+  const leftover = await look({ "jogo.exe": program(32), "steam_api.dll": valve(32), "steam_settings/x": "", "steam_interfaces.txt": OLD });
+  const ready = await look({ "jogo.exe": program(32), "steam_api.dll": goldberg(32), "steam_api_original.dll": valve(32) });
+  const swapped = await look({ "jogo.exe": program(32), "steam_api.dll": goldberg(64) });
+  const otherBits = await look({ "jogo.exe": program(32), "steam_api.dll": valve(32), "steam_api64.dll": goldberg(64) });
+  const launcher = await look({ "jogo.exe": program(32), "real.exe": program(64), "steam_api.dll": valve(32), "steam_api64.dll": goldberg(64) });
+  const unity = await look({ "jogo.exe": program(64), "Jogo_Data/Plugins/x86_64/steam_api64.dll": valve(64) });
+  const unknown = await look({ "jogo.exe": program(32), "steam_api.dll": program(32, "outra coisa") });
+  test("a DLL que falta sai do que há dentro de cada uma, com o nome e os bits certos", () => {
+    assert.equal(original.need, "missing steam_api.dll 32");
+    assert.equal(original64.need, "missing steam_api64.dll 64");
+    assert.equal(ready.need, null);
+    assert.equal(swapped.need, "wrong-bits steam_api.dll 32");
+    assert.equal(otherBits.need, "missing steam_api.dll 32");
+    assert.equal(launcher.need, null);
+    assert.equal(unity.need, "missing steam_api64.dll 64");
+    assert.equal(unknown.need, null);
+  });
+  test("a pasta do Goldberg sem a DLL dele não conta como Goldberg", () => {
+    assert.deepEqual([leftover.info.emulators, leftover.info.goldbergDirs, leftover.need], [[], [], "missing steam_api.dll 32"]);
+    assert.deepEqual([ready.info.emulators, ready.info.goldbergDirs], [["Goldberg / GSE"], [folder]]);
+  });
+  test("o aviso diz a DLL, a pasta e os passos", () => {
+    const text = explainNeed(neededDll(original.info.steamDlls, [32]), { cited: 58, total: 58 });
+    assert.equal(text.title, "Necessário: steam_api.dll do Goldberg");
+    assert.match(text.detail, /58 das 58/);
+    assert.ok(text.steps[0].endsWith(folder) && text.steps[1].includes("32 bits"));
+  });
+
+  // A original é antiga, sai sem cópia, e o jogo é aberto logo em seguida.
+  await look({ "jogo.exe": program(32), "steam_api.dll": valve(32, OLD), "steam_appid.txt": "10" });
+  const before = await ensureEmulatorAchievements(game);
+  await put({ "steam_api.dll": goldberg(32, "allow_unknown_stats"), "steam_settings/configs.main.ini": "[main::stats]\r\nrecord_playtime=1\r\n" });
+  const after = await ensureEmulatorAchievements(game);
+  const again = await ensureEmulatorAchievements(game);
+  const written = (name) => fs.readFile(path.join(folder, "steam_settings", name), "utf8");
+  const [list, versions, ini] = await Promise.all(["achievements.json", "steam_interfaces.txt", "configs.main.ini"].map(written));
+  test("DLL trocada há um segundo: a lista, as versões antigas e os contadores já ficam prontos", () => {
+    assert.deepEqual([before.detected, before.changes.length], [false, 0]);
+    assert.deepEqual([after.detected, after.changes.length, after.problems.length], [true, 3, 0]);
+    assert.equal(JSON.parse(list)[0].name, "ACH_1");
+    assert.deepEqual(versions.trim().split("\r\n"), ["STEAMUSERSTATS_INTERFACE_VERSION011", "SteamFriends014", "SteamUser017"]);
+    assert.match(ini, /\[main::stats\]\s+allow_unknown_stats=1\s+record_playtime=1/);
+    assert.equal(again.changes.length, 0);
+  });
+  test("a escolha da pessoa sobre os contadores fica como está", () => {
+    assert.equal(allowUnknownStats("[main::stats]\nallow_unknown_stats = 0\n"), "[main::stats]\nallow_unknown_stats = 0\n");
+    assert.equal(allowUnknownStats(""), "[main::stats]\nallow_unknown_stats=1\n");
+  });
+  await fs.rm(folder, { recursive: true, force: true });
+  await fs.rm(process.env.MEDUSA_TESTE, { recursive: true, force: true });
 }
 
 test("cada conquista guarda a origem da primeira prova", () => {

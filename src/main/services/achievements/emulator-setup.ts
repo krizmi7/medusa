@@ -7,16 +7,21 @@
  *  - steam_appid.txt (se nenhum existir);
  *  - achievements.json com as definições do esquema público da Steam (o Goldberg recusa
  *    SetAchievement de conquista que não está nessa lista — por isso nada era gravado);
+ *  - steam_interfaces.txt, quando a DLL que saiu era antiga (a Medusa anota as versões dela enquanto ela está lá, ou lê
+ *    da cópia guardada na pasta);
+ *  - no GSE, a permissão para guardar os contadores do jogo: sem ela, "faça 20 vezes" nunca chega ao fim;
  *  - ícones copiados do cache local do Medusa para steam_settings/achievement_images (overlay).
  * Arquivos existentes nunca são apagados: antes de alterar, vai uma cópia para
  * steam_settings/medusa-backup. Conquistas que já estavam na lista são mantidas como estão.
  */
 import fs from "node:fs";
 import path from "node:path";
+import { app } from "electron";
 import type { Game, SteamAchievement } from "@types";
 import { achievementsLogger } from "../logger";
 import { forgetInstallInfo, inspectInstall } from "./game-identity";
 import { getAchievementSchema } from "./achievement-schema";
+import { allowUnknownStats, oldInterfacesIn } from "./steam-dll";
 
 export interface EmulatorSetupResult {
   /** Havia um Goldberg/GSE aplicado no jogo. */
@@ -82,6 +87,53 @@ function toGoldberg(settings: string, item: SteamAchievement) {
   };
 }
 
+const seenFile = () => path.join(app.getPath("userData"), "libre", "versoes-steam-api.json");
+
+/** As versões da DLL original, anotadas enquanto ela está no jogo: depois da troca, não há mais de onde ler. */
+function rememberInterfaces(folders: string[]) {
+  const known = readSeen();
+  const found = folders.map((folder) => [folder.toLowerCase(), oldInterfacesIn(folder)] as const);
+  const fresh = found.filter(([folder, versions]) => versions.length && String(known[folder]) !== String(versions));
+  if (!fresh.length) return;
+  fs.mkdirSync(path.dirname(seenFile()), { recursive: true });
+  fs.writeFileSync(seenFile(), JSON.stringify({ ...known, ...Object.fromEntries(fresh) }));
+}
+
+function readSeen(): Record<string, string[]> {
+  try {
+    return JSON.parse(readText(seenFile()) ?? "{}") as Record<string, string[]>;
+  } catch {
+    return {};
+  }
+}
+
+function completeInterfaces(dir: string, settings: string, result: EmulatorSetupResult) {
+  if ([dir, settings].some((folder) => fs.existsSync(path.join(folder, "steam_interfaces.txt")))) return;
+  const here = oldInterfacesIn(dir);
+  const versions = here.length ? here : readSeen()[dir.toLowerCase()] ?? [];
+  if (!versions.length) return;
+  fs.writeFileSync(path.join(settings, "steam_interfaces.txt"), `${versions.join("\r\n")}\r\n`);
+  result.changes.push(`steam_interfaces.txt criado em ${settings}`);
+}
+
+function completeStats(dir: string, settings: string, result: EmulatorSetupResult) {
+  const isNewer = ["steam_api.dll", "steam_api64.dll"].some((name) => {
+    try {
+      return fs.readFileSync(path.join(dir, name)).includes("allow_unknown_stats");
+    } catch {
+      return false;
+    }
+  });
+  if (!isNewer) return;
+  const file = path.join(settings, "configs.main.ini");
+  const before = readText(file) ?? "";
+  const after = allowUnknownStats(before);
+  if (after === before) return;
+  backup(settings, file);
+  fs.writeFileSync(file, after);
+  result.changes.push(`Contadores do jogo ligados no GSE em ${settings}`);
+}
+
 const running = new Map<string, Promise<EmulatorSetupResult>>();
 
 /** Idempotente: sem nada faltando, não escreve nada. */
@@ -95,9 +147,17 @@ export function ensureEmulatorAchievements(game: Game): Promise<EmulatorSetupRes
 }
 
 async function setup(game: Game): Promise<EmulatorSetupResult> {
-  const info = inspectInstall(game);
+  // Olha a pasta agora: a DLL pode ter sido trocada há poucos segundos, e o jogo já vai abrir.
+  const info = inspectInstall(game, true);
   const result: EmulatorSetupResult = { detected: info.goldbergDirs.length > 0, folders: [], changes: [], problems: [] };
-  if (!result.detected) return result;
+  if (!result.detected) {
+    try {
+      rememberInterfaces([...new Set(info.steamDlls.filter(({ isValve }) => isValve).map(({ file }) => path.dirname(file)))]);
+    } catch (error) {
+      achievementsLogger.warn("Versões da steam_api original", game.title, error);
+    }
+    return result;
+  }
 
   const appId = info.appIds[0];
   const schema = await getAchievementSchema(game.objectId, game.shop).catch(() => [] as SteamAchievement[]);
@@ -120,6 +180,9 @@ async function setup(game: Game): Promise<EmulatorSetupResult> {
           result.problems.push("AppID da Steam não encontrado: o emulador não sabe qual jogo é.");
         }
       }
+
+      completeInterfaces(dir, settings, result);
+      completeStats(dir, settings, result);
 
       // Lista de conquistas: completa com o que falta do esquema (sem mexer no que já existe).
       if (!schema.length) {

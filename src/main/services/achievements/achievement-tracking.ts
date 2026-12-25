@@ -12,7 +12,8 @@ import { detectableKeys, findSaveProvider, readSaveFiles, saveSignature } from "
 import { ensureAutoConfig, ensureRecordConfig, getLocalConfig, markRecordChecked, recordCheckedAt, getLocalConfigAny, localSetupCandidate } from "./local-achievements";
 import { mergeAchievements } from "./merge-achievements";
 import { getAchievementSchema } from "./achievement-schema";
-import { achievementCodeOf, explainUntracked } from "./achievement-code";
+import { achievementCodeOf, citesAchievements, explainUntracked } from "./achievement-code";
+import { explainNeed, neededDll } from "./steam-dll";
 import type { EmulatorSetupResult } from "./emulator-setup";
 import {
   expectedAchievementPaths,
@@ -118,7 +119,7 @@ export async function syncSaveProgress(game: Game, publish: boolean): Promise<nu
 // Diagnóstico
 // ---------------------------------------------------------------------------------------------
 
-export type TrackingStatus = "tracking" | "waiting" | "unsupported" | "no-executable";
+export type TrackingStatus = "tracking" | "waiting" | "needs-dll" | "unsupported" | "no-executable";
 
 export interface TrackingReport {
   status: TrackingStatus;
@@ -128,6 +129,8 @@ export interface TrackingReport {
   sources: { label: string; path: string; found: boolean }[];
   appIds: { id: string; source: string }[];
   install: { gog: InstallInfo["gog"]; galaxySdk: boolean; steamApi: boolean; emulators: string[] };
+  /** O que a pessoa precisa fazer no jogo, em ordem ("needs-dll"). */
+  steps?: string[];
   /** Para jogos lidos pelo save: quantas conquistas do jogo o save consegue comprovar. */
   coverage?: { detectable: number; total: number };
   /** Goldberg/GSE já aplicado: o que o Medusa completou na configuração e o que falta. */
@@ -252,6 +255,21 @@ export async function diagnoseTracking(game: Game, setup?: EmulatorSetupResult):
   return report;
 }
 
+/**
+ * A DLL do Goldberg que falta. Só é pedida com tudo isto visto no jogo: o programa cita as conquistas, chama a Steam e
+ * não o Galaxy, a DLL em uso é a da Valve, e a versão é da GOG (roda sem a Steam). Num jogo da Steam, as conquistas
+ * continuam na Steam. Se a pessoa já colocou o Goldberg, confere também se é a DLL que o programa usa.
+ */
+async function missingDll(game: Game, info: InstallInfo) {
+  const need = neededDll(info.steamDlls, info.programBits);
+  if (!need) return null;
+  if (need.why === "wrong-bits" || info.goldbergDirs.length) return explainNeed(need, null);
+  if (!info.gog || info.galaxySdk || !info.executable) return null;
+  const schema = await getAchievementSchema(game.objectId, game.shop).catch(() => []);
+  const code = await achievementCodeOf(info.executable, schema.map(({ name }) => name)).catch(() => null);
+  return code && citesAchievements(code) && code.callsSteam && !code.callsGalaxy ? explainNeed(need, code) : null;
+}
+
 async function diagnose(game: Game): Promise<TrackingReport> {
   const info = inspectInstall(game);
   const install = { gog: info.gog, galaxySdk: info.galaxySdk, steamApi: info.steamApi, emulators: info.emulators };
@@ -305,6 +323,10 @@ async function diagnose(game: Game): Promise<TrackingReport> {
       coverage,
     };
   }
+
+  // O jogo tem conquistas, mas falta a DLL que as grava: vem antes de "pronto" e do que já foi registrado antes.
+  const missing = await missingDll(game, info);
+  if (missing) return { ...base, ...missing, origin: originOf(sources, false), status: "needs-dll", sources };
 
   if (sources.length) {
     return {

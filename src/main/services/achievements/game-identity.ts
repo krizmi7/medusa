@@ -11,6 +11,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { shell } from "electron";
 import type { Game } from "@types";
+import { bitsOf, bitsOfFile, isSignedByValve, type Bits, type SteamDll } from "./steam-dll";
 
 export interface InstallInfo {
   /** Executável real (atalho .lnk resolvido). */
@@ -30,6 +31,10 @@ export interface InstallInfo {
   goldbergDirs: string[];
   /** Pastas com uma steam_api que não é de emulador conhecido (parece a original). */
   originalSteamApiDirs: string[];
+  /** Cada steam_api(64).dll do jogo, pelo que há dentro dela. */
+  steamDlls: SteamDll[];
+  /** De quantos bits são os programas da pasta do jogo: o escolhido primeiro, sem repetição. */
+  programBits: Bits[];
 }
 
 const readText = (file: string) => {
@@ -72,7 +77,6 @@ function resolveExecutable(executablePath: string | null | undefined): string | 
 
 /** Arquivos de configuração que identificam cada emulador/crack (só para diagnóstico e caminhos). */
 const EMULATOR_MARKERS: { label: string; files: string[]; dirs?: string[] }[] = [
-  { label: "Goldberg / GSE", files: ["steam_interfaces.txt", "ColdClientLoader.ini"], dirs: ["steam_settings"] },
   { label: "CODEX / RUNE", files: ["steam_emu.ini"] },
   { label: "OnlineFix", files: ["OnlineFix.ini", "OnlineFix64.dll", "OnlineFix.dll"] },
   { label: "CreamAPI", files: ["cream_api.ini"] },
@@ -111,29 +115,42 @@ const DLL_MARKERS: { label: string; needles: string[] }[] = [
   { label: "CreamAPI", needles: ["cream_api.ini", "CreamAPI"] },
   { label: "OnlineFix", needles: ["OnlineFix"] },
 ];
-const dllCache = new Map<string, string[]>();
+interface DllFacts { emulators: string[]; bits: Bits | null; isValve: boolean }
+const UNREAD: DllFacts = { emulators: [], bits: null, isValve: false };
+const dllCache = new Map<string, DllFacts>();
 
-function emulatorsInDll(file: string): string[] {
+const NOT_THE_GAME = /unins|setup|redist|crash|dotnet|dxwebsetup/i;
+
+function programBitsOf(executable: string | null): Bits[] {
+  if (!executable) return [];
+  const folder = path.dirname(executable);
+  const others = listDir(folder).filter((name) => /\.exe$/i.test(name) && !NOT_THE_GAME.test(name)).slice(0, 20);
+  const bits = [executable, ...others.map((name) => path.join(folder, name))].map(bitsOfFile);
+  return [...new Set(bits.filter((value) => value !== null))];
+}
+
+function readDll(file: string): DllFacts {
   let stat: fs.Stats;
   try {
     stat = fs.statSync(file);
   } catch {
-    return [];
+    return UNREAD;
   }
-  if (!stat.isFile() || stat.size > 64 * 1024 * 1024) return [];
+  if (!stat.isFile() || stat.size > 64 * 1024 * 1024) return UNREAD;
   const key = `${file}:${stat.mtimeMs}:${stat.size}`;
   const cached = dllCache.get(key);
   if (cached) return cached;
-  let found: string[] = [];
+  let found = UNREAD;
   try {
     const data = fs.readFileSync(file);
     const ascii = data.toString("latin1");
     const wide = data.toString("utf16le");
-    found = DLL_MARKERS.filter((marker) => marker.needles.some((needle) => ascii.includes(needle) || wide.includes(needle))).map(
+    const emulators = DLL_MARKERS.filter((marker) => marker.needles.some((needle) => ascii.includes(needle) || wide.includes(needle))).map(
       (marker) => marker.label
     );
+    found = { emulators, bits: bitsOf(data), isValve: !emulators.length && isSignedByValve(data) };
   } catch {
-    found = [];
+    return UNREAD;
   }
   dllCache.set(key, found);
   return found;
@@ -142,10 +159,11 @@ function emulatorsInDll(file: string): string[] {
 const cache = new Map<string, { at: number; info: InstallInfo }>();
 const CACHE_MS = 60_000;
 
-export function inspectInstall(game: Pick<Game, "shop" | "objectId" | "executablePath">): InstallInfo {
+/** `fresh`: olha a pasta de novo, sem usar o que foi visto no último minuto. */
+export function inspectInstall(game: Pick<Game, "shop" | "objectId" | "executablePath">, fresh = false): InstallInfo {
   const key = `${game.shop}:${game.objectId}:${game.executablePath ?? ""}`;
   const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < CACHE_MS) return hit.info;
+  if (!fresh && hit && Date.now() - hit.at < CACHE_MS) return hit.info;
   const info = inspectNow(game);
   cache.set(key, { at: Date.now(), info });
   return info;
@@ -186,6 +204,8 @@ function inspectNow(game: Pick<Game, "shop" | "objectId" | "executablePath">): I
   const emulators = new Set<string>();
   const goldbergDirs: string[] = [];
   const originalSteamApiDirs: string[] = [];
+  const steamDlls: SteamDll[] = [];
+  let isGoldbergNamed = false;
   const exeDir = folders[0];
   const scanDirs = exeDir ? [...folders, ...pluginFolders(exeDir)] : [];
 
@@ -215,7 +235,8 @@ function inspectNow(game: Pick<Game, "shop" | "objectId" | "executablePath">): I
       const real = entries.find((entry) => entry.toLowerCase() === dll);
       if (!real) continue;
       steamApi = true;
-      const found = emulatorsInDll(path.join(dir, real));
+      const { emulators: found, bits, isValve } = readDll(path.join(dir, real));
+      steamDlls.push({ file: path.join(dir, real), bits, isValve, isGoldberg: found.includes("Goldberg / GSE") });
       for (const label of found) emulators.add(label);
       if (found.includes("Goldberg / GSE")) {
         if (!goldbergDirs.includes(dir)) goldbergDirs.push(dir);
@@ -227,12 +248,17 @@ function inspectNow(game: Pick<Game, "shop" | "objectId" | "executablePath">): I
     for (const dll of ["steamclient.dll", "steamclient64.dll"]) {
       const real = entries.find((entry) => entry.toLowerCase() === dll);
       if (!real) continue;
-      const found = emulatorsInDll(path.join(dir, real));
+      const { emulators: found } = readDll(path.join(dir, real));
       for (const label of found) emulators.add(label);
       if (found.includes("Goldberg / GSE") && !goldbergDirs.includes(dir)) goldbergDirs.push(dir);
     }
-    // steam_settings ao lado de uma DLL da Steam é exclusivo do Goldberg/GSE.
-    const hasSteamDll = ["steam_api.dll", "steam_api64.dll", "steamclient.dll", "steamclient64.dll"].some((dll) => lower.has(dll));
+    // steam_settings ao lado de uma DLL da Steam é exclusivo do Goldberg/GSE — a não ser que a DLL seja a da Valve:
+    // aí é só o que sobrou de um Goldberg que saiu, ou de um que ainda não foi colocado.
+    if (lower.has("steam_settings") || lower.has("steam_interfaces.txt")) isGoldbergNamed = true;
+    const here = steamDlls.filter(({ file }) => path.dirname(file) === dir);
+    const hasSteamDll = here.length
+      ? here.some(({ isValve }) => !isValve)
+      : ["steamclient.dll", "steamclient64.dll"].some((dll) => lower.has(dll));
     if ((lower.has("coldclientloader.ini") || (lower.has("steam_settings") && hasSteamDll)) && !goldbergDirs.includes(dir)) {
       goldbergDirs.push(dir);
       emulators.add("Goldberg / GSE");
@@ -254,8 +280,11 @@ function inspectNow(game: Pick<Game, "shop" | "objectId" | "executablePath">): I
     }
   }
 
+  // Sem a DLL à vista (numa pasta que não é lida), os arquivos do emulador ainda valem como sinal.
+  if (isGoldbergNamed && !steamDlls.some(({ isValve }) => isValve)) emulators.add("Goldberg / GSE");
+
   return {
     executable, folders, appIds, appIdSources, gog, galaxySdk, steamApi, emulators: [...emulators],
-    goldbergDirs, originalSteamApiDirs,
+    goldbergDirs, originalSteamApiDirs, steamDlls, programBits: programBitsOf(executable),
   };
 }

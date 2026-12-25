@@ -49,7 +49,7 @@ Nenhuma conquista é marcada por suposição. A lista oficial da Steam do jogo �
 onde veio a prova:
 
 - **Steam:** lida da cópia que a Steam guarda no seu PC.
-- **Goldberg/Emulador:** lida dos arquivos do emulador que já está no jogo.
+- **Goldberg/Emulador:** lida dos arquivos do emulador que já está no jogo. Se o jogo tem conquistas mas precisa da DLL do Goldberg para gravá-las, a página do jogo avisa qual é e em que pasta ela vai. A Medusa não baixa nem troca a DLL.
 - **Local da Medusa:** comprovada pelo save. Funciona em:
   - **qualquer jogo de RPG Maker** (XP, VX, VX Ace, MV, MZ) com conquistas na Steam: "derrotar X" vira a vitória na
     batalha contra X (uma marca que o jogo grava só quando você vence) e "obter X" vira ter o item X no inventário;
