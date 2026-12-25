@@ -1,4 +1,5 @@
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { lmsg } from "@shared/l";
 import { useTranslation } from "react-i18next";
 import { Modal } from "@renderer/components";
 import { formatBytes, GAMEMODE_SITE_URL, MANGOHUD_SITE_URL } from "@shared";
@@ -63,7 +64,7 @@ export function GameOptionsModal({
 }: Readonly<GameOptionsModalProps>) {
   const { t } = useTranslation("game_details");
 
-  const { showSuccessToast, showErrorToast } = useToast();
+  const { showSuccessToast, showErrorToast, showWarningToast } = useToast();
   const { updateLibrary } = useLibrary();
   const { loadCollections } = useGameCollections();
 
@@ -371,6 +372,22 @@ export function GameOptionsModal({
     );
   };
 
+  /** Com o executável escolhido, a pessoa já fica sabendo se falta algo para as conquistas. */
+  const tellAboutAchievements = async () => {
+    const report = await window.electron.hydraApi
+      .post<{ situation: string; title: string; detail: string } | null>(
+        "/local/achievements/tracking",
+        { data: { shop: game.shop, objectId: game.objectId } }
+      )
+      .catch(() => null);
+    if (!report) return;
+    const text = [lmsg(report.title), lmsg(report.detail)] as const;
+    if (["ready", "working"].includes(report.situation))
+      showSuccessToast(...text);
+    else if (["needs-dll", "unknown"].includes(report.situation))
+      showWarningToast(...text);
+  };
+
   const handleChangeExecutableLocation = async () => {
     const path = await selectGameExecutable();
     if (path) {
@@ -384,7 +401,8 @@ export function GameOptionsModal({
       }
       window.electron
         .updateExecutablePath(game.shop, game.objectId, path)
-        .then(updateGame);
+        .then(updateGame)
+        .then(tellAboutAchievements);
     }
   };
 

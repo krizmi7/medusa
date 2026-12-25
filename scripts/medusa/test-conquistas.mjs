@@ -6,6 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { program } from "./fixtures/programa.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const esbuild = createRequire(path.join(root, "package.json"))("esbuild");
@@ -33,7 +34,7 @@ await esbuild.build({
 });
 process.env.MEDUSA_TESTE = await fs.mkdtemp(path.join(os.tmpdir(), "medusa-dados-"));
 const {
-  Cracker, GalaxyReader, galaxyTalk, ownerOf, ReadFiles, isUnreadable, namesFromCodes, parseAchievementFile, readFormat, allowUnknownStats, citesAchievements, ensureEmulatorAchievements, applyDll, explainUntracked, healMissingDll,
+  Cracker, GalaxyReader, galaxyTalk, ownerOf, ReadFiles, isUnreadable, namesFromCodes, parseAchievementFile, readFormat, allowUnknownStats, ensureEmulatorAchievements, applyDll, healMissingDll,
   deliversToSteam, finishWatching, hasRunAlone, inspectInstall, isBusy, isInUse, mergeUnlocked, needsSteam, watchAlone, neededDll, normalizeUnlocked, readAchievementCode, recordOf, removeDll,
   restoreOriginal, storeDll, storedDlls, uniteFromDrive, useGoldbergAgain,
 } = await import(pathToFileURL(outfile).href);
@@ -54,7 +55,6 @@ const T = Date.UTC(2026, 0, 1);
     }
     return readAchievementCode(path.join(game, "jogo.exe"), names);
   };
-  const info = (patch) => ({ executable: "D:\\Jogos\\jogo.exe", gog: { gameId: "1", name: null }, galaxySdk: false, steamApi: true, steamDlls: [{ isValve: true }], emulators: [], ...patch });
   const list = names.join("\0") + "\0";
   const noise = Buffer.alloc(9 * 1024 * 1024, 0x90);
 
@@ -64,45 +64,17 @@ const T = Date.UTC(2026, 0, 1);
   const none = await look({ "jogo.exe": "nada", "steam_api.dll": `SteamUserStats ${list}` });
   const partial = await look({ "jogo.exe": "ACH_KILL_10\0MY_ACH_KILL_2\0" });
   test("o programa é lido inteiro, e só ele conta: nem a DLL da Steam, nem pedaço de nome", () => {
-    assert.deepEqual([steam.cited, steam.callsSteam, citesAchievements(steam)], [12, true, true]);
+    assert.deepEqual([steam.cited, steam.callsSteam], [12, true]);
     assert.deepEqual([wide.cited, wide.callsSteam], [12, false]);
-    assert.deepEqual([none.cited, none.callsSteam, citesAchievements(none)], [0, false, false]);
+    assert.deepEqual([none.cited, none.callsSteam], [0, false]);
     assert.equal(partial.cited, 1);
-  });
-  test("a explicação vem do que há no jogo, e não da loja", () => {
-    const why = (patch, code, saves) => explainUntracked({ info: info(patch), code, saves, copiesSteam: false });
-    assert.match(why({}, steam, 2).title, /só entrega as conquistas à Steam/);
-    assert.match(why({}, steam, 2).detail, /12 das 12.*Nos 2 arquivos de save/);
-    assert.match(why({ galaxySdk: true }, none).title, /conta GOG/);
-    assert.match(why({}, none).title, /parece não ter/);
-    // Sem uma causa vista, não se afirma nada: segue conferindo.
-    for (const code of [wide, partial, { ...none, isComplete: false }, null]) assert.equal(why({}, code).status, "waiting");
-    assert.match(why({ gog: null }, null).title, /ficam na Steam/);
-    // O que a Steam instalou fica com ela.
-    assert.match(why({ gog: null, executable: "D:\\Steam\\steamapps\\common\\Jogo\\jogo.exe" }, steam).title, /ficam na Steam/);
-    assert.match(why({ gog: null }, none).title, /parece não ter/);
   });
   await fs.rm(game, { recursive: true, force: true });
 }
 
 {
-  /** Um programa do Windows de mentira: cabeçalho, conteúdo e, se for o caso, a assinatura no fim. */
-  const program = (bits, text = "", signer = "") => {
-    const start = Buffer.alloc(512);
-    start.write("MZ");
-    start.writeUInt32LE(0x80, 0x3c);
-    start.write("PE\0\0", 0x80, "latin1");
-    start.writeUInt16LE(bits === 64 ? 0x8664 : 0x14c, 0x84);
-    const body = Buffer.from(`${text}\0`, "latin1");
-    if (signer) {
-      const entry = 0x80 + 24 + (bits === 64 ? 112 : 96) + 32;
-      start.writeUInt32LE(start.length + body.length, entry);
-      start.writeUInt32LE(signer.length, entry + 4);
-    }
-    return Buffer.concat([start, body, Buffer.from(signer)]);
-  };
   const OLD = "SteamUser017\0SteamFriends014\0STEAMUSERSTATS_INTERFACE_VERSION011";
-  const valve = (bits, text = "SteamInternal_CreateInterface") => program(bits, text, "Valve Corp.");
+  const valve = (bits, text = "SteamInternal_CreateInterface") => program(bits, text, "valve");
   const goldberg = (bits, text = "") => program(bits, `steam_settings\0${text}`);
   const folder = await fs.mkdtemp(path.join(os.tmpdir(), "medusa-dll-"));
   const game = { shop: "steam", objectId: "10", executablePath: path.join(folder, "jogo.exe") };

@@ -1,15 +1,11 @@
 /**
  * Medusa — para onde o jogo instalado manda as conquistas, visto no próprio programa.
  *
- * Só lê. Procura os nomes internos das conquistas (os da Steam) e a chamada que as entrega. Serve para explicar com
- * base no que há no jogo, em vez de supor pela loja: uma versão da GOG pode ainda chamar a Steam, ter o Galaxy ou não
- * ter conquista nenhuma. Nada é marcado a partir daqui. Testado em scripts/medusa/test-conquistas.mjs.
+ * Só lê. Procura os nomes internos das conquistas (os da Steam) e a chamada que as entrega: uma versão da GOG pode ainda
+ * chamar a Steam, ter o Galaxy ou não ter conquista nenhuma. Quem decide com isso é o receiver.ts. Nada é marcado aqui. Testado em scripts/medusa/test-conquistas.mjs.
  */
 import fs from "node:fs/promises";
 import path from "node:path";
-import { msg } from "@shared/l";
-import type { InstallInfo } from "./game-identity";
-import { isInSteamLibrary } from "./runs-alone";
 
 export interface AchievementCode {
   /** Quantas conquistas o programa cita, das que existem na Steam. */
@@ -30,7 +26,7 @@ const MAX_FILES = 400;
 const CODE = /\.(?:exe|dll)$|^global-metadata\.dat$/i;
 /** Da Steam, do Galaxy, do Windows e de instaladores: citam as chamadas, mas não são o jogo. */
 const NOT_GAME =
-  /^(?:steam_api|steamclient|galaxy|gog|unins|uninstall|vc_?redist|dxsetup|dotnet|crash|unitycrash|d3d|xinput|msvc|vcruntime|ucrtbase|api-ms|mscorlib|system\.|mono)/i;
+  /^(?:steam_api|steamclient|eossdk|galaxy|gog|unins|uninstall|vc_?redist|dxsetup|dotnet|crash|unitycrash|d3d|xinput|msvc|vcruntime|ucrtbase|api-ms|mscorlib|system\.|mono)/i;
 
 const STEAM_CALLS = ["SteamUserStats", "STEAMUSERSTATS_INTERFACE", "SteamAPI_ISteamUserStats"];
 const GALAXY_CALLS = ["galaxy::api", "GalaxyPeer", "Galaxy.Api", "IStats@api@galaxy"];
@@ -132,68 +128,8 @@ export async function achievementCodeOf(executable: string, names: string[]): Pr
   return code;
 }
 
-/** Poucos nomes podem ser coincidência (nomes curtos, como "Win"). */
-export const citesAchievements = ({ cited, total }: AchievementCode) => cited >= Math.min(3, total) && cited >= total * 0.3;
-
 /**
- * O programa chama a parte de conquistas da Steam, e o jogo tem conquistas lá. Os nomes podem não estar no programa (a
- * Unreal guarda nos dados do jogo): para usar o Goldberg isso basta, porque quem libera cada uma é o próprio jogo.
+ * O jogo tem conquistas na Steam, e o programa chama a parte dela que as registra. Os nomes podem não estar no programa
+ * (a Unreal guarda nos dados do jogo): para usar o Goldberg isso basta, porque quem libera cada uma é o próprio jogo.
  */
-export const deliversToSteam = ({ total, callsSteam, callsGalaxy }: AchievementCode) => total > 0 && callsSteam && !callsGalaxy;
-
-/**
- * Por que nada é registrado agora, só com o que foi visto no jogo: a loja de onde ele veio não prova nada. Sem uma
- * causa vista, a Medusa diz que ainda não sabe e continua conferindo.
- */
-export function explainUntracked({ info, code, saves, copiesSteam }: {
-  info: Pick<InstallInfo, "executable" | "gog" | "galaxySdk" | "steamApi" | "emulators">;
-  code: AchievementCode | null;
-  /** Arquivos de save já conferidos; undefined = ainda não procurou. */
-  saves: number | undefined;
-  copiesSteam: boolean;
-}): { status: "unsupported" | "waiting"; title: string; detail: string } {
-  const again = msg("Ela confere os saves de novo cada vez que você fecha o jogo.");
-  const checked = saves === 1
-    ? msg("No arquivo de save que ela achou, não há registro de conquistas.")
-    : `Nos ${saves} arquivos de save que ela achou, não há registro de conquistas.`;
-  const next = saves ? `${checked} ${again}` : again;
-  const cites = !!code && citesAchievements(code);
-
-  const isSteamCopy = !!info.executable && isInSteamLibrary(info.executable);
-
-  if (info.steamApi && !info.gog && !info.emulators.length && (isSteamCopy || !code?.isComplete)) {
-    return {
-      status: "unsupported",
-      title: "Conquistas ficam na Steam",
-      detail: copiesSteam
-        ? "Este jogo usa a Steam original: as conquistas vão para a sua conta Steam e o Medusa copia o que a Steam guarda no PC."
-        : "Este jogo usa a Steam original. Ative \"Conquistas da Steam\" nos Ajustes para o Medusa copiar as que a Steam guarda no PC.",
-    };
-  }
-  if (cites && code.callsSteam) {
-    return {
-      status: "unsupported",
-      title: "Este jogo só entrega as conquistas à Steam",
-      detail: `A Medusa conferiu o programa: ele tem ${code.cited} das ${code.total} conquistas, mas pede à Steam para guardar. ${next}`,
-    };
-  }
-  if (info.galaxySdk || code?.callsGalaxy) {
-    return {
-      status: "unsupported",
-      title: "Conquistas ficam na conta GOG",
-      detail: `O jogo entrega as conquistas ao GOG Galaxy, quando ele está aberto. ${next}`,
-    };
-  }
-  if (code?.isComplete && !code.cited) {
-    return {
-      status: "unsupported",
-      title: "Esta versão parece não ter conquistas",
-      detail: `A Medusa procurou os nomes das ${code.total} conquistas no programa e não achou nenhum. ${next}`,
-    };
-  }
-  return {
-    status: "waiting",
-    title: "Ainda sem prova das conquistas",
-    detail: `A Medusa ainda não sabe onde este jogo guarda as conquistas. ${next}`,
-  };
-}
+export const deliversToSteam = ({ total, callsSteam }: AchievementCode) => total > 0 && callsSteam;

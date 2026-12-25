@@ -21,8 +21,10 @@ import {
   ownerOf,
   type GalaxyAchievement,
   type GalaxyGame,
+  type GalaxyState,
 } from "./galaxy-messages";
 import { mergeAchievements } from "./merge-achievements";
+import { isInSteamLibrary } from "./runs-alone";
 
 const PORT = 9977;
 const RETRY_PORT = 10_000;
@@ -97,13 +99,20 @@ function stampOf(executable: string | null | undefined) {
   }
 }
 
-/** Com um emulador no lugar da DLL da GOG, quem recebe as conquistas é ele. */
-const usesGalaxy = (info: InstallInfo) =>
-  !!info.executable &&
-  !info.galaxyEmulator &&
-  (info.galaxySdk || info.gog !== null);
-
-export type GalaxyState = "linked" | "silent" | "waiting" | "taken" | "off";
+/**
+ * O jogo entrega as conquistas ao Galaxy. Só ter a DLL não basta: há jogos da Steam que a trazem para jogar em grupo
+ * (Stardew Valley) ou que levam as duas lojas na mesma pasta (Silent Hill 2). A cópia da GOG se declara.
+ */
+export function usesGalaxy(info: InstallInfo) {
+  if (!info.executable || info.galaxyEmulator) return false;
+  if (info.gog) return true;
+  return (
+    info.galaxySdk &&
+    !info.steamApi &&
+    !info.emulators.length &&
+    !isInSteamLibrary(info.executable)
+  );
+}
 
 /** null = o jogo não usa a DLL da GOG. */
 export function galaxyState(

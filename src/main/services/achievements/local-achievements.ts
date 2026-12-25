@@ -190,7 +190,7 @@ export function localSetupCandidate(game: Pick<Game, "shop" | "objectId" | "exec
     info.appIds.includes(BLACK_SOULS_STEAM_APPID) ||
     (game.shop === "steam" && game.objectId === BLACK_SOULS_STEAM_APPID) ||
     /^\s*title\s*=\s*BLACK SOULS\s*$/im.test(ini) ||
-    /black\s*souls/i.test(game.title ?? "");
+    /black\s*souls(?!\s*(?:ii|2|iii|3)\b)/i.test(game.title ?? "");
   if (isBlackSouls && isRgss3Game(dir)) return { provider: "black-souls" as const, label: "BLACK SOULS (RPG Maker VX Ace)", gameDir: dir };
   return null;
 }

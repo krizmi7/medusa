@@ -4,20 +4,22 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import type { AchievementOrigin, Game, UserPreferences } from "@types";
+import type { AchievementOrigin, Game, GameAchievement, UserPreferences } from "@types";
 import { Cracker } from "@shared";
-import { db, gamesSublevel, levelKeys } from "@main/level";
+import { db, gameAchievementsSublevel, gamesSublevel, levelKeys } from "@main/level";
 import { achievementsLogger } from "../logger";
 import { inspectInstall, type InstallInfo } from "./game-identity";
 import { detectableKeys, findSaveProvider, readSaveFiles, saveSignature } from "./save-progress";
 import { ensureAutoConfig, ensureRecordConfig, getLocalConfig, markRecordChecked, recordCheckedAt, getLocalConfigAny, localSetupCandidate } from "./local-achievements";
 import { mergeAchievements, notifyRenderer } from "./merge-achievements";
 import { isUnreadable } from "./parse-achievement-file";
-import { getAchievementSchema } from "./achievement-schema";
-import { achievementCodeOf, deliversToSteam, explainUntracked } from "./achievement-code";
+import { getAchievementSchema, hasNoAchievements } from "./achievement-schema";
+import { achievementCodeOf, deliversToSteam } from "./achievement-code";
 import { finishWatching, hasRunAlone, isInSteamLibrary, isInUse, isWatching, needsSteam, watchAlone } from "./runs-alone";
 import { ensureEmulatorAchievements } from "./emulator-setup";
-import { galaxyState, type GalaxyState } from "./galaxy-service";
+import { galaxyState, usesGalaxy } from "./galaxy-service";
+import { addQuietTime, quietMinutes } from "./quiet-time";
+import { identify, type Evidence, type Situation, type Verdict } from "./receiver";
 import { getSteamRunningApp } from "../steam";
 import { windowKind } from "../game-windows";
 import { applyDll, healMissingDll, isBusy, recordOf, restoreOriginal, storedDlls, useGoldbergAgain } from "./mod-dll";
@@ -30,8 +32,6 @@ import {
 } from "./find-achivement-files";
 
 const signatures = new Map<string, string>();
-/** Quantos arquivos de save foram conferidos na última busca de cada jogo. */
-const savesChecked = new Map<string, number>();
 const gameKey = (game: Pick<Game, "shop" | "objectId">) => `${game.shop}:${game.objectId}`;
 
 /** Esquece o estado lido dos saves (ex.: depois de "Resetar conquistas"), para reler já. */
@@ -67,7 +67,6 @@ export async function enableAutoSaveAchievements(game: Game, locate?: LocateSave
     const schema = await getAchievementSchema(game.objectId, game.shop).catch(() => []);
     if (schema.length) {
       const located = await locate(game).catch(() => ({ files: [], folders: [] }));
-      savesChecked.set(gameKey(game), located.files.length);
       config = await ensureRecordConfig(game, located, schema.map((item) => item.name)).catch((error) => {
         achievementsLogger.warn("Conquistas gravadas pelo próprio jogo", game.title, error);
         return null;
@@ -127,33 +126,20 @@ export async function syncSaveProgress(game: Game, publish: boolean): Promise<nu
 // Diagnóstico
 // ---------------------------------------------------------------------------------------------
 
-export type TrackingStatus = "tracking" | "waiting" | "unsupported" | "no-executable";
+export type TrackingStatus = "tracking" | "waiting" | "unsupported" | "no-executable" | "elsewhere";
 
-export interface TrackingReport {
+export interface TrackingReport extends Verdict {
+  /** A cor da situação. */
   status: TrackingStatus;
-  title: string;
-  detail: string;
   /** Lugares lidos/vigiados. */
   sources: { label: string; path: string; found: boolean }[];
   appIds: { id: string; source: string }[];
-  install: { gog: InstallInfo["gog"]; galaxySdk: boolean; steamApi: boolean; emulators: string[] };
   /** A DLL do Goldberg guardada na Medusa: "applied" = está no jogo; "off" = a pessoa pediu a original de volta. */
   modDll?: "applied" | "off";
   /** Jogo da GOG: a Medusa recebe as conquistas direto dele ("on"), ou a pessoa desligou ("off"). */
   galaxy?: "on" | "off";
-  /** Para jogos lidos pelo save: quantas conquistas do jogo o save consegue comprovar. */
-  coverage?: { detectable: number; total: number };
   /** Goldberg/GSE já aplicado: o que o Medusa completou na configuração e o que falta. */
   emulatorSetup?: { changes: string[]; problems: string[]; notes: string[] };
-  /**
-   * De onde vêm as conquistas deste jogo:
-   *  - "medusa-local": o Medusa comprova pelo save do jogo, ou o próprio jogo (da GOG) avisa o Medusa;
-   *  - "goldberg": arquivo achievements.json do Goldberg/GSE (depende do jogo chamar a API da Steam
-   *    e do emulador estar configurado);
-   *  - "emulador": arquivo de outro emulador/crack;
-   *  - "steam-importado": cópia local do que o cliente da Steam guarda (conquista oficial da Steam).
-   */
-  origin: AchievementOrigin | null;
   /** Jogo sem suporte nativo que o Medusa lê pelo save (ativado sozinho, sem botão). */
   localSetup?: {
     available: boolean;
@@ -169,14 +155,6 @@ export interface TrackingReport {
 export function originOfFile(type: Cracker): AchievementOrigin {
   if (type === Cracker.goldberg) return "goldberg";
   return type === Cracker.Steam ? "steam-importado" : "emulador";
-}
-
-function originOf(sources: TrackingReport["sources"], provider: boolean): TrackingReport["origin"] {
-  if (provider) return "medusa-local";
-  const labels = sources.filter((source) => source.found).map((source) => source.label);
-  if (labels.includes(LABELS[Cracker.goldberg]!)) return "goldberg";
-  if (labels.includes(LABELS[Cracker.Steam]!)) return "steam-importado";
-  return labels.length ? "emulador" : null;
 }
 
 /**
@@ -204,6 +182,7 @@ const EMULATOR_TYPES: Record<string, Cracker[]> = {
   OnlineFix: [Cracker.onlineFix],
   CreamAPI: [Cracker.creamAPI],
   SmartSteamEmu: [Cracker.smartSteamEmu],
+  "Emulador da Steam": [Cracker.codex, Cracker.rune],
   SKIDROW: [Cracker.skidrow],
   UniverseLAN: [Cracker.universeLan],
   "Nemirtingas Galaxy": [Cracker.nemirtingasGalaxy],
@@ -248,7 +227,7 @@ export async function diagnoseTracking(game: Game, setup?: EmulatorSetupResult):
     };
     // A ativação é automática (ensureLocalConfig). Se ainda não está ativa, é porque esta versão do
     // jogo não foi reconhecida: nada é marcado por suposição.
-    if (candidate && !report.localSetup.configured && report.status === "unsupported") {
+    if (candidate && !report.localSetup.configured && report.situation !== "working") {
       report.title = "Versão do jogo não reconhecida";
       report.detail = "O Medusa não reconheceu esta versão do jogo, então não libera conquistas pelo save.";
     }
@@ -282,9 +261,12 @@ interface DllPlan {
   isProven: boolean;
 }
 
+/** Entrega ao Galaxy, e a DLL dele está no jogo: nem toda cópia da GOG a traz. */
+const hasGalaxy = (info: InstallInfo) => info.galaxySdk && usesGalaxy(info);
+
 /**
  * A DLL do Goldberg que falta, em jogo de qualquer loja: o jogo tem conquistas na Steam, o programa as entrega à Steam
- * (e não ao Galaxy), a DLL em uso é a da Valve e ele não foi instalado pela Steam. Só é colocada em jogo que roda sem a
+ * (e não ao Galaxy), a DLL em uso é mesmo a da Valve e ele não foi instalado pela Steam. Só é colocada em jogo que roda sem a
  * Steam — por ser da GOG ou porque já rodou assim neste PC. O que não abre sem ela fica como está. Nada é marcado por
  * suposição: a conquista só aparece quando o próprio jogo a libera. Se a pessoa já colocou o Goldberg, confere também se
  * é a DLL que o programa usa.
@@ -294,62 +276,11 @@ async function dllPlan(game: Game, info: InstallInfo): Promise<DllPlan | null> {
   if (!need) return null;
   if (need.why === "wrong-bits" || info.goldbergDirs.length) return { need, isProven: true };
   // Outro emulador já cuida das conquistas.
-  if (info.emulators.length || info.galaxySdk || !info.executable || isInSteamLibrary(info.executable)) return null;
+  if (info.emulators.length || hasGalaxy(info) || !info.executable || isInSteamLibrary(info.executable)) return null;
   const schema = await getAchievementSchema(game.objectId, game.shop).catch(() => []);
   const code = await achievementCodeOf(info.executable, schema.map(({ name }) => name)).catch(() => null);
   if (!code || !deliversToSteam(code)) return null;
   return { need, isProven: !!info.gog || hasRunAlone(gameKey(game), info.executable) };
-}
-
-function explainPlan({ need: { name, bits }, isProven }: DllPlan, game: Game, info: InstallInfo): Pick<TrackingReport, "status" | "title" | "detail"> {
-  const key = gameKey(game);
-  const record = recordOf(key);
-  if (!isProven && needsSteam(key, info.executable)) {
-    return {
-      status: "unsupported",
-      title: "Conquistas ficam na Steam",
-      detail: "Este jogo só abre com a Steam, então as conquistas ficam nela.",
-    };
-  }
-  const base = { status: "waiting", title: "Conquistas pelo Goldberg" } as const;
-  if (record?.problem) return { ...base, detail: record.problem };
-  if (record?.isOff) return { ...base, detail: `Este jogo está com a ${name} original, como você pediu. Assim, as conquistas não são gravadas.` };
-  if (isStored(bits)) return { ...base, detail: `As conquistas deste jogo funcionam com a ${name} do Goldberg. A Medusa coloca sozinha a que você guardou.` };
-  return {
-    ...base,
-    detail: `As conquistas deste jogo funcionam com a ${name} do Goldberg. Guarde a sua em Configurações → Compatibilidade → Conquistas, e a Medusa usa sozinha.`,
-  };
-}
-
-/** Jogo da GOG: a situação do atendimento direto (galaxy-service.ts). */
-function explainGalaxy(state: GalaxyState): Pick<TrackingReport, "status" | "title" | "detail" | "origin"> {
-  const mine = { title: "Conquistas direto do jogo", origin: "medusa-local" } as const;
-  switch (state) {
-    case "linked":
-      return { ...mine, status: "tracking", detail: "Este jogo da GOG avisa a Medusa na hora em que você ganha uma conquista, sem precisar do GOG Galaxy. Se o seu progresso não aparecer no jogo, desligue aqui e abra de novo." };
-    case "waiting":
-      return {
-        ...mine,
-        status: "waiting",
-        detail: "A Medusa recebe as conquistas deste jogo no lugar do GOG Galaxy. Jogue uma vez para ela confirmar que o jogo se liga a ela. Se o seu progresso não aparecer no jogo, desligue aqui e abra de novo.",
-      };
-    case "taken":
-      return {
-        origin: null,
-        status: "unsupported",
-        title: "Conquistas ficam na conta GOG",
-        detail: "O GOG Galaxy está aberto e recebe as conquistas. Para a Medusa receber, feche o GOG Galaxy antes de jogar.",
-      };
-    case "silent":
-      return {
-        origin: null,
-        status: "unsupported",
-        title: "Este jogo não se ligou à Medusa",
-        detail: "Ele ficou aberto e não entregou as conquistas à Medusa. Jogos com uma versão antiga da DLL da GOG só falam com o GOG Galaxy instalado. A Medusa tenta de novo cada vez que você joga.",
-      };
-    case "off":
-      return { origin: null, status: "unsupported", title: "Conquistas desligadas neste jogo", detail: "Você pediu para a Medusa não receber as conquistas deste jogo da GOG." };
-  }
 }
 
 const isStored = (bits: number) => storedDlls().some((dll) => dll.bits === bits && dll.isStored);
@@ -419,117 +350,92 @@ export async function settleDependency(game: Game) {
   await notifyRenderer(game);
 }
 
+/** Tudo o que se sabe do jogo agora, para o receiver.ts escolher a resposta. */
+async function evidenceOf(game: Game, info: InstallInfo, sources: TrackingReport["sources"]): Promise<Evidence> {
+  const key = gameKey(game);
+  const provider = findSaveProvider(game, info);
+  const schema = await getAchievementSchema(game.objectId, game.shop).catch(() => []);
+  const names = new Set(schema.map((item) => item.name.toUpperCase()));
+  const keys = provider ? detectableKeys(provider, game) : [];
+  const plan = provider ? null : await dllPlan(game, info);
+  const record = recordOf(key);
+  const isFromSteam = !!info.executable && isInSteamLibrary(info.executable);
+  // Ler o programa inteiro demora em jogos grandes: só quando a resposta depende disso.
+  const needsCode = !provider && !isFromSteam && !info.emulators.length && !hasGalaxy(info);
+  const code = info.executable && needsCode ? await achievementCodeOf(info.executable, schema.map(({ name }) => name)).catch(() => null) : null;
+  const prefs = await db.get<string, UserPreferences | null>(levelKeys.userPreferences, { valueEncoding: "json" }).catch(() => null);
+  return {
+    info,
+    isFromSteam,
+    isOnSteam: info.appIds.length > 0,
+    total: schema.length,
+    hasNone: hasNoAchievements(game),
+    code,
+    save: provider && { detectable: names.size ? keys.filter((name) => names.has(name.toUpperCase())).length : keys.length, total: schema.length },
+    dll: plan && {
+      name: plan.need.name,
+      isWrongBits: plan.need.why === "wrong-bits",
+      isStored: isStored(plan.need.bits),
+      isProven: plan.isProven,
+      needsSteam: !plan.isProven && needsSteam(key, info.executable),
+      isOff: !!record?.isOff,
+      problem: record?.problem,
+    },
+    galaxy: galaxyState(game, info),
+    registered: await registeredIn(game),
+    isFileDamaged: sources.length > 0 && sources.every((source) => isUnreadable(source.path)),
+    quietMinutes: quietMinutes(key, info.executable, receiverMark(info)),
+    copiesSteam: !!prefs?.enableSteamAchievements,
+  };
+}
+
+/** Muda quando muda quem recebe: a espera de um não conta para o outro. */
+const receiverMark = (info: InstallInfo) => [...info.emulators, usesGalaxy(info) ? "gog" : ""].join("+");
+
+/** Já registradas, sem contar as copiadas da Steam. */
+async function registeredIn(game: Game) {
+  const stored = (await gameAchievementsSublevel.get(levelKeys.game(game.shop, game.objectId)).catch(() => null)) as GameAchievement | null;
+  return (stored?.unlockedAchievements ?? []).filter(({ origin }) => origin !== "steam-importado").length;
+}
+
+/** Fim da partida: com quem recebe no lugar e nenhuma conquista até hoje, a espera aumenta. */
+export async function countQuietTime(game: Game, ms: number) {
+  const info = inspectInstall(game);
+  const isReceiving = info.emulators.length > 0 || galaxyState(game, info) === "linked";
+  if (!isReceiving || findSaveProvider(game, info) || (await registeredIn(game))) return;
+  addQuietTime(gameKey(game), info.executable, receiverMark(info), ms);
+}
+
+const COLORS: Record<Situation, TrackingStatus> = {
+  choose: "no-executable",
+  working: "tracking",
+  ready: "tracking",
+  "needs-dll": "waiting",
+  unknown: "waiting",
+  quiet: "unsupported",
+  none: "elsewhere",
+  elsewhere: "elsewhere",
+};
+
 async function diagnose(game: Game): Promise<TrackingReport> {
   const info = inspectInstall(game);
-  const install = { gog: info.gog, galaxySdk: info.galaxySdk, steamApi: info.steamApi, emulators: info.emulators };
-  const appIds = info.appIds.map((id) => ({ id, source: info.appIdSources[id] ?? "" }));
-  const base = { appIds, install, origin: null as TrackingReport["origin"] };
-
-  if (!info.executable) {
-    return {
-      ...base,
-      status: "no-executable",
-      title: "Escolha o executável do jogo",
-      detail: "Sem o executável o Medusa não sabe onde o jogo está instalado nem qual emulador ele usa.",
-      sources: [],
-    };
-  }
-
-  const prefs = await db
-    .get<string, UserPreferences | null>(levelKeys.userPreferences, { valueEncoding: "json" })
-    .catch(() => null);
-  const files = findAchievementFiles(game);
-  if (prefs?.enableSteamAchievements) files.push(...findAchievementFileInSteamPath(game));
+  const files = info.executable ? findAchievementFiles(game) : [];
   const seen = new Set<string>();
   const sources = files
     .filter((file) => !seen.has(file.filePath.toLowerCase()) && !!seen.add(file.filePath.toLowerCase()))
     .map((file) => ({ label: LABELS[file.type] ?? String(file.type), path: file.filePath, found: true }));
 
+  const evidence = await evidenceOf(game, info, sources);
+  const { situation, ...verdict } = identify(evidence);
   const provider = findSaveProvider(game, info);
-  let coverage: TrackingReport["coverage"];
-  if (provider) {
-    const schema = await getAchievementSchema(game.objectId, game.shop).catch(() => []);
-    const names = new Set(schema.map((item) => item.name.toUpperCase()));
-    const keys = detectableKeys(provider, game);
-    const detectable = names.size ? keys.filter((key) => names.has(key.toUpperCase())).length : keys.length;
-    coverage = { detectable, total: schema.length };
-    for (const file of provider.saveFiles(game)) {
-      sources.push({ label: provider.label, path: file, found: fs.existsSync(file) });
-    }
+  if (provider) sources.push(...provider.saveFiles(game).map((file) => ({ label: provider.label, path: file, found: fs.existsSync(file) })));
+  if (verdict.origin === "steam-importado" && evidence.copiesSteam)
+    sources.push(...findAchievementFileInSteamPath(game).map((file) => ({ label: LABELS[file.type]!, path: file.filePath, found: true })));
+  if (!sources.length && info.emulators.length) {
+    // Ainda não existe: onde o emulador vai gravar.
+    const types = info.emulators.flatMap((label) => EMULATOR_TYPES[label] ?? []);
+    const expected = expectedAchievementPaths(game).filter((file) => types.includes(file.type));
+    sources.push(...expected.map((file) => ({ label: LABELS[file.type] ?? String(file.type), path: file.filePath, found: false })));
   }
-
-  if (provider) {
-    return {
-      ...base,
-      origin: "medusa-local",
-      status: "tracking",
-      title: "Conquistas pelo save do jogo",
-      detail:
-        coverage && coverage.total
-          ? `O Medusa libera as conquistas comprovadas pelo save do jogo (${coverage.detectable} de ${coverage.total}).`
-          : "O Medusa libera as conquistas comprovadas pelo save do jogo.",
-      sources,
-      coverage,
-    };
-  }
-
-  // Falta a DLL que grava as conquistas: vem antes de "pronto" e do que já foi registrado antes.
-  const plan = await dllPlan(game, info);
-  if (plan && (plan.isProven || !sources.length)) {
-    const text = explainPlan(plan, game, info);
-    return { ...base, ...text, origin: text.status === "waiting" ? "goldberg" : null, sources };
-  }
-
-  const galaxy = galaxyState(game, info);
-  if (galaxy && (!sources.length || galaxy === "linked")) {
-    const names = await getAchievementSchema(game.objectId, game.shop).catch(() => []);
-    if (names.length) return { ...base, ...explainGalaxy(galaxy), sources };
-    return {
-      ...base,
-      status: "unsupported",
-      title: "Sem a lista de conquistas",
-      detail: "A Medusa não achou na Steam a lista de conquistas deste jogo da GOG. Sem os nomes, ela não consegue receber as que o jogo libera.",
-      sources,
-    };
-  }
-
-  const damaged = sources.filter((source) => isUnreadable(source.path));
-  if (damaged.length && damaged.length === sources.length) {
-    return {
-      ...base,
-      origin: originOf(sources, false),
-      status: "waiting",
-      title: "Arquivo de conquistas não lido",
-      detail: "A Medusa achou o arquivo de conquistas deste jogo, mas não conseguiu entender o conteúdo. Ela tenta de novo quando ele mudar.",
-      sources,
-    };
-  }
-
-  if (sources.length) {
-    return {
-      ...base,
-      origin: originOf(sources, false),
-      status: "tracking",
-      title: originOf(sources, false) === "goldberg" ? "Conquistas pelo Goldberg" : "Conquistas acompanhadas",
-      detail: "O Medusa lê o arquivo de conquistas e avisa assim que uma é desbloqueada.",
-      sources,
-    };
-  }
-
-  const emulatorTypes = info.emulators.flatMap((label) => EMULATOR_TYPES[label] ?? []);
-  if (emulatorTypes.length) {
-    const expected = expectedAchievementPaths(game).filter((file) => emulatorTypes.includes(file.type));
-    return {
-      ...base,
-      origin: info.emulators.includes("Goldberg / GSE") ? "goldberg" : "emulador",
-      status: "waiting",
-      title: "Nenhuma conquista chegou ainda",
-      detail: `${info.emulators.join(", ")} encontrado. Quando o jogo avisar a primeira conquista, a Medusa registra na hora. Alguns jogos vêm com as conquistas desligadas por dentro e nunca avisam.`,
-      sources: expected.map((file) => ({ label: LABELS[file.type] ?? String(file.type), path: file.filePath, found: false })),
-    };
-  }
-
-  const schema = await getAchievementSchema(game.objectId, game.shop).catch(() => []);
-  const code = await achievementCodeOf(info.executable, schema.map(({ name }) => name)).catch(() => null);
-  return { ...base, ...explainUntracked({ info, code, saves: savesChecked.get(gameKey(game)), copiesSteam: !!prefs?.enableSteamAchievements }), sources: [] };
+  return { ...verdict, situation, status: COLORS[situation], sources, appIds: info.appIds.map((id) => ({ id, source: info.appIdSources[id] ?? "" })) };
 }

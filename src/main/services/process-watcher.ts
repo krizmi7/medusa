@@ -17,7 +17,7 @@ import { Wine } from "./wine";
 import { NativeAddon } from "./native-addon";
 import { recordSavePlaytime, scheduleAccountSync } from "./libre-account";
 import { awaitGalaxy, finishGalaxy } from "./achievements/galaxy-service";
-import { enableAutoSaveAchievements, settleDependency, watchDependency } from "./achievements/achievement-tracking";
+import { countQuietTime, enableAutoSaveAchievements, settleDependency, watchDependency } from "./achievements/achievement-tracking";
 import { notifyRenderer } from "./achievements/merge-achievements";
 
 export const gamesPlaytime = new Map<
@@ -531,7 +531,7 @@ const onCloseGame = (game: Game) => {
   const now = performance.now();
   const gamePlaytime = gamesPlaytime.get(gameKey)!;
   gamesPlaytime.delete(gameKey);
-  finishGalaxy(game);
+  void countQuietTime(game, now - gamePlaytime.firstTick).catch((error) => logger.warn("Conquistas: tempo de espera", game.title, error)).finally(() => finishGalaxy(game));
   void settleDependency(game).catch((error) => logger.warn("Conquistas: DLL mod ao fechar", game.title, error));
   PowerSaveBlockerManager.markGameClosed(gameKey);
   WindowManager.notificationGameClosed(gameKey);

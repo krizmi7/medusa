@@ -5,6 +5,7 @@
  * Steam ela oferece. Uma pasta com o nome de um emulador não prova que a DLL dele está no jogo; a DLL prova.
  * Testado em scripts/medusa/test-conquistas.mjs.
  */
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -13,7 +14,7 @@ export type Bits = 32 | 64;
 export interface SteamDll {
   file: string;
   bits: Bits | null;
-  /** Assinada pela Valve: a original, que só fala com a Steam. */
+  /** A original, com a assinatura da Valve conferida: só fala com a Steam. */
   isValve: boolean;
   /** Goldberg ou GSE. */
   isGoldberg: boolean;
@@ -51,17 +52,40 @@ export function bitsOfFile(file: string): Bits | null {
   }
 }
 
-/** A assinatura digital fica no fim do arquivo, num lugar que o cabeçalho aponta. */
-export function isSignedByValve(data: Buffer) {
+/**
+ * A assinatura digital fica no fim do arquivo, num lugar que o cabeçalho aponta, e guarda o resumo do arquivo assinado.
+ * Emuladores como CODEX e RUNE copiam a assinatura da Valve inteira para passar pela original: neles, o resumo não
+ * bate ("disguised"). Conferido em 17 DLLs reais: as 13 da Valve batem, as 4 de emulador não.
+ */
+export function valveSignature(data: Buffer): "genuine" | "disguised" | null {
   const at = headerOf(data);
   const bits = bitsOf(data);
-  if (at === null || !bits) return false;
+  if (at === null || !bits) return null;
+  const checksum = at + 24 + 64;
   const entry = at + 24 + (bits === 64 ? 112 : 96) + 4 * 8;
-  if (entry + 8 > data.length) return false;
+  if (entry + 8 > data.length) return null;
   const start = data.readUInt32LE(entry);
   const size = data.readUInt32LE(entry + 4);
-  return size > 0 && data.subarray(start, start + size).includes("Valve");
+  if (!size || start < entry + 8 || start + size > data.length) return null;
+  const signature = data.subarray(start, start + size);
+  if (!signature.includes("Valve")) return null;
+  // O resumo deixa de fora o que muda ao assinar: a soma do cabeçalho, o apontador e a própria assinatura.
+  const signed = [
+    data.subarray(0, checksum),
+    data.subarray(checksum + 4, entry),
+    data.subarray(entry + 8, start),
+    data.subarray(start + size),
+  ];
+  const matches = ["sha1", "sha256"].some((kind) => {
+    const hash = createHash(kind);
+    for (const part of signed) hash.update(part);
+    return signature.includes(hash.digest());
+  });
+  return matches ? "genuine" : "disguised";
 }
+
+export const isSignedByValve = (data: Buffer) =>
+  valveSignature(data) === "genuine";
 
 const VERSION =
   /(?:Steam[A-Z][A-Za-z]+\d{3}|STEAM[A-Z]+_INTERFACE(?:_VERSION)?_?V?\d{3})(?=\0)/g;

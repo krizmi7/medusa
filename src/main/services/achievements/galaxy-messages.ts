@@ -155,6 +155,9 @@ export interface GalaxyGame {
   unlock: (name: string, time: number) => void;
 }
 
+/** "waiting" = ainda não se viu; "taken" = o GOG Galaxy está com a porta; "silent" = jogou e não procurou. */
+export type GalaxyState = "linked" | "silent" | "waiting" | "taken" | "off";
+
 /** A conversa com um jogo, uma mensagem por vez. `find`: que jogo é, pelo número que ele tem na GOG. */
 export function galaxyTalk(
   find: (clientId: string) => Promise<GalaxyGame | null>

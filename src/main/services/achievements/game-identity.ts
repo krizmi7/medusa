@@ -11,7 +11,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { shell } from "electron";
 import type { Game } from "@types";
-import { bitsOf, bitsOfFile, isSignedByValve, type Bits, type SteamDll } from "./steam-dll";
+import { bitsOf, bitsOfFile, valveSignature, type Bits, type SteamDll } from "./steam-dll";
 
 export interface InstallInfo {
   /** Executável real (atalho .lnk resolvido). */
@@ -100,6 +100,19 @@ function unrealFolders(exeDir: string) {
   });
 }
 
+const isUnrealProgram = (exeDir: string) => /[\\/]Binaries[\\/]Win(?:64|32)$/i.test(exeDir);
+
+/** Na Unreal, a DLL da GOG fica nos plugins do projeto: <Projeto>\\Plugins\\<plugin>\\Source\\ThirdParty\\<sdk>\\Libraries. */
+function unrealPlugins(exeDir: string) {
+  const root = isUnrealProgram(exeDir) ? path.resolve(exeDir, "..", "..", "..") : exeDir;
+  const projects = listDir(root).map((name) => path.join(root, name)).filter((dir) => exists(path.join(dir, "Binaries")) && exists(path.join(dir, "Plugins")));
+  return projects.flatMap((project) => {
+    const plugins = listDir(path.join(project, "Plugins")).map((name) => path.join(project, "Plugins", name));
+    const kits = plugins.flatMap((plugin) => listDir(path.join(plugin, "Source", "ThirdParty")).map((kit) => path.join(plugin, "Source", "ThirdParty", kit)));
+    return [path.join(project, "Binaries", "Win64"), path.join(project, "Binaries", "Win32"), ...kits, ...kits.map((kit) => path.join(kit, "Libraries"))].filter(exists);
+  });
+}
+
 /** Pastas de plugins da Unity (onde ficam steam_api/Galaxy em jogos Unity). */
 function pluginFolders(exeDir: string) {
   const result: string[] = [];
@@ -130,6 +143,7 @@ const DLL_MARKERS: { label: string; needles: string[] }[] = [
   { label: "UniverseLAN", needles: ["UniverseLAN"] },
   { label: "Nemirtingas Galaxy", needles: ["NemirtingasGalaxyEmu"] },
 ];
+const DISGUISED = "Emulador da Steam";
 /** Os que ficam no lugar da DLL da GOG, e não da Steam. */
 const GALAXY_EMULATORS = ["UniverseLAN", "Nemirtingas Galaxy"];
 interface DllFacts { emulators: string[]; bits: Bits | null; isValve: boolean }
@@ -165,7 +179,10 @@ export function readDll(file: string): DllFacts {
     const emulators = DLL_MARKERS.filter((marker) => marker.needles.some((needle) => ascii.includes(needle) || wide.includes(needle))).map(
       (marker) => marker.label
     );
-    found = { emulators, bits: bitsOf(data), isValve: !emulators.length && isSignedByValve(data) };
+    const signature = emulators.length ? null : valveSignature(data);
+    // Assinatura copiada: é um emulador se passando pela original. Qual deles, os arquivos ao lado dizem.
+    if (signature === "disguised") emulators.push(DISGUISED);
+    found = { emulators, bits: bitsOf(data), isValve: signature === "genuine" };
   } catch {
     return UNREAD;
   }
@@ -195,7 +212,9 @@ function inspectNow(game: Pick<Game, "shop" | "objectId" | "executablePath">): I
   const folders: string[] = [];
   if (executable && path.isAbsolute(executable)) {
     let dir = path.dirname(executable);
-    for (let i = 0; i < 3 && dir !== path.dirname(dir); i++) {
+    // Na Unreal, a pasta do jogo fica 3 acima do programa (<jogo>\\<Projeto>\\Binaries\\Win64).
+    const levels = isUnrealProgram(dir) ? 4 : 3;
+    for (let i = 0; i < levels && dir !== path.dirname(dir); i++) {
       folders.push(dir);
       dir = path.dirname(dir);
     }
@@ -225,7 +244,7 @@ function inspectNow(game: Pick<Game, "shop" | "objectId" | "executablePath">): I
   const steamDlls: SteamDll[] = [];
   let isGoldbergNamed = false;
   const exeDir = folders[0];
-  const scanDirs = exeDir ? [...new Set([...folders, ...pluginFolders(exeDir), ...unrealFolders(exeDir)])] : [];
+  const scanDirs = exeDir ? [...new Set([...folders, ...pluginFolders(exeDir), ...unrealFolders(exeDir), ...unrealPlugins(exeDir)])] : [];
 
   for (const dir of scanDirs) {
     const entries = listDir(dir);
@@ -307,6 +326,9 @@ function inspectNow(game: Pick<Game, "shop" | "objectId" | "executablePath">): I
 
   // Sem a DLL à vista (numa pasta que não é lida), os arquivos do emulador ainda valem como sinal.
   if (isGoldbergNamed && !steamDlls.some(({ isValve }) => isValve)) emulators.add("Goldberg / GSE");
+
+  // O nome do emulador, visto num arquivo dele, vale mais que "um emulador qualquer".
+  if (emulators.size > 1) emulators.delete(DISGUISED);
 
   return {
     executable, folders, appIds, appIdSources, gog, galaxySdk, galaxyEmulator, steamApi, emulators: [...emulators],

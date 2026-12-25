@@ -56,7 +56,11 @@ const render = (node) => {
 
 /** Mensagens montadas em pedaços ou guardadas em tabelas, que a leitura do código não junta sozinha. */
 const COMPOSED = [
-  "Nenhuma conquista chegou ainda",
+  "Fora de loja",
+  "Falta a DLL do Goldberg",
+  "DLL original no lugar",
+  "A Medusa libera as que o save comprova.",
+  "Emulador da Steam",
   "Steam (cache da biblioteca)",
   "Versão principal",
   "A separação automática de saves funciona no Windows.",

@@ -208,14 +208,16 @@ export function GameDescription({ html }: Readonly<{ html: string }>) {
 }
 
 interface TrackingReport {
-  status: "tracking" | "waiting" | "unsupported" | "no-executable";
+  status: "tracking" | "waiting" | "unsupported" | "no-executable" | "elsewhere";
+  situation: string;
   title: string;
   detail: string;
+  edition: string | null;
+  receiver: string | null;
   modDll?: "applied" | "off";
   galaxy?: "on" | "off";
   sources: { label: string; path: string; found: boolean }[];
   appIds: { id: string; source: string }[];
-  coverage?: { detectable: number; total: number };
   emulatorSetup?: { changes: string[]; problems: string[]; notes: string[] };
   origin?: "medusa-local" | "goldberg" | "emulador" | "steam-importado" | null;
   localSetup?: {
@@ -300,9 +302,17 @@ function AchievementTracking({ shop, objectId, refreshKey }: Readonly<{ shop: st
         )}
         {open ? <ChevronUpIcon size={14} /> : <ChevronDownIcon size={14} />}
       </button>
+      {(open || report.situation !== "working") && <p className="game-panel__tracking-detail">{lmsg(report.detail)}</p>}
       {open && (
         <div className="game-panel__tracking-body">
-          <p>{lmsg(report.detail)}</p>
+          {report.edition && (
+            <dl className="game-panel__tracking-facts">
+              <dt>{l("Versão")}</dt>
+              <dd>{lmsg(report.edition)}</dd>
+              <dt>{l("Quem registra")}</dt>
+              <dd>{report.receiver ? lmsg(report.receiver) : l("Ninguém")}</dd>
+            </dl>
+          )}
           {origin && <p className="game-panel__tracking-meta">{l(origin.hint)}</p>}
 
           {report.emulatorSetup &&
@@ -328,6 +338,9 @@ function AchievementTracking({ shop, objectId, refreshKey }: Readonly<{ shop: st
             <button type="button" className="game-panel__tracking-action" disabled={isBusy} onClick={() => change("/local/galaxy/game", report.galaxy === "off", l("Não foi possível mudar agora"))}>
               {report.galaxy === "on" ? l("Desligar neste jogo") : l("Receber as conquistas")}
             </button>
+          )}
+          {report.galaxy === "on" && (
+            <p className="game-panel__tracking-meta">{l("Se o seu progresso não aparecer dentro do jogo, desligue aqui e abra de novo.")}</p>
           )}
           {(shown.length > 0 || report.appIds.length > 0) && (
             <details className="game-panel__tracking-more">

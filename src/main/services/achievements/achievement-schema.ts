@@ -49,6 +49,11 @@ interface StoredSchema extends GameAchievement {
 const inflight = new Map<string, Promise<SteamAchievement[]>>();
 /** Quando tentar de novo, e o que se sabia do jogo: com outro AppID ou executável, tenta na hora. */
 const failures = new Map<string, { until: number; facts: string }>();
+/** Jogos para os quais a Steam respondeu que não há conquista nenhuma. */
+const empty = new Set<string>();
+
+export const hasNoAchievements = (game: Pick<Game, "shop" | "objectId">) =>
+  empty.has(levelKeys.game(game.shop, game.objectId));
 
 /** "ACH_CHAPTER62_CLEAR" → "Chapter 62 Clear" (usado só enquanto não há esquema). */
 export function prettifyAchievementName(name: string) {
@@ -265,6 +270,8 @@ async function loadSchema(key: string, objectId: string, shop: GameShop, force: 
     try {
       schema = await fetchSteamSchema(appId, language);
       if (schema) source = "steam";
+      if (schema) empty.delete(key);
+      else empty.add(key);
     } catch (error) {
       retry = NETWORK_RETRY;
       achievementsLogger.warn("Esquema da Steam indisponível", appId, error instanceof Error ? error.message : error);
