@@ -4,7 +4,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import type { AchievementOrigin, Game, GameAchievement, UserPreferences } from "@types";
+import type { AchievementOrigin, Game, GameAchievement, SteamAchievement, UserPreferences } from "@types";
 import { Cracker } from "@shared";
 import { db, gameAchievementsSublevel, gamesSublevel, levelKeys } from "@main/level";
 import { achievementsLogger } from "../logger";
@@ -392,8 +392,14 @@ async function evidenceOf(game: Game, info: InstallInfo, sources: TrackingReport
     registered: await registeredIn(game),
     isFileDamaged: sources.length > 0 && sources.every((source) => isUnreadable(source.path)),
     quietMinutes: quietMinutes(key, info.executable, receiverMark(info)),
+    easiest: easiestOf(schema),
     copiesSteam: !!prefs?.enableSteamAchievements,
   };
+}
+
+function easiestOf(schema: SteamAchievement[]): Evidence["easiest"] {
+  const [first] = schema.filter((item) => !item.hidden && item.displayName && (item.percent ?? 0) >= 1).sort((a, b) => b.percent! - a.percent!);
+  return first ? { name: first.displayName, percent: Math.round(first.percent!) } : null;
 }
 
 /** Muda quando muda quem recebe: a espera de um não conta para o outro. */

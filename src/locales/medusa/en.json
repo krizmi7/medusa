@@ -1335,9 +1335,6 @@
   "A DLL entra ao jogar": "The DLL goes in when you play",
   "A Medusa coloca a {{v1}} do Goldberg que você guardou quando você abrir o jogo por ela.": "Medusa puts in the Goldberg {{v1}} you stored when you open the game from Medusa.",
   "Você já guardou a {{v1}}. Jogue uma vez pela Medusa: se o jogo rodar sem a Steam, ela coloca a DLL sozinha.": "You already stored {{v1}}. Play once from Medusa: if the game runs without Steam, it puts the DLL in by itself.",
-  "O jogo não está avisando": "The game is not reporting",
-  "Está tudo no lugar, e em {{v1}} minutos o jogo não avisou nenhuma conquista. É comum em versões da GOG lançadas com as conquistas desligadas por dentro.": "Everything is in place, and in {{v1}} minutes the game reported no achievement. This is common in GOG versions released with achievements turned off inside.",
-  "Está tudo no lugar, e em {{v1}} minutos o jogo não avisou nenhuma conquista. Ou você ainda não ganhou uma, ou esta versão não avisa.": "Everything is in place, and in {{v1}} minutes the game reported no achievement. Either you have not earned one yet, or this version does not report them.",
   "Conquistas funcionando": "Achievements working",
   "Quando você ganha uma, ela aparece aqui na hora.": "When you earn one, it shows up here right away.",
   "Esta versão da GOG veio sem o Galaxy, que é por onde a GOG entrega conquistas. A DLL está no lugar, caso o jogo ainda avise.": "This GOG version came without Galaxy, which is how GOG delivers achievements. The DLL is in place in case the game still reports them.",
@@ -1372,5 +1369,7 @@
   "Seu progresso em {{jogo}} está seguro": "Your progress in {{jogo}} is safe",
   "Com as conquistas ligadas, ele abria outra pasta de saves. A Medusa as desligou neste jogo: abra de novo e continue de onde parou.": "With achievements on, it opened another save folder. Medusa turned them off for this game: open it again and pick up where you left off.",
   "Seu progresso veio primeiro": "Your progress came first",
-  "Com as conquistas ligadas, este jogo abria outra pasta de saves. A Medusa parou de recebê-las para você continuar de onde estava.": "With achievements on, this game opened another save folder. Medusa stopped receiving them so you can pick up where you were."
+  "Com as conquistas ligadas, este jogo abria outra pasta de saves. A Medusa parou de recebê-las para você continuar de onde estava.": "With achievements on, this game opened another save folder. Medusa stopped receiving them so you can pick up where you were.",
+  "Está tudo no lugar. Você ainda não ganhou nenhuma, e em alguns jogos a primeira demora.": "Everything is in place. You haven't earned any yet, and in some games the first one takes a while.",
+  "Está tudo no lugar, e a primeira pode demorar. A mais comum deste jogo é “{{v1}}” ({{v2}}% dos jogadores têm). Se você já a ganhou e ela não apareceu aqui, esta versão não avisa.": "Everything is in place, and the first one can take a while. The most common in this game is “{{v1}}” ({{v2}}% of players have it). If you already earned it and it didn't show up here, this version doesn't report achievements."
 }

@@ -22,7 +22,7 @@ const fake = {
   "@main/level": `export const levelKeys = { game: (shop, id) => shop + ":" + id }; export const db = ${nothing}, gamesSublevel = ${nothing};
     export const gameAchievementsSublevel = { ...${nothing}, get: async () => ({ unlockedAchievements: Array.from({ length: globalThis.CASO.registradas ?? 0 }, (_, at) => ({ name: "ACH_" + at, unlockTime: 1, origin: "goldberg" })) }) };`,
   "../logger": `export const achievementsLogger = ${silent}, logger = ${silent};`,
-  "./achievement-schema": `export const getAchievementSchema = async () => Array.from({ length: globalThis.CASO.conquistas ?? 0 }, (_, at) => ({ name: "ACH_" + at, displayName: "" }));
+  "./achievement-schema": `export const getAchievementSchema = async () => Array.from({ length: globalThis.CASO.conquistas ?? 0 }, (_, at) => ({ name: "ACH_" + at, displayName: "Conquista " + at, hidden: at === 0, percent: globalThis.CASO.semPorcentagem ? undefined : 90 - at }));
     export const hasNoAchievements = () => globalThis.CASO.conquistas === 0;`,
   "./merge-achievements": `export const mergeAchievements = async () => 0, notifyRenderer = async () => {}, recordProgress = async () => {}, askToRestart = async () => {}, tellProgressIsBack = () => {};`,
   "./local-achievements": `const no = () => null; export const ensureAutoConfig = no, ensureRecordConfig = no, getLocalConfig = no, markRecordChecked = no, recordCheckedAt = no, getLocalConfigAny = no, localSetupCandidate = no;`,
@@ -65,6 +65,7 @@ for (const caso of jogos) {
   const report = await diagnoseTracking(game);
   const answer = [report.situation, report.edition, report.receiver];
   assert.deepEqual(answer, [caso.situacao, caso.versao, caso.registra], `${caso.nome}: ${report.title} — ${report.detail}`);
+  if (caso.explica) assert.ok(report.detail.includes(caso.explica), `${caso.nome}: ${report.detail}`);
   if (caso.titulo) assert.equal(report.title, caso.titulo, caso.nome);
   assert.ok(report.detail.length > 20 && report.detail.length < 260, `${caso.nome}: texto fora do tamanho`);
   console.log(`ok - ${caso.nome}: ${report.title}`);

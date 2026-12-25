@@ -66,10 +66,12 @@ export interface Evidence {
   isFileDamaged: boolean;
   /** Minutos jogados com tudo no lugar, sem aviso nenhum do jogo. */
   quietMinutes: number;
+  /** A que mais jogadores da Steam têm, sem contar as secretas. */
+  easiest: { name: string; percent: number } | null;
   copiesSteam: boolean;
 }
 
-/** Tempo de jogo sem nenhum aviso que já merece ser dito. No Hollow Knight, a primeira conquista veio com 31 minutos. */
+/** Minutos sem conquista a partir dos quais vale dizer qual é a mais comum do jogo. */
 const LONG_SILENCE = 60;
 
 const GOLDBERG = "Goldberg / GSE";
@@ -161,21 +163,24 @@ function needsDll(dll: DllSituation, evidence: Evidence): Answer {
   };
 }
 
-function quietAnswer(evidence: Evidence, receiver: string): Answer {
-  const minutes = Math.floor(evidence.quietMinutes);
+/**
+ * Muito tempo sem conquista não prova defeito: a primeira de um jogo pode demorar horas. A situação não muda; a
+ * conquista mais comum da Steam vira a referência para a própria pessoa conferir.
+ */
+function stillWaiting({ quietMinutes, easiest }: Evidence) {
+  if (quietMinutes < LONG_SILENCE) return {};
+  if (!easiest)
+    return {
+      detail:
+        "Está tudo no lugar. Você ainda não ganhou nenhuma, e em alguns jogos a primeira demora.",
+    };
   return {
-    situation: "quiet",
-    title: "O jogo não está avisando",
-    detail: isStrippedGog(evidence)
-      ? `Está tudo no lugar, e em ${minutes} minutos o jogo não avisou nenhuma conquista. É comum em versões da GOG lançadas com as conquistas desligadas por dentro.`
-      : `Está tudo no lugar, e em ${minutes} minutos o jogo não avisou nenhuma conquista. Ou você ainda não ganhou uma, ou esta versão não avisa.`,
-    origin: null,
-    receiver,
+    detail: `Está tudo no lugar, e a primeira pode demorar. A mais comum deste jogo é “${easiest.name}” (${easiest.percent}% dos jogadores têm). Se você já a ganhou e ela não apareceu aqui, esta versão não avisa.`,
   };
 }
 
 function withEmulator(evidence: Evidence): Answer {
-  const { info, registered, isFileDamaged, quietMinutes } = evidence;
+  const { info, registered, isFileDamaged } = evidence;
   const isGoldberg = info.emulators.includes(GOLDBERG);
   const receiver = isGoldberg ? "Goldberg" : info.emulators[0];
   const base = {
@@ -199,7 +204,6 @@ function withEmulator(evidence: Evidence): Answer {
       detail: "Quando você ganha uma, ela aparece aqui na hora.",
     };
   }
-  if (quietMinutes >= LONG_SILENCE) return quietAnswer(evidence, receiver);
   if (isStrippedGog(evidence)) {
     return {
       ...base,
@@ -214,6 +218,7 @@ function withEmulator(evidence: Evidence): Answer {
     situation: "ready",
     title: "Pronto para receber conquistas",
     detail: "Está tudo no lugar. Falta só ganhar a primeira conquista.",
+    ...stillWaiting(evidence),
   };
 }
 
@@ -256,8 +261,6 @@ function withGalaxy(evidence: Evidence, state: GalaxyState): Answer {
         "Você jogou e ele não procurou a Medusa. Versões antigas da DLL da GOG só falam com o GOG Galaxy instalado. Ela tenta de novo cada vez que você joga.",
     };
   }
-  if (state === "linked" && evidence.quietMinutes >= LONG_SILENCE)
-    return quietAnswer(evidence, "Medusa");
   return {
     ...base,
     situation: "ready",
@@ -266,6 +269,7 @@ function withGalaxy(evidence: Evidence, state: GalaxyState): Answer {
       state === "linked"
         ? "O jogo já se ligou à Medusa. Falta só ganhar a primeira conquista."
         : "O jogo entrega as conquistas ao GOG Galaxy, e a Medusa recebe no lugar dele. Abra o jogo pela Medusa, com o GOG Galaxy fechado.",
+    ...(state === "linked" ? stillWaiting(evidence) : {}),
   };
 }
 
