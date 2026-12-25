@@ -19,7 +19,7 @@ async function main() {
   const root = await fs.mkdtemp(path.join(scratch, "save-regressao-"));
   try {
     let lastOptions = null;
-    async function device(name, choose, idle) {
+    async function device(name, choose, idle, rcloneClient = null) {
       const profile = path.join(root, name);
       const cfg = path.join(profile, "config");
       const documents = path.join(profile, "Docs");
@@ -31,7 +31,7 @@ async function main() {
       const engine = newEngine({
         ...args, config: cfg, storage: path.join(profile, "store"), remote: path.join(root, "remote"),
         rcloneConfig: path.join(root, "test-rclone.conf"), roots: { documents, custom: saves },
-        customFolder: saves, idle,
+        customFolder: saves, idle, rcloneClient,
         choose: choose && (options => { lastOptions = options.options; return choose(options); }),
         // Progresso fictício: o tamanho do texto do save (o real vem das regras de cada jogo).
         progressOf: async files => {
@@ -59,6 +59,16 @@ async function main() {
     assert.equal(await b.read(), "v1");
     assert.equal(await b.sync("after"), "em-dia");
     console.log("OK: detecção, envio, restauração em outra pasta e ausência de upload redundante");
+
+    // Drive cheio: ler funciona, enviar não. A Medusa tenta de novo sozinha, e nenhuma tentativa pode ocupar o disco.
+    const full = await device("PC cheio", undefined, undefined, {
+      cli: async ([command]) => { if (command === "lsjson") return "[]"; throw Error("storageQuotaExceeded"); },
+    });
+    await full.put("v1");
+    for (let i = 0; i < 3; i++) await assert.rejects(full.sync("after"), /storageQuotaExceeded/);
+    assert.deepEqual(await fs.readdir(full.recovery), []);
+    assert.equal(await full.read(), "v1");
+    console.log("OK: envio que falha não deixa cópias no disco");
 
     const duplicate = await device("PC C");
     await duplicate.put("v1");

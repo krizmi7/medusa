@@ -458,7 +458,8 @@ function newEngine({ ludusavi, rclone, config, storage, remote, rcloneConfig, pa
         return restore.registry ? "restaurado-arquivos" : "restaurado";
       } catch (error) {
         // Do not leave temporary configs alongside saves.
-        if (phase !== "before" && await fs.stat(payload).then(() => true, () => false)) {
+        // Ao fechar o jogo, o save do PC não é alterado e o envio é tentado de novo: uma cópia por tentativa só encheria o disco.
+        if (phase !== "before" && phase !== "after" && await fs.stat(payload).then(() => true, () => false)) {
           const rescue = path.join(root, "recovery-" + crypto.randomUUID());
           await fs.rename(payload, rescue);
         }
