@@ -24,7 +24,9 @@ export interface SteamDll {
 function headerOf(data: Buffer) {
   if (data.length < 0x40 || data.readUInt16LE(0) !== 0x5a4d) return null;
   const at = data.readUInt32LE(0x3c);
-  return at + 0xb8 <= data.length && data.readUInt32LE(at) === 0x4550 ? at : null;
+  return at + 0xb8 <= data.length && data.readUInt32LE(at) === 0x4550
+    ? at
+    : null;
 }
 
 export function bitsOf(data: Buffer): Bits | null {
@@ -40,7 +42,9 @@ export function bitsOfFile(file: string): Bits | null {
   try {
     handle = fs.openSync(file, "r");
     const start = Buffer.alloc(4096);
-    return bitsOf(start.subarray(0, fs.readSync(handle, start, 0, start.length, 0)));
+    return bitsOf(
+      start.subarray(0, fs.readSync(handle, start, 0, start.length, 0))
+    );
   } catch {
     return null;
   } finally {
@@ -60,14 +64,16 @@ export function isSignedByValve(data: Buffer) {
   return size > 0 && data.subarray(start, start + size).includes("Valve");
 }
 
-const VERSION = /(?:Steam[A-Z][A-Za-z]+\d{3}|STEAM[A-Z]+_INTERFACE(?:_VERSION)?_?V?\d{3})(?=\0)/g;
+const VERSION =
+  /(?:Steam[A-Z][A-Za-z]+\d{3}|STEAM[A-Z]+_INTERFACE(?:_VERSION)?_?V?\d{3})(?=\0)/g;
 
 /**
  * Versões das funções de uma DLL antiga da Valve. O Goldberg precisa delas no steam_interfaces.txt para se comportar
  * como a que saiu. As mais novas (com SteamInternal_CreateInterface) recebem a versão do próprio jogo: nada a anotar.
  */
 export function oldInterfacesOf(data: Buffer): string[] {
-  if (!isSignedByValve(data) || data.includes("SteamInternal_CreateInterface")) return [];
+  if (!isSignedByValve(data) || data.includes("SteamInternal_CreateInterface"))
+    return [];
   return [...new Set(data.toString("latin1").match(VERSION) ?? [])].sort();
 }
 
@@ -88,7 +94,8 @@ export function oldInterfacesIn(folder: string): string[] {
   return [];
 }
 
-const nameFor = (bits: Bits) => (bits === 64 ? "steam_api64.dll" : "steam_api.dll");
+const nameFor = (bits: Bits) =>
+  bits === 64 ? "steam_api64.dll" : "steam_api.dll";
 const bitsFor = (file: string): Bits => (/64\.dll$/i.test(file) ? 64 : 32);
 
 export interface DllNeed {
@@ -108,7 +115,9 @@ export function neededDll(dlls: SteamDll[], programs: Bits[]): DllNeed | null {
     return { why, folder: path.dirname(file), name: nameFor(bits), bits };
   };
   // A de 64 bits com o nome da de 32 (ou o contrário) nem é carregada pelo jogo.
-  const swapped = dlls.find((dll) => dll.isGoldberg && dll.bits && dll.bits !== bitsFor(dll.file));
+  const swapped = dlls.find(
+    (dll) => dll.isGoldberg && dll.bits && dll.bits !== bitsFor(dll.file)
+  );
   if (swapped) return need("wrong-bits", swapped);
 
   const originals = dlls.filter((dll) => dll.isValve);
@@ -117,11 +126,15 @@ export function neededDll(dlls: SteamDll[], programs: Bits[]): DllNeed | null {
   const ready = dlls.filter((dll) => dll.isGoldberg);
   if (ready.length) {
     // Já tem uma: só falta outra se todos os programas do jogo são dos outros bits.
-    const isUsed = !mine || ready.some(({ file }) => programs.includes(bitsFor(file)));
+    const isUsed =
+      !mine || ready.some(({ file }) => programs.includes(bitsFor(file)));
     const other = originals.find(({ file }) => bitsFor(file) === mine);
     return !isUsed && other ? need("missing", other) : null;
   }
-  return need("missing", originals.find(({ file }) => bitsFor(file) === mine) ?? originals[0]);
+  return need(
+    "missing",
+    originals.find(({ file }) => bitsFor(file) === mine) ?? originals[0]
+  );
 }
 
 export interface NeedText {
@@ -131,15 +144,23 @@ export interface NeedText {
 }
 
 /** O aviso, com a DLL certa, a pasta certa e o que fazer. `cited`: conquistas achadas no programa. */
-export function explainNeed(need: DllNeed, cited: { cited: number; total: number } | null): NeedText {
+export function explainNeed(
+  need: DllNeed,
+  cited: { cited: number; total: number } | null
+): NeedText {
   const { name, bits, folder } = need;
   const original = name.replace(".dll", "_original.dll");
-  const open = msg("Abra o jogo pela Medusa. Ela prepara a lista de conquistas sozinha.");
+  const open = msg(
+    "Abra o jogo pela Medusa. Ela prepara a lista de conquistas sozinha."
+  );
   if (need.why === "wrong-bits") {
     return {
       title: "DLL do Goldberg errada",
       detail: `A ${name} que está no jogo é de ${bits === 64 ? 32 : 64} bits, e com esse nome ela precisa ser de ${bits} bits.`,
-      steps: [`Troque pela ${name} do Goldberg de ${bits} bits, nesta pasta: ${folder}`, open],
+      steps: [
+        `Troque pela ${name} do Goldberg de ${bits} bits, nesta pasta: ${folder}`,
+        open,
+      ],
     };
   }
   return {
@@ -160,6 +181,7 @@ export function allowUnknownStats(ini: string) {
   if (/^[ \t]*allow_unknown_stats[ \t]*=/m.test(ini)) return ini;
   const line = "allow_unknown_stats=1";
   const section = /^[ \t]*\[main::stats\][ \t]*$/m;
-  if (section.test(ini)) return ini.replace(section, (head) => `${head}\n${line}`);
+  if (section.test(ini))
+    return ini.replace(section, (head) => `${head}\n${line}`);
   return `${ini}${ini && !ini.endsWith("\n") ? "\n" : ""}[main::stats]\n${line}\n`;
 }
