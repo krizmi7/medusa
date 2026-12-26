@@ -160,6 +160,10 @@ function toLudusaviGlobs(specs) {
 // ---------------------------------------------------------------------------------------------
 
 /** Nomes pelos quais o jogo pode aparecer em pastas de save. */
+const SEQUEL = /^(\d+|i{1,3}|iv|vi{0,3}|ix|x)$/i;
+/** O que uma pasta pode ter a mais que o nome do jogo e ainda ser dele. Outra palavra é outro jogo da série. */
+const SAME_GAME = /^(?:the|a|remaster(?:ed)?|remake|definitive|enhanced|complete|ultimate|deluxe|premium|gold|special|anniversary|directors?|cut|goty|gameoftheyear|collectors?|final|edition|version|hd|redux|reloaded|vr|demo|beta|game|games|saves?|savedata|savegames?|data|user|profiles?|pc|win(?:dows)?|win64|win32|x64|x86|steam|gog|epic|ptbr|en|(?:19|20)\d\d)+$/;
+
 function nameKeys({ title, executablePath }) {
   const keys = new Set();
   const add = (value) => { const key = norm(value); if (key.length >= 3) keys.add(key); };
@@ -174,7 +178,8 @@ function nameKeys({ title, executablePath }) {
     add(folder);
     // E sem a última palavra ("Remastered", "Definitive"...): muitos jogos salvam com o nome curto.
     const words = folder.trim().split(/\s+/);
-    if (words.length > 2) add(words.slice(0, -1).join(" "));
+    // O número da continuação fica: "Resident Evil 2" sem ele viraria a série inteira.
+    if (words.length > 2 && !SEQUEL.test(words.at(-1))) add(words.slice(0, -1).join(" "));
   }
   return [...keys];
 }
@@ -192,7 +197,10 @@ function nameScore(folderName, keys) {
       // "silenthill2enhancededitionbyfulano", que é outro jogo da série).
       const [short, long] = name.length <= key.length ? [name, key] : [key, name];
       const rest = long.replace(short, "");
-      if (/^(\d+|i{1,3}|iv|v|vi{0,3}|ix|x)$/.test(rest)) continue;
+      if (SEQUEL.test(rest)) continue;
+      // Pasta com mais nome que o jogo: "Resident Evil Revelations" não é de "Resident Evil", nem "Hollow Knight
+      // Silksong" de "Hollow Knight". Com menos nome, só falta o subtítulo, que não pode começar pelo número.
+      if (long === name ? !SAME_GAME.test(rest) : long.startsWith(short) && /^\d/.test(rest) && !SAME_GAME.test(rest)) continue;
       if (short.length / long.length < 0.5) continue;
       best = Math.max(best, 2);
     }

@@ -152,6 +152,34 @@ try {
     assert.ok(found && found.files.some((file) => file.path.endsWith("Slot0.sav")) && !found.files.some((file) => /CrashReport/.test(file.path)));
   });
 
+  test("busca pelo nome: outro jogo da mesma série nunca empresta a pasta de saves", () => {
+    const score = (folder, title, dir = title, exe = "jogo.exe") =>
+      locator.nameScore(folder, locator.nameKeys({ title, executablePath: path.join(tmp, "Jogos", dir, exe) }));
+    for (const [folder, title, dir, exe] of [
+      ["RESIDENT EVIL REVELATIONS", "Resident Evil 2", "Resident Evil 2", "re2.exe"],
+      ["RESIDENT EVIL REVELATIONS", "Resident Evil"],
+      ["RESIDENT EVIL 3", "Resident Evil 2"],
+      ["RESIDENT EVIL", "Resident Evil 2 Remake"],
+      ["Hollow Knight Silksong", "Hollow Knight"],
+      ["DARK SOULS III", "DARK SOULS"],
+      ["The Witcher", "The Witcher 3 Wild Hunt"],
+      ["Assassin's Creed Unity", "Assassin's Creed"],
+    ]) assert.equal(score(folder, title, dir, exe), 0, `${folder} não é ${title}`);
+    for (const [folder, title, dir, exe] of [
+      ["RESIDENT EVIL 2", "Resident Evil 2"],
+      ["The Witcher 3", "The Witcher 3 Wild Hunt"],
+      ["Dead Cells Saves", "Dead Cells"],
+      ["Black Souls", "Black Souls Remastered"],
+      ["The Witcher 3", "Witcher", "Witcher", "witcher3.exe"],
+      ["StardewValley", "Stardew Valley"],
+      ["Ori and the Blind Forest Definitive Edition", "Ori and the Blind Forest"],
+    ]) assert.ok(score(folder, title, dir, exe) >= 2, `${folder} é ${title}`);
+    const game = path.join(tmp, "Jogos", "Resident Evil 2");
+    put(path.join(game, "re2.exe"));
+    put(path.join(roots.local, "CAPCOM", "RESIDENT EVIL REVELATIONS", "config.ini"), "x");
+    assert.equal(locator.detectSaveLocation({ title: "Resident Evil 2", executablePath: path.join(game, "re2.exe") }, roots), null);
+  });
+
   test("aprendizado pela sessão: acha a pasta gravada durante a partida e ignora a Medusa e logs", () => {
     const game = path.join(tmp, "Jogos", "Odd Name");
     put(path.join(game, "OddName.exe"));
