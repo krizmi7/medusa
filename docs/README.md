@@ -5,13 +5,19 @@
 | Quero… | Vá para |
 | --- | --- |
 | Baixar e instalar | [Baixar e usar](../README.md#baixar-e-usar) |
-| Aprender a usar (Google Drive, saves, conquistas, Modo Lite) | [Guia de uso](GUIA.md) |
+| Aprender a usar (Google Drive, saves, conquistas, traduções) | [Guia de uso](GUIA.md) |
 | Contar um erro ou dar uma ideia | [Abrir uma issue](https://github.com/krizmi7/medusa/issues/new/choose) |
 | Saber como avisar de uma falha de segurança | [Segurança](../.github/SECURITY.md) |
-| Compilar e rodar os testes | [Como compilar](COMPILAR.md) |
-| Entender o `Medusa.exe` e a ligação com o Node.js | [Medusa com Tauri](../tauri/README.md) |
-| Mudar a aparência da interface | [Guia de estilo](STYLE_GUIDE.md) |
+| Compilar a 1.5 e entender o código dela | [LEIA-ME do ramo `linux`](https://github.com/krizmi7/medusa/blob/linux/LEIA-ME.md) |
+| Compilar a 1.4 e rodar os testes dela | [Como compilar a 1.4](COMPILAR.md) |
+| Entender o `Medusa.exe` da 1.4 e a ligação com o Node.js | [Medusa com Tauri](../tauri/README.md) |
+| Mudar a aparência da interface da 1.4 | [Guia de estilo](STYLE_GUIDE.md) |
 | Ver de quem é cada parte usada | [Créditos](CREDITOS.txt) e [licença](../LICENSE) |
+
+> [!NOTE]
+> O código da **1.5**, em Rust, para Windows e Linux, está no ramo [`linux`](https://github.com/krizmi7/medusa/tree/linux). O
+> mapa dele e as instruções para compilar estão no [LEIA-ME](https://github.com/krizmi7/medusa/blob/linux/LEIA-ME.md). O que vem abaixo descreve o código
+> da **1.4**, que está neste ramo.
 
 ## Mapa do repositório
 

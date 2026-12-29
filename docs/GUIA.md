@@ -2,8 +2,8 @@
 
 ## Google Drive
 
-1. Abra **Ajustes → Salvar no Drive** e clique em **Criar a minha chave com o assistente**. O **Assistente do Google
-   Drive**, que vem junto, mostra cada passo no Google, conecta a conta e liga a opção sozinho.
+1. Abra **Configurações → Salvar no Drive** e clique em **Criar a minha chave com o assistente**. Ele abre dentro da
+   própria Medusa, mostra cada passo no Google e conecta a conta.
 2. Se você já tem a chave, escolha o arquivo `client_secret_….json` baixado do Google Cloud. O navegador abre para
    você autorizar o acesso.
 3. Em outro PC, conecte com a mesma conta do Google e a mesma chave.
@@ -22,7 +22,7 @@ tudo fica no PC e é enviado depois. Para sincronizar sem abrir o jogo, use **Si
 ### Quando o PC e o Drive têm saves diferentes
 
 Uma janela mostra as versões com data e tamanho. Escolha a do PC, uma das versões do Drive ou **Decidir depois**.
-Antes de trocar um save do PC, a Medusa guarda uma cópia de recuperação (pasta `libre\saves` dos dados, prefixo
+Antes de trocar um save do PC, a Medusa guarda uma cópia de recuperação (pasta `libre/saves` dos dados, prefixo
 `recovery-`). Arquivos extras que existam no PC não são apagados.
 
 ## Onde a Medusa procura os saves
@@ -90,13 +90,7 @@ A Medusa procura a capa de cada jogo nesta ordem: a que você escolheu, a capa v
 larga da loja. A imagem aparece sempre inteira: se não tiver o formato da capa, o espaço que sobra recebe a própria imagem
 desfocada. Sem nenhuma, aparece o ícone do jogo com o nome.
 
-## Modo Lite
-
-Em **Ajustes → Geral** ou no item **Modo Lite** da barra lateral. A Medusa reinicia numa janela compacta, sem
-aceleração de vídeo, efeitos ou tarefas de fundo dispensáveis. **Interface completa**, no rodapé, volta ao normal.
-Downloads em andamento continuam depois do reinício. Com um jogo aberto, a troca é recusada.
-
 ## Fechar no X
 
-Por padrão, o X fecha a Medusa. Para que ele só esconda a janela na bandeja, desmarque **Encerrar o Medusa em vez de
-apenas minimizá-lo ao fechar** em **Ajustes → Geral**.
+Por padrão, o X fecha a Medusa. Para que ele só esconda a janela na bandeja, desmarque **Encerrar a Medusa em vez de
+apenas minimizá-la ao fechar** em **Configurações → Geral**.

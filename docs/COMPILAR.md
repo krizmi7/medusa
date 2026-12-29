@@ -1,4 +1,6 @@
-# Compilar a Medusa
+# Compilar a Medusa 1.4
+
+Para a 1.5, em Rust, veja o [LEIA-ME do ramo `linux`](https://github.com/krizmi7/medusa/blob/linux/LEIA-ME.md).
 
 Você precisa do Windows e de internet. O script baixa as ferramentas (Node.js, Python, MinGW e Rust) para uma pasta
 própria, sem instalar nada no sistema.
