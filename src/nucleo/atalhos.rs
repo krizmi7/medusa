@@ -8,7 +8,9 @@ use serde_json::{json, Value};
 #[cfg(not(windows))]
 use super::proton;
 use super::{banco, leituras, partidas, rede, util, vitrine};
-use crate::motor::{motor, registrar};
+use crate::motor::motor;
+#[cfg(windows)]
+use crate::motor::registrar;
 
 #[cfg(not(windows))]
 use do_linux as do_sistema;
