@@ -1,0 +1,19 @@
+[package]
+name = "medusa-motor"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Partes do motor da Medusa em Rust: catálogo, fichas da loja, sugestões e compatibilidade com Linux"
+
+[dependencies]
+# Textos com as mesmas regras Unicode (ICU) e de expressões regulares do JavaScript.
+icu_normalizer = "2.4"
+icu_properties = "2.4"
+icu_collator = "2.4"
+icu_locale_core = "2"
+regress = "0.12"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["raw_value"] }
+sha2 = "0.10"
+memmap2 = "0.9"
+libm = "0.2"

@@ -1,0 +1,3 @@
+# O LevelDB confunde o GCC com o Clang e usa uma opção que só o Clang tem.
+[env]
+CMAKE_TOOLCHAIN_FILE = { value = "embalar/leveldb.cmake", relative = true }

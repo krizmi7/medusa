@@ -1,0 +1,58 @@
+[package]
+name = "medusa"
+version = "1.5.0"
+edition = "2021"
+license = "MIT"
+description = "Medusa: launcher de jogos local e sem contas"
+
+[dependencies]
+eframe = { version = "0.38", default-features = false, features = ["glow", "wayland", "x11", "system_fonts"] }
+serde = "1"
+serde_json = { version = "1", features = ["preserve_order", "raw_value"] }
+medusa-motor = { path = "motor" }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif", "ico", "bmp"] }
+# As imagens novas da Steam (AVIF).
+avif-decode = { version = "3", default-features = false }
+resvg = { version = "0.47", default-features = false }
+ureq = { version = "3", default-features = false, features = ["rustls", "gzip"] }
+sha1_smol = "1"
+sha2 = "0.10"
+percent-encoding = "2"
+ksni = { version = "0.4", default-features = false, features = ["blocking", "zruntime"] }
+notify-rust = { version = "4", default-features = false, features = ["z"] }
+rfd = { version = "0.17", default-features = false, features = ["xdg-portal"] }
+zbus = { version = "5", default-features = false, features = ["async-io", "blocking-api"] }
+libc = "0.2"
+wayland-client = "0.31"
+wayland-protocols = { version = "0.32", features = ["client", "staging"] }
+wayland-protocols-wlr = { version = "0.3", features = ["client"] }
+x11rb = { version = "0.13", features = ["randr", "shape", "resource_manager"] }
+leveldb-sys = { version = "2", features = ["snappy"] }
+gilrs = "0.11"
+openh264 = "0.9.10"
+symphonia-codec-aac = "0.6.1"
+symphonia-core = "0.6.1"
+icu_normalizer = "2.4"
+# Expressões com as mesmas regras do JavaScript, e textos em Shift-JIS (jogos japoneses).
+regress = "0.12"
+encoding_rs = "0.8"
+flate2 = "1"
+# Um motor de JavaScript pequeno e isolado, só para o código que a página do Gofile calcula.
+rquickjs = { version = "0.9", default-features = false }
+md-5 = "0.10"
+memchr = "2"
+tar = { version = "0.4", default-features = false }
+serde_yaml_ng = "0.10"
+regex = { version = "1", default-features = false, features = ["std", "unicode-case", "unicode-gencat", "unicode-perl"] }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = true
+
+[profile.dev]
+opt-level = 1
+debug = "line-tables-only"
+[profile.dev.package."*"]
+opt-level = 3
