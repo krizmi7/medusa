@@ -107,7 +107,7 @@ pub fn parte(canal: &str, args: &Value) -> Option<Parte> {
         "isGamemodeAvailable" => |_, _| Ok(json!(proton::tem_gamemode())),
         "isMangohudAvailable" => |_, _| Ok(json!(proton::tem_mangohud())),
         "isWinetricksAvailable" => |_, _| Ok(json!(leituras::tem_winetricks())),
-        "isPortableVersion" => |_, _| Ok(json!(false)),
+        "isPortableVersion" => |m, _| Ok(json!(m.pastas.programa.with_file_name("medusa-portatil.txt").exists())),
         "getDefaultWinePrefixSelectionPath" => |m, _| Ok(json!(m.pastas.dados.join("wine-prefixes").to_string_lossy())),
         "getUserPreferences" => |_, _| Ok(leituras::preferencias()),
         "exportBackup" => |_, a| copias::exportar(&a[0]),

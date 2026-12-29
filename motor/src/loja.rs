@@ -448,7 +448,7 @@ pub fn gravar(loja: &LojaViva, caminho: &str) -> std::io::Result<()> {
         (loja.escrever(&provisorio)?, loja.mudancas)
     };
     let (arquivo, _) = Arquivo::reabrir(&provisorio)?;
-    std::fs::rename(&provisorio, caminho)?;
+    crate::arquivo::renomear(std::path::Path::new(&provisorio), std::path::Path::new(caminho))?;
     let mut loja = loja.write().unwrap();
     // Se algo chegou enquanto gravava, continua com o que está aberto: a próxima gravação leva tudo.
     if loja.mudancas == mudancas {

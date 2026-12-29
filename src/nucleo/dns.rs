@@ -6,8 +6,9 @@ use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::sync::{mpsc, Arc, LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
-use ureq::config::{Config, IpFamily};
+use ureq::config::{Config, ConfigBuilder, IpFamily};
 use ureq::http::Uri;
+use ureq::typestate::AgentScope;
 use ureq::unversioned::resolver::{ResolvedSocketAddrs, Resolver};
 use ureq::unversioned::transport::{DefaultConnector, NextTimeout};
 
@@ -19,8 +20,13 @@ const VELHO: Duration = Duration::from_secs(60 * 60);
 const DE_NOVO: Duration = Duration::from_millis(900);
 
 /// Um agente com esta memória de endereços.
-pub fn agente(config: Config) -> ureq::Agent {
-    ureq::Agent::with_parts(config, DefaultConnector::default(), Dns)
+///
+/// No Windows, quem confere os certificados é o próprio sistema: com antivírus ou rede de empresa que examina o tráfego, a
+/// lista que vem junto com o programa recusaria todos os sites.
+pub fn agente(ajustes: ConfigBuilder<AgentScope>) -> ureq::Agent {
+    #[cfg(windows)]
+    let ajustes = ajustes.tls_config(ureq::tls::TlsConfig::builder().root_certs(ureq::tls::RootCerts::PlatformVerifier).build());
+    ureq::Agent::with_parts(ajustes.build(), DefaultConnector::default(), Dns)
 }
 
 #[derive(Default)]

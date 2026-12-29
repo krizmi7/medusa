@@ -146,20 +146,9 @@ pub fn ler_em(arquivo: &File, mut destino: &mut [u8], mut em: u64) -> io::Result
     Ok(())
 }
 
-/// Troca o nome de um arquivo, no lugar do que estiver lá. No Windows, o antivírus ou quem está lendo pode segurar o arquivo
-/// por um instante: tenta de novo antes de desistir.
+/// Troca o nome de um arquivo, no lugar do que estiver lá, mesmo que ele ainda esteja aberto para consulta.
 pub fn renomear(de: impl AsRef<Path>, para: impl AsRef<Path>) -> io::Result<()> {
-    let (de, para) = (de.as_ref(), para.as_ref());
-    let mut vez = 0;
-    loop {
-        match std::fs::rename(de, para) {
-            Err(e) if cfg!(windows) && vez < 12 && matches!(e.raw_os_error(), Some(5 | 32 | 33)) && de.exists() && !para.is_dir() => {
-                vez += 1;
-                std::thread::sleep(std::time::Duration::from_millis(15 * vez));
-            }
-            r => return r,
-        }
-    }
+    medusa_motor::arquivo::renomear(de.as_ref(), para.as_ref())
 }
 
 /// Uma ligação para um arquivo que já existe. No Windows, ligações comuns pedem permissão de administrador: usa uma direta ou,
@@ -348,6 +337,15 @@ mod testes {
         renomear(&a, &b).unwrap();
         assert_eq!(std::fs::read_to_string(&b).unwrap(), "novo");
         let mut d = [0; 2];
+        // Com o antigo ainda aberto para consulta.
+        let aberto = File::open(&b).unwrap();
+        std::fs::write(&a, "mais").unwrap();
+        renomear(&a, &b).unwrap();
+        ler_em(&aberto, &mut d, 2).unwrap();
+        assert_eq!((&d, std::fs::read_to_string(&b).unwrap().as_str(), a.exists()), (b"vo", "mais", false));
+        drop(aberto);
+        assert_eq!(std::fs::read_dir(&base).unwrap().count(), 1);
+        std::fs::write(&b, "novo").unwrap();
         ler_em(&File::open(&b).unwrap(), &mut d, 2).unwrap();
         assert_eq!(&d, b"vo");
         assert!(ler_em(&File::open(&b).unwrap(), &mut d, 3).is_err());

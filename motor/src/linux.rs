@@ -266,7 +266,7 @@ impl Linux {
         }));
         texto.push_str("}}");
         std::fs::write(format!("{caminho}.tmp"), texto)?;
-        std::fs::rename(format!("{caminho}.tmp"), caminho)
+        crate::arquivo::renomear(std::path::Path::new(&format!("{caminho}.tmp")), std::path::Path::new(caminho))
     }
 }
 

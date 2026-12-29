@@ -88,8 +88,7 @@ impl Imagens {
         let ajustes = ureq::Agent::config_builder()
             .timeout_global(Some(Duration::from_secs(25)))
             .max_idle_connections(2 * TRABALHADORES)
-            .max_idle_connections_per_host(TRABALHADORES)
-            .build();
+            .max_idle_connections_per_host(TRABALHADORES);
         let rede = crate::nucleo::dns::agente(ajustes);
         for _ in 0..TRABALHADORES {
             let (fila, entrega, tela, cache, rede) = (Arc::downgrade(&fila), entrega.clone(), tela.clone(), cache.clone(), rede.clone());
@@ -287,7 +286,7 @@ fn ler(origem: &str, cache: &std::path::Path, rede: &ureq::Agent) -> Option<Vec<
     if let Some(caminho) = origem.strip_prefix("local:") {
         let caminho = percent_encoding::percent_decode_str(caminho).decode_utf8_lossy().into_owned();
         // Só arquivos de imagem são abertos como imagem; endereço de rede (//servidor) não.
-        if caminho.starts_with("//") || std::fs::metadata(&caminho).ok()?.len() > MAIOR_ARQUIVO {
+        if caminho.replace('\\', "/").starts_with("//") || std::fs::metadata(&caminho).ok()?.len() > MAIOR_ARQUIVO {
             return None;
         }
         return std::fs::read(caminho).ok();

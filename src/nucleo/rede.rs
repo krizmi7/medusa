@@ -12,7 +12,7 @@ use crate::motor::{motor, registrar, Aviso, Motor};
 const ENDERECOS: [&str; 3] = ["https://api.steampowered.com/ISteamWebAPIUtil/GetServerInfo/v1/", "https://www.google.com/generate_204", "https://cloudflare.com/cdn-cgi/trace"];
 
 /// As ligações abertas são reaproveitadas: abrir uma por pedido, aos milhares, afoga alguns roteadores.
-static AGENTE: LazyLock<ureq::Agent> = LazyLock::new(|| super::dns::agente(ureq::config::Config::default()));
+static AGENTE: LazyLock<ureq::Agent> = LazyLock::new(|| super::dns::agente(ureq::Agent::config_builder()));
 
 /// Para qualquer pedido à internet.
 pub fn agente() -> &'static ureq::Agent {

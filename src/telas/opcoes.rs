@@ -368,7 +368,14 @@ impl App {
                 let texto = if na_steam { "Excluir atalho da Steam" } else { "Criar atalho na Steam" };
                 let w2 = self.kit.largura_do_botao(&p, texto, true, 13.0);
                 let livre = !self.jogo.opcoes_do_jogo.pedidos.iter().any(|q| q.0 == "steam-mudou");
-                if self.kit.botao(ui, Rect::from_min_size(pos2(linha.left() + w + 8.0, linha.top()), vec2(w2, 38.0)), "steam", texto, Some(Icone::Controle), if na_steam { Estilo::Perigo } else { Estilo::Contorno }, livre).clicked() {
+                // Sem espaço ao lado, vai para a linha de baixo.
+                let canto = if linha.left() + w + 8.0 + w2 <= linha.right() {
+                    pos2(linha.left() + w + 8.0, linha.top())
+                } else {
+                    ui.add_space(8.0);
+                    faixa(ui, l, 38.0).min
+                };
+                if self.kit.botao(ui, Rect::from_min_size(canto, vec2(w2, 38.0)), "steam", texto, Some(Icone::Controle), if na_steam { Estilo::Perigo } else { Estilo::Contorno }, livre).clicked() {
                     let pedido = if na_steam { motor().pedir("deleteSteamShortcut", json!([jogo.loja, jogo.objeto])) } else { motor().pedir("createSteamShortcut", json!([jogo.loja, jogo.objeto, {}])) };
                     self.jogo.opcoes_do_jogo.pedidos.push(("steam-mudou", pedido));
                 }

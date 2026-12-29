@@ -74,7 +74,7 @@ impl Comum {
 impl Tocador {
     /// `altura`: a do espaço na tela, em pixels; escolhe a qualidade.
     pub fn novo(tela: &egui::Context, pasta: &Path, endereco: &str, altura: u32, inicio: f64, pausado: bool, mudo: bool) -> Tocador {
-        let rede = crate::nucleo::dns::agente(ureq::Agent::config_builder().timeout_global(Some(Duration::from_secs(25))).build());
+        let rede = crate::nucleo::dns::agente(ureq::Agent::config_builder().timeout_global(Some(Duration::from_secs(25))));
         let comum = Arc::new(Comum {
             estado: Mutex::new(Estado { pausado, mudo, base: inicio, pulo: inicio, ..Default::default() }),
             mudou: Condvar::new(),

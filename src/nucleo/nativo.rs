@@ -90,19 +90,21 @@ pub fn abrir(chave: &str, programa: &str, opcoes: &str, na_biblioteca: bool) -> 
     }
     let (mut ambiente, mais) = if na_biblioteca { ajustes(chave, &caminho) } else { Default::default() };
     let c = montar_comando(&caminho.to_string_lossy(), &[], opcoes, &[]);
-    let args: Vec<String> = c.args.iter().chain(&mais).cloned().collect();
+    // Sem %command%, as opções vão exatamente como a pessoa escreveu, como num atalho do Windows.
+    let como_escrito = !opcoes.contains("%command%") && !opcoes.contains('\'');
+    let escritas: Vec<String> = if como_escrito { Some(opcoes.trim()).filter(|o| !o.is_empty()).map(String::from).into_iter().collect() } else { c.args.iter().map(|a| sistema::aspas(a)).collect() };
+    let linha: Vec<String> = escritas.into_iter().chain(mais.iter().map(|a| sistema::aspas(a))).collect();
     // Atalhos, .bat e links: o Windows sabe o que fazer com cada um.
     if !e_do_windows(&c.programa) {
-        let linha = args.iter().map(|a| sistema::aspas(a)).collect::<Vec<_>>().join(" ");
-        return sistema::executar(&c.programa, &linha, aqui.as_deref(), false);
+        return sistema::executar(&c.programa, &linha.join(" "), aqui.as_deref(), false);
     }
     let com_substitutos = !ambiente.is_empty();
     ambiente.extend(c.ambiente);
     let direto = {
         let mut comando = std::process::Command::new(&c.programa);
         use std::os::windows::process::CommandExt;
-        for a in &args {
-            comando.raw_arg(sistema::aspas(a));
+        for a in &linha {
+            comando.raw_arg(a);
         }
         comando.envs(ambiente.iter().map(|(n, v)| (n, v)));
         if let Some(p) = &aqui {
@@ -113,7 +115,7 @@ pub fn abrir(chave: &str, programa: &str, opcoes: &str, na_biblioteca: bool) -> 
     let aberto = match direto {
         Ok(a) => Some(a),
         Err(sistema::PEDE_ADMINISTRADOR) => {
-            como_administrador(Path::new(&c.programa), &args, aqui.as_deref(), com_substitutos)?;
+            como_administrador(Path::new(&c.programa), &linha, aqui.as_deref(), com_substitutos)?;
             None
         }
         Err(e) => return Err(std::io::Error::from_raw_os_error(e).to_string()),
@@ -143,7 +145,7 @@ pub fn abrir(chave: &str, programa: &str, opcoes: &str, na_biblioteca: bool) -> 
 }
 
 /// O jogo pede administrador, e um programa assim não recebe o ambiente da Medusa: a pasta dos substitutos sumiria do PATH e o
-/// jogo começaria na pasta do Windows. O medusa-run.exe abre como administrador, arruma isso e abre o jogo.
+/// jogo começaria na pasta do Windows. `args` já vêm prontos para a linha de comando. O medusa-run.exe abre como administrador, arruma isso e abre o jogo.
 fn como_administrador(programa: &Path, args: &[String], aqui: Option<&Path>, com_substitutos: bool) -> Result<(), String> {
     let ajudante = pasta().join("medusa-run.exe");
     let certo = |r: Result<sistema::Aberto, i32>| match r {
@@ -154,7 +156,7 @@ fn como_administrador(programa: &Path, args: &[String], aqui: Option<&Path>, com
     };
     let junta = |l: &[String]| l.iter().map(|a| sistema::aspas(a)).collect::<Vec<_>>().join(" ");
     if !ajudante.is_file() {
-        return certo(sistema::executar_e_seguir(programa, &junta(args), aqui, false, false));
+        return certo(sistema::executar_e_seguir(programa, &args.join(" "), aqui, false, false));
     }
     let mut tudo = Vec::new();
     if com_substitutos {
@@ -164,8 +166,8 @@ fn como_administrador(programa: &Path, args: &[String], aqui: Option<&Path>, com
         tudo.extend(["--cwd".to_string(), util::como_texto(p)]);
     }
     tudo.extend(["--".to_string(), util::como_texto(programa)]);
-    tudo.extend_from_slice(args);
-    certo(sistema::executar_e_seguir(&ajudante, &junta(&tudo), aqui, true, false))?;
+    let linha = std::iter::once(junta(&tudo)).chain(args.iter().cloned()).collect::<Vec<_>>().join(" ");
+    certo(sistema::executar_e_seguir(&ajudante, &linha, aqui, true, false))?;
     registrar(&format!("aberto como administrador: {}", programa.display()));
     Ok(())
 }

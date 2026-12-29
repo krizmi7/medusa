@@ -67,7 +67,7 @@ pub(super) fn chamar(p: Pedido) -> Result<Resposta, String> {
         pedido = pedido.header(*c, *v);
     }
     let familia = if p.so_ipv4 { ureq::config::IpFamily::Ipv4Only } else { ureq::config::IpFamily::Any };
-    let agente = crate::nucleo::dns::agente(ureq::Agent::config_builder().timeout_global(Some(Duration::from_secs(30))).http_status_as_error(false).ip_family(familia).build());
+    let agente = crate::nucleo::dns::agente(ureq::Agent::config_builder().timeout_global(Some(Duration::from_secs(30))).http_status_as_error(false).ip_family(familia));
     let falhou = |e: ureq::Error| format!("Network error: {e}");
     let resposta = match p.corpo {
         Some((tipo, corpo)) => agente.run(pedido.header("Content-Type", tipo).body(corpo).map_err(|e| e.to_string())?).map_err(falhou)?,
