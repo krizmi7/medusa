@@ -1,3 +1,11 @@
 # O LevelDB confunde o GCC com o Clang e usa uma opção que só o Clang tem.
 [env]
 CMAKE_TOOLCHAIN_FILE = { value = "embalar/leveldb.cmake", relative = true }
+# Para montar a versão do Windows no Linux, com o MinGW (pacotes gcc-mingw-w64-x86-64-win32 e g++-mingw-w64-x86-64-win32).
+CMAKE_TOOLCHAIN_FILE_x86_64_pc_windows_gnu = { value = "embalar/leveldb-windows.cmake", relative = true }
+CC_x86_64_pc_windows_gnu = "x86_64-w64-mingw32-gcc-win32"
+CXX_x86_64_pc_windows_gnu = "x86_64-w64-mingw32-g++-win32"
+
+[target.x86_64-pc-windows-gnu]
+linker = "x86_64-w64-mingw32-g++-win32"
+rustflags = ["-C", "link-arg=-static"]

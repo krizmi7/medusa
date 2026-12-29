@@ -68,9 +68,18 @@ pub fn adicionar(a: &Value) -> Result<Value, String> {
     Ok(Value::Null)
 }
 
+/// O programa escolhido. Um atalho do Windows vira o programa para onde ele aponta.
+fn programa_certo(escolhido: &str) -> String {
+    if cfg!(windows) && escolhido.to_lowercase().ends_with(".lnk") {
+        let alvo = std::fs::read(escolhido).ok().and_then(|d| super::instalar::alvo_do_atalho(Path::new(""), &d));
+        return alvo.map_or(escolhido.into(), |p| p.to_string_lossy().into_owned());
+    }
+    escolhido.into()
+}
+
 /// Um jogo adicionado pelo programa dele.
 pub fn adicionar_pelo_programa(a: &Value) -> Result<Value, String> {
-    let (titulo, programa) = (&a[0], a[1].as_str().unwrap_or(""));
+    let (titulo, programa) = (&a[0], programa_certo(a[1].as_str().unwrap_or("")));
     if banco::todos(banco::JOGOS).iter().any(|(_, j)| j["isDeleted"] != true && t(j, "executablePath") == programa) {
         return Err("A game with this executable path already exists in your library".into());
     }
@@ -195,7 +204,7 @@ pub fn tempo_de_jogo(chave: &str, segundos: &Value) -> Result<Value, String> {
 
 /// Troca (ou tira) o programa do jogo.
 pub fn programa(chave: &str, novo: &Value) -> Result<Value, String> {
-    let novo = ou_nada(novo);
+    let novo = ou_nada(&json!(programa_certo(novo.as_str().unwrap_or(""))));
     let jogo = mudar(chave, |j| {
         j["executablePath"] = novo.clone();
         j["missingExecutablePath"] = Value::Null;
@@ -534,7 +543,15 @@ impl Mudanca<'_> {
             if tipo.is_dir() {
                 self.copiar(&origem, &destino)?;
             } else if tipo.is_symlink() {
+                #[cfg(unix)]
                 std::os::unix::fs::symlink(std::fs::read_link(&origem).map_err(erro)?, &destino).map_err(erro)?;
+                // No Windows, refazer a ligação pede permissão de administrador: vai o que ela mostra.
+                #[cfg(windows)]
+                if std::fs::metadata(&origem).is_ok_and(|m| m.is_dir()) {
+                    self.copiar(&origem, &destino)?;
+                } else {
+                    self.copiar_arquivo(&origem, &destino).map_err(|e| e.map_or_else(|| CANCELADA.into(), erro))?;
+                }
             } else if tipo.is_file() {
                 self.copiar_arquivo(&origem, &destino).map_err(|e| e.map_or_else(|| CANCELADA.into(), erro))?;
             }
@@ -644,7 +661,7 @@ fn fazer_mudanca(chave: &str, destino: &str, parar: Arc<AtomicBool>) -> Result<S
     m.contar();
     let total = downloads::http::tamanho_da_pasta(&raiz);
     // No mesmo disco não há o que copiar.
-    if std::fs::rename(&raiz, &alvo).is_err() {
+    if crate::so::renomear(&raiz, &alvo).is_err() {
         let livre = leituras::espaco_livre(&destino.to_string_lossy()).ok().and_then(|v| v["free"].as_u64()).unwrap_or(u64::MAX);
         if livre < total {
             return Err("not_enough_space".into());

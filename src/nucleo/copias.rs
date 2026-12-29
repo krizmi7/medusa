@@ -53,7 +53,7 @@ fn compactar(destino: &Path, partes: &[(PathBuf, String)]) -> Result<(), String>
             tar.append_dir_all(nome, de)?;
         }
         std::io::Write::flush(&mut tar.into_inner()?.finish()?)?;
-        std::fs::rename(&parcial, destino)
+        crate::so::renomear(&parcial, destino)
     };
     let r = fazer();
     let _ = std::fs::remove_file(&parcial);
@@ -174,7 +174,7 @@ pub fn restaurar(m: &Arc<Motor>, arquivo: &str, p: &Value) -> Result<Value, Stri
     if com_banco && etapa.0.join(BANCO).is_dir() {
         let alvo = dados().join(A_RESTAURAR);
         let _ = std::fs::remove_dir_all(&alvo);
-        std::fs::rename(etapa.0.join(BANCO), &alvo).map_err(erro)?;
+        crate::so::renomear(etapa.0.join(BANCO), &alvo).map_err(erro)?;
         drop(etapa);
         crate::motor::encerrar(true);
         return Ok(json!({ "canceled": false, "restored": true, "relaunched": true }));
@@ -197,7 +197,7 @@ fn por_por_cima(de: &Path, para: &Path) -> std::io::Result<()> {
         if e.file_type()?.is_dir() {
             por_por_cima(&e.path(), &alvo)?;
         } else {
-            std::fs::rename(e.path(), &alvo)?;
+            crate::so::renomear(e.path(), &alvo)?;
         }
     }
     Ok(())
@@ -205,7 +205,7 @@ fn por_por_cima(de: &Path, para: &Path) -> std::io::Result<()> {
 
 /// Muda o nome da pasta. Em alguns sistemas de arquivos isso não existe para pastas: aí os arquivos são copiados.
 fn mover(de: &Path, para: &Path) -> std::io::Result<()> {
-    if std::fs::rename(de, para).is_ok() {
+    if crate::so::renomear(de, para).is_ok() {
         return Ok(());
     }
     let copiar = || -> std::io::Result<()> {
@@ -262,10 +262,10 @@ fn ludusavi(chave: &str, pedido: &str, mais: &[&str]) -> Result<Value, String> {
     let titulo = saves::titulo_no_ludusavi(&jogo).filter(|_| locais::primeiro_guardado(id).is_none()).unwrap_or_else(|| id.into());
     let ajustes = Etapa::nova(&std::env::temp_dir())?;
     locais::configuracao_para(&ajustes.0)?;
-    let mut c = Command::new(motor().pastas.recursos.join("ludusavi/ludusavi"));
+    let mut c = Command::new(motor().pastas.ajudante("ludusavi/ludusavi"));
     c.arg("--config").arg(&ajustes.0).args(["--no-manifest-update", pedido, "--api", "--force"]).args(mais);
     // Para devolver, os caminhos já estão completos na cópia.
-    if let Some(p) = locais::prefixo(&jogo).filter(|_| pedido == "backup") {
+    if let Some(p) = locais::prefixo(&jogo).filter(|p| pedido == "backup" && !p.as_os_str().is_empty()) {
         c.arg("--wine-prefix").arg(p);
     }
     c.arg("--").arg(titulo).stdin(Stdio::null());
@@ -300,11 +300,11 @@ pub fn copiar_save(chave: &str) -> Result<Value, String> {
     let (alvo, antiga) = (pasta_do_save(chave), raiz.join(format!(".antiga-{}", util::codigo_novo())));
     let tinha = alvo.exists();
     if tinha {
-        std::fs::rename(&alvo, &antiga).map_err(erro)?;
+        crate::so::renomear(&alvo, &antiga).map_err(erro)?;
     }
-    if let Err(e) = std::fs::rename(&etapa.0, &alvo) {
+    if let Err(e) = crate::so::renomear(&etapa.0, &alvo) {
         if tinha {
-            let _ = std::fs::rename(&antiga, &alvo);
+            let _ = crate::so::renomear(&antiga, &alvo);
         }
         return Err(erro(e));
     }
@@ -340,7 +340,7 @@ pub fn importar_save(chave: &str) -> Result<Value, String> {
     }
     let pasta = pasta_do_save(chave);
     let _ = std::fs::remove_dir_all(&pasta);
-    std::fs::rename(&etapa.0, &pasta).map_err(erro)?;
+    crate::so::renomear(&etapa.0, &pasta).map_err(erro)?;
     ludusavi(chave, "restore", &["--path", &pasta.to_string_lossy()])?;
     tempo::do_backup(chave, &pasta);
     Ok(json!({ "canceled": false, "restored": true }))

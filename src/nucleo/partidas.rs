@@ -1,16 +1,14 @@
 //! Quais jogos estão abertos e o tempo de cada partida.
 
 use std::collections::{HashMap, HashSet};
-use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 
-use super::processos::{listar, Processo};
-use super::{banco, conquistas, leituras, proton, util};
+use super::alvo::Alvo;
+use super::{banco, conquistas, leituras, processos, util};
 use crate::motor::{registrar, Aviso, Motor};
-use crate::pastas::Pastas;
 use crate::sistema;
 
 const VEZ: Duration = Duration::from_secs(2);
@@ -30,6 +28,13 @@ pub fn aberto(chave: &str) -> bool {
     PARTIDAS.lock().unwrap().as_ref().is_some_and(|p| p.contains_key(chave))
 }
 
+/// Quando a partida em andamento começou, em segundos desde 1970.
+#[cfg(windows)]
+pub fn comecou(chave: &str) -> Option<i64> {
+    let ha = PARTIDAS.lock().unwrap().as_ref()?.get(chave)?.comecou.elapsed();
+    Some(util::agora_ms() / 1000 - ha.as_secs() as i64)
+}
+
 pub fn abertos() -> Vec<String> {
     PARTIDAS.lock().unwrap().as_ref().map_or(Vec::new(), |p| p.keys().cloned().collect())
 }
@@ -39,6 +44,7 @@ pub fn algum_aberto() -> bool {
 }
 
 /// Aberto pelo Proton: enquanto ele roda, a tela não descansa.
+#[cfg(not(windows))]
 pub fn com_proton(chave: &str) {
     COM_PROTON.lock().unwrap().get_or_insert_default().insert(chave.into());
 }
@@ -57,90 +63,29 @@ pub fn mudar_jogo(chave: &str, mudar: impl FnOnce(&mut Value)) {
     }
 }
 
-// ---- reconhecer o jogo ----
-
-/// Programas do próprio Wine e do Proton: estão abertos em qualquer jogo, e alguns já antes dele.
-const DO_WINE: &[&str] = &[
-    "services.exe", "winedevice.exe", "plugplay.exe", "svchost.exe", "explorer.exe", "rpcss.exe", "tabtip.exe", "conhost.exe", "wineboot.exe", "start.exe", "steam.exe", "cmd.exe",
-    "rundll32.exe", "regsvr32.exe", "reg.exe", "regedit.exe", "msiexec.exe", "iexplore.exe", "xalia.exe", "winemenubuilder.exe", "wineserver", "wineserver64", "wine", "wine64",
-    "wine-preloader", "wine64-preloader", "winecfg.exe", "spoolsv.exe", "umu.exe", "dllhost.exe", "wusa.exe", "ngen.exe", "mscorsvw.exe", "dxdiag.exe", "createfile.exe",
-    "d3ddriverquery64.exe",
-];
-
-/// O Linux guarda só 15 bytes do nome do processo.
-fn curto(nome: &str) -> String {
-    let b = nome.as_bytes();
-    String::from_utf8_lossy(&b[..b.len().min(15)]).to_lowercase()
-}
-
-/// O que se procura de cada jogo.
-struct Alvo {
-    programa: String,
-    pasta: String,
-    nomes: [String; 2],
-    do_windows: bool,
-    prefixo: String,
-    /// O prefixo é só deste jogo.
-    so_dele: bool,
-}
-
-impl Alvo {
-    fn novo(jogo: &Value, pastas: &Pastas) -> Option<Alvo> {
-        let programa = jogo["executablePath"].as_str().filter(|p| !p.is_empty())?;
-        let objeto = jogo["objectId"].as_str().unwrap_or("");
-        let caminho = Path::new(programa);
-        let nome = caminho.file_name()?.to_string_lossy().into_owned();
-        let do_windows = super::abrir::e_do_windows(programa);
-        let sem_final = if do_windows { nome[..nome.len() - 4].to_string() } else { nome.clone() };
-        let prefixo = proton::prefixo_do_jogo(pastas, jogo["winePrefixPath"].as_str().unwrap_or(""), objeto).to_lowercase();
-        Some(Alvo {
-            programa: programa.to_string(),
-            pasta: caminho.parent()?.to_string_lossy().to_lowercase(),
-            nomes: [curto(&nome), curto(&sem_final)],
-            do_windows,
-            so_dele: prefixo.trim_end_matches('/').rsplit('/').next() == Some(objeto.to_lowercase().as_str()),
-            prefixo,
-        })
-    }
-
-    fn e_este(&self, p: &Processo) -> bool {
-        let pasta = p.pasta.as_deref().unwrap_or("");
-        if util::juntar(pasta, &p.nome) == self.programa {
-            return true;
-        }
-        let pasta = pasta.to_lowercase();
-        let nome = curto(&p.nome);
-        let programa = p.programa.as_deref().unwrap_or("").to_lowercase();
-        if !self.do_windows {
-            return programa == self.programa.to_lowercase() || pasta == self.pasta && self.nomes.contains(&nome);
-        }
-        let mesmo_prefixo = p.prefixo.as_deref().map(str::to_lowercase).as_deref() == Some(self.prefixo.as_str());
-        if p.prefixo.as_deref().is_some_and(|x| !x.is_empty()) && !mesmo_prefixo {
-            return false;
-        }
-        if self.nomes.contains(&nome) && (mesmo_prefixo || pasta == self.pasta) {
-            return true;
-        }
-        // Lançadores que abrem o jogo em outro .exe: vale qualquer programa do prefixo que seja só deste jogo. Só pelo nome do
-        // programa: as threads dos que vêm com o Wine têm nomes de todo tipo.
-        let no_wine = p.principal && programa.rsplit('/').next().unwrap_or("").starts_with("wine") && !DO_WINE.iter().any(|w| curto(w) == nome);
-        no_wine && (mesmo_prefixo && self.so_dele || pasta == self.pasta)
-    }
-}
+// ---- os programas de cada jogo ----
 
 pub fn fechar_jogo(chave: &str) {
     let jogo = banco::pegar(banco::JOGOS, chave);
     let Some(alvo) = Alvo::novo(&jogo, &crate::motor::motor().pastas) else { return };
-    let mut pids: Vec<u32> = listar(Path::new("/proc")).iter().filter(|p| alvo.e_este(p)).map(|p| p.pid).collect();
+    let mut pids: Vec<u32> = processos::abertos().iter().filter(|p| alvo.e_este(p)).map(|p| p.pid).collect();
     pids.dedup();
+    #[cfg(windows)]
     for pid in pids {
-        unsafe { libc::kill(pid as i32, libc::SIGTERM) };
+        // Um jogo aberto como administrador: o Windows pergunta antes.
+        if !crate::so::matar(pid) {
+            let _ = sistema::executar_e_seguir(&crate::pastas::do_sistema("taskkill.exe"), &format!("/F /PID {pid}"), None, true, true);
+        }
+    }
+    #[cfg(not(windows))]
+    for pid in pids {
+        crate::so::pedir_para_fechar(pid);
     }
 }
 
 /// O programa do jogo está aberto agora, mesmo que a partida ainda não tenha sido notada.
 pub fn rodando(jogo: &Value) -> bool {
-    Alvo::novo(jogo, &crate::motor::motor().pastas).is_some_and(|a| listar(Path::new("/proc")).iter().any(|p| a.e_este(p)))
+    Alvo::novo(jogo, &crate::motor::motor().pastas).is_some_and(|a| processos::abertos().iter().any(|p| a.e_este(p)))
 }
 
 // ---- as partidas ----
@@ -163,8 +108,12 @@ fn uma_vez(motor: &Arc<Motor>, lista_vazia_avisada: &mut bool) {
     if alvos.is_empty() && PARTIDAS.lock().unwrap().as_ref().is_none_or(HashMap::is_empty) {
         return;
     }
-    let processos = listar(Path::new("/proc"));
-    let steam = processos.iter().any(|p| matches!(p.nome.as_str(), "steam" | "steam.exe"));
+    let processos = processos::abertos();
+    // Sem conseguir ver os programas abertos, não dá para dizer que um jogo fechou.
+    if processos.is_empty() {
+        return;
+    }
+    let steam = processos.iter().any(|p| ["steam", "steam.exe"].iter().any(|n| p.nome.eq_ignore_ascii_case(n)));
     for (chave, alvo) in &alvos {
         // O instalador roda no mesmo prefixo, mas instalar não é jogar.
         let instalando = !aberto(chave) && super::instalar::em_andamento(chave);
@@ -178,7 +127,10 @@ fn uma_vez(motor: &Arc<Motor>, lista_vazia_avisada: &mut bool) {
             Passo::Andou(mais) => {
                 somar_tempo(chave, mais);
                 let pids: Vec<u32> = processos.iter().filter(|p| p.principal && alvo.e_este(p)).map(|p| p.pid).collect();
-                conquistas::dll::olhar_aberto(chave, &banco::pegar(banco::JOGOS, chave), steam, &pids);
+                let jogo = banco::pegar(banco::JOGOS, chave);
+                conquistas::dll::olhar_aberto(chave, &jogo, steam, &pids);
+                #[cfg(windows)]
+                conquistas::galaxy::esperar(chave, &jogo, true);
             }
             Passo::Fechou(mais, durou) => {
                 somar_tempo(chave, mais);
@@ -186,6 +138,8 @@ fn uma_vez(motor: &Arc<Motor>, lista_vazia_avisada: &mut bool) {
                 super::saves::ao_fechar(chave, durou);
                 super::conta::depois(Duration::from_secs(60));
                 conquistas::dll::fechou(chave);
+                #[cfg(windows)]
+                conquistas::galaxy::fechou(chave, &banco::pegar(banco::JOGOS, chave));
                 let chave = chave.clone();
                 std::thread::spawn(move || {
                     // Se ele roda sem a Steam, a DLL já entra agora e a próxima partida conta.
@@ -258,38 +212,6 @@ fn somar_tempo(chave: &str, mais: Duration) {
 #[cfg(test)]
 mod testes {
     use super::*;
-
-    fn pastas() -> Pastas {
-        Pastas { programa: "/x".into(), recursos: "/r".into(), dados: "/d".into(), casa: "/home/eu".into(), cache: "/c".into() }
-    }
-    fn processo(nome: &str, pasta: &str, programa: &str, prefixo: Option<&str>) -> Processo {
-        Processo { pid: 1, nome: nome.into(), principal: true, pasta: Some(pasta.into()), programa: Some(programa.into()), prefixo: prefixo.map(String::from) }
-    }
-
-    #[test]
-    fn reconhece_o_jogo() {
-        let jogo = json!({ "objectId": "72850", "executablePath": "/jogos/Skyrim/SkyrimLauncher.exe" });
-        let alvo = Alvo::novo(&jogo, &pastas()).unwrap();
-        let wine = "/usr/bin/wine64-preloader";
-        let dele = Some("/d/wine-prefixes/72850");
-        // Nome cortado em 15 letras, no prefixo dele.
-        assert!(alvo.e_este(&processo("SkyrimLauncher.", "/", wine, dele)));
-        // O lançador abriu outro .exe.
-        assert!(alvo.e_este(&processo("TESV.exe", "/", wine, dele)));
-        assert!(!alvo.e_este(&processo("services.exe", "/jogos/Skyrim", wine, dele)));
-        // Mesmo nome, em outro prefixo.
-        assert!(!alvo.e_este(&processo("SkyrimLauncher.", "/jogos/Skyrim", wine, Some("/d/wine-prefixes/10"))));
-        assert!(!alvo.e_este(&Processo { principal: false, ..processo("Finalizer", "/", wine, dele) }));
-        // Aberto por fora da Medusa, na mesma pasta.
-        assert!(alvo.e_este(&processo("SkyrimLauncher.", "/jogos/Skyrim", wine, None)));
-        assert!(!alvo.e_este(&processo("firefox", "/home/eu", "/usr/bin/firefox", None)));
-
-        let nativo = Alvo::novo(&json!({ "objectId": "1", "executablePath": "/jogos/Aço/jogo.x86_64" }), &pastas()).unwrap();
-        assert!(nativo.e_este(&processo("qualquer", "/", "/jogos/Aço/jogo.x86_64", None)));
-        assert!(nativo.e_este(&processo("jogo.x86_64", "/jogos/Aço", "/bin/bash", None)));
-        assert!(!nativo.e_este(&processo("jogo.x86_64", "/outro", "/bin/bash", None)));
-        assert!(Alvo::novo(&json!({ "objectId": "1" }), &pastas()).is_none());
-    }
 
     #[test]
     fn partida_soma_o_tempo() {

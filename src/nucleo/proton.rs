@@ -130,7 +130,7 @@ fn umu_run(pastas: &Pastas) -> PathBuf {
             let nova = copia.with_extension("novo");
             fs::write(&nova, conteudo)?;
             fs::set_permissions(&nova, fs::Permissions::from_mode(0o755))?;
-            fs::rename(&nova, &copia)?;
+            crate::so::renomear(&nova, &copia)?;
         }
         Ok(())
     };
@@ -201,7 +201,7 @@ pub fn abrir_pelo_umu(pastas: &Pastas, programa: &str, parametros: &[String], co
     let registro = pastas.registros().join("umu.log");
     let _ = fs::create_dir_all(pastas.registros());
     if fs::metadata(&registro).is_ok_and(|m| m.len() > 4 * 1024 * 1024) {
-        let _ = fs::rename(&registro, pastas.registros().join("umu.old.log"));
+        let _ = crate::so::renomear(&registro, pastas.registros().join("umu.old.log"));
     }
     let anotar = {
         let registro = registro.clone();

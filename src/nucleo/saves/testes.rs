@@ -30,7 +30,7 @@ fn ler(pasta: &Path) -> BTreeMap<String, String> {
             if c.is_dir() {
                 andar(&c, base, s);
             } else {
-                s.insert(c.strip_prefix(base).unwrap().to_string_lossy().into_owned(), String::from_utf8_lossy(&std::fs::read(&c).unwrap()).into_owned());
+                s.insert(crate::nucleo::util::com_barras(c.strip_prefix(base).unwrap()), String::from_utf8_lossy(&std::fs::read(&c).unwrap()).into_owned());
             }
         }
     }
@@ -181,7 +181,7 @@ fn refazer(mundo: &Path, passos: &[Value]) -> Result<usize, String> {
             fotografar: &|dir, a_mais| {
                 let mut l: Vec<PathBuf> = ARQUIVOS.iter().map(|a| onde(pc, a)).filter(|a| a.exists()).collect();
                 l.extend(a_mais.iter().cloned());
-                wine::escrever_pacote(dir, TITULO, &l, &espaco)
+                wine::escrever_pacote(dir, TITULO, &l, &espaco, None)
             },
             neste_pc: &|c| espaco.neste_pc(c),
             permitir: &|tipo, r| tipo != "install" || r.starts_with("saves"),
@@ -344,7 +344,7 @@ fn versao_antiga_com_a_atual_corrompida() {
             nuvem: Arc::new(Mentira { pasta: drive.clone(), pedidos: AtomicUsize::new(0), falha: 0 }),
             raizes: pastas.para_o_pacote(&espaco),
             recente: 0,
-            fotografar: &|dir, _| wine::escrever_pacote(dir, TITULO, &[save.clone()], &espaco),
+            fotografar: &|dir, _| wine::escrever_pacote(dir, TITULO, &[save.clone()], &espaco, None),
             neste_pc: &|c| espaco.neste_pc(c),
             permitir: &|_, _| true,
             jogo_fechado: &|| Ok(true),

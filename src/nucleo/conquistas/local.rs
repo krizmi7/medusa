@@ -158,6 +158,29 @@ fn da_unity(i: &Instalacao) -> Option<(String, String)> {
     Some((l.next()?, l.next()?)).filter(|(a, b)| !a.is_empty() && !b.is_empty())
 }
 
+/// O que muda quando o jogo grava no Registro.
+fn marca_do_registro(jogo: &Value, i: &Instalacao) -> Option<String> {
+    da_unity(i)?;
+    #[cfg(windows)]
+    return registro_da_unity(jogo, i).map(|t| sha1_smol::Sha1::from(t).digest().to_string());
+    #[cfg(not(windows))]
+    registro_do_prefixo(jogo).and_then(|r| std::fs::metadata(r).ok()).map(|m| localizar::quando(&m).to_string())
+}
+
+/// O Registro deste jogo, escrito como o Wine o guarda.
+#[cfg(windows)]
+fn registro_da_unity(_jogo: &Value, i: &Instalacao) -> Option<String> {
+    let (empresa, produto) = da_unity(i)?;
+    crate::sistema::registro::como_o_wine(&format!("Software\\{empresa}\\{produto}"))
+}
+
+/// O Registro do prefixo do jogo.
+#[cfg(not(windows))]
+fn registro_da_unity(jogo: &Value, _i: &Instalacao) -> Option<String> {
+    ler_texto(&registro_do_prefixo(jogo)?)
+}
+
+#[cfg(not(windows))]
 fn registro_do_prefixo(jogo: &Value) -> Option<PathBuf> {
     let p = locais::prefixo(jogo)?;
     [p.join("user.reg"), p.join("pfx/user.reg")].into_iter().find(|a| a.is_file())
@@ -177,8 +200,7 @@ fn com_registro_do_jogo(chave: &str, jogo: &Value, i: &Instalacao) -> Option<Val
     let (mut arquivos, pastas) = saves::onde_estao(jogo);
     arquivos.truncate(400);
     let marca = |a: &PathBuf| std::fs::metadata(a).map_or(String::new(), |m| format!("{}:{}:{}", a.display(), m.len(), localizar::quando(&m)));
-    let reg = registro_do_prefixo(jogo);
-    let como = arquivos.iter().chain(&reg).map(marca).collect::<Vec<_>>().join("|");
+    let como = arquivos.iter().map(marca).chain(marca_do_registro(jogo, i)).collect::<Vec<_>>().join("|");
     if ja_tentada(chave, "registro", &format!("{}|{como}", nomes.len())) {
         return ja();
     }
@@ -205,7 +227,7 @@ fn ler_registros(arquivos: &[PathBuf], jogo: &Value, i: &Instalacao, nomes: &[St
             registros::no_arquivo(&a.to_string_lossy(), &d, nomes, achadas);
         }
     }
-    if let (Some((empresa, produto)), Some(reg)) = (da_unity(i), registro_do_prefixo(jogo).and_then(|r| ler_texto(&r))) {
+    if let (Some((empresa, produto)), Some(reg)) = (da_unity(i), registro_da_unity(jogo, i)) {
         registros::no_registro(&reg, &empresa, &produto, nomes, achadas);
     }
 }
@@ -347,8 +369,8 @@ pub fn conferir(chave: &str, jogo: &Value, avisar: bool) -> usize {
         return 0;
     }
     let mut vistos: Vec<String> = l.arquivos(jogo).iter().filter_map(|a| std::fs::metadata(a).ok().map(|m| format!("{}:{}:{}", a.display(), localizar::quando(&m), m.len()))).collect();
-    if l.tipo == Tipo::Registro && da_unity(&i).is_some() {
-        vistos.extend(registro_do_prefixo(jogo).and_then(|r| std::fs::metadata(r).ok()).map(|m| localizar::quando(&m).to_string()));
+    if l.tipo == Tipo::Registro {
+        vistos.extend(marca_do_registro(jogo, &i));
     }
     let marca = vistos.join("|");
     let antes = LIDOS.lock().unwrap().get_or_insert_default().insert(chave.into(), marca.clone());

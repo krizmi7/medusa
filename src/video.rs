@@ -1,6 +1,7 @@
 //! Trailers: baixa o vídeo em pedaços (HLS com MP4 fragmentado), abre a imagem (H.264) e, com o som
 //! ligado, o áudio (AAC). Poucos quadros ficam na memória de cada vez.
 
+use crate::som::{Saida, ADIANTADO};
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -305,7 +306,7 @@ fn baixar(c: &Comum, endereco: &str) -> Option<Vec<u8>> {
             let _ = std::fs::create_dir_all(&c.pasta);
             let parcial = guardado.with_extension("parte");
             if std::fs::write(&parcial, &b).is_ok() {
-                let _ = std::fs::rename(&parcial, &guardado);
+                let _ = crate::so::renomear(&parcial, &guardado);
             }
             return Some(b);
         }
@@ -687,71 +688,6 @@ fn tocar_imagem(c: &Arc<Comum>, altura: u32) -> Option<()> {
 }
 
 // ---- som -----------------------------------------------------------------------------------------
-
-/// Saída de som do PulseAudio ou do PipeWire, carregada só quando precisa. Sem ela, o trailer segue mudo.
-struct Saida {
-    ponteiro: *mut libc::c_void,
-    escrever: unsafe extern "C" fn(*mut libc::c_void, *const libc::c_void, usize, *mut libc::c_int) -> libc::c_int,
-    limpar: unsafe extern "C" fn(*mut libc::c_void, *mut libc::c_int) -> libc::c_int,
-    fechar: unsafe extern "C" fn(*mut libc::c_void),
-}
-
-#[repr(C)]
-struct Formato {
-    tipo: libc::c_int,
-    taxa: u32,
-    canais: u8,
-}
-#[repr(C)]
-struct Folga {
-    maximo: u32,
-    alvo: u32,
-    antes: u32,
-    minimo: u32,
-    pedaco: u32,
-}
-type Abrir = unsafe extern "C" fn(
-    *const libc::c_char, *const libc::c_char, libc::c_int, *const libc::c_char, *const libc::c_char,
-    *const Formato, *const libc::c_void, *const Folga, *mut libc::c_int,
-) -> *mut libc::c_void;
-
-/// Quanto som já fica com o sistema antes de sair na caixa.
-const ADIANTADO: f64 = 0.12;
-
-impl Saida {
-    fn nova(taxa: u32, canais: u8) -> Option<Saida> {
-        unsafe {
-            let biblioteca = libc::dlopen(c"libpulse-simple.so.0".as_ptr(), libc::RTLD_NOW);
-            if biblioteca.is_null() {
-                return None;
-            }
-            let funcao = |nome: &std::ffi::CStr| Some(libc::dlsym(biblioteca, nome.as_ptr())).filter(|p| !p.is_null());
-            let abrir: Abrir = std::mem::transmute(funcao(c"pa_simple_new")?);
-            let escrever = std::mem::transmute::<*mut libc::c_void, unsafe extern "C" fn(*mut libc::c_void, *const libc::c_void, usize, *mut libc::c_int) -> libc::c_int>(funcao(c"pa_simple_write")?);
-            let limpar = std::mem::transmute::<*mut libc::c_void, unsafe extern "C" fn(*mut libc::c_void, *mut libc::c_int) -> libc::c_int>(funcao(c"pa_simple_flush")?);
-            let fechar = std::mem::transmute::<*mut libc::c_void, unsafe extern "C" fn(*mut libc::c_void)>(funcao(c"pa_simple_free")?);
-            // 5: números de 32 bits com vírgula. 1: tocar.
-            let formato = Formato { tipo: 5, taxa, canais };
-            let folga = Folga { maximo: u32::MAX, alvo: (taxa as f64 * ADIANTADO) as u32 * canais as u32 * 4, antes: u32::MAX, minimo: u32::MAX, pedaco: u32::MAX };
-            let ponteiro = abrir(std::ptr::null(), c"Medusa".as_ptr(), 1, std::ptr::null(), c"Trailer".as_ptr(), &formato, std::ptr::null(), &folga, std::ptr::null_mut());
-            (!ponteiro.is_null()).then(|| Saida { ponteiro, escrever, limpar, fechar })
-        }
-    }
-    fn tocar(&self, som: &[f32]) -> bool {
-        unsafe { (self.escrever)(self.ponteiro, som.as_ptr().cast(), std::mem::size_of_val(som), std::ptr::null_mut()) >= 0 }
-    }
-    fn calar(&self) {
-        unsafe {
-            (self.limpar)(self.ponteiro, std::ptr::null_mut());
-        }
-    }
-}
-
-impl Drop for Saida {
-    fn drop(&mut self) {
-        unsafe { (self.fechar)(self.ponteiro) }
-    }
-}
 
 /// Toca um arquivo .wav curto (16 bits), no volume pedido.
 pub fn tocar_wav(arquivo: &std::path::Path, volume: f32) -> Option<()> {

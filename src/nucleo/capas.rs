@@ -98,7 +98,7 @@ fn baixar(url: &str) -> Result<(), String> {
     std::fs::create_dir_all(&pasta).map_err(|e| texto(&e))?;
     let arquivo = pasta.join(format!("{}.{fim}", codigo(url)));
     let parcial = pasta.join(format!("{}.{fim}.r{}.part", codigo(url), std::process::id()));
-    std::fs::write(&parcial, bytes).and_then(|_| std::fs::rename(&parcial, &arquivo)).map_err(|e| texto(&e))
+    std::fs::write(&parcial, bytes).and_then(|_| crate::so::renomear(&parcial, &arquivo)).map_err(|e| texto(&e))
 }
 
 /// Põe a imagem na fila para ser guardada, sem esperar.

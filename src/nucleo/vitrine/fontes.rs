@@ -151,14 +151,9 @@ fn ler_json(texto: &[u8], pagina: &str, invalido: &str) -> Result<Value, String>
     serde_json::from_slice(texto).map_err(|_| invalido.into())
 }
 
-fn caminho_do_endereco(url: &str) -> Option<String> {
-    let resto = url.strip_prefix("file://")?;
-    Some(percent_encoding::percent_decode_str(resto).decode_utf8_lossy().into_owned())
-}
-
 /// Traz a fonte e confere. Nada: não mudou desde a última vez.
 fn trazer(url: &str, antes: &Anterior) -> Result<Option<Nova>, String> {
-    if let Some(caminho) = caminho_do_endereco(url) {
+    if let Some(caminho) = crate::sistema::do_endereco(url) {
         let m = std::fs::metadata(&caminho).ok().filter(|m| m.is_file()).ok_or("Arquivo não encontrado.")?;
         if m.len() > MAIOR {
             return Err("O arquivo da fonte passa de 64 MB.".into());
@@ -212,7 +207,7 @@ const SITE: &str = "https://hydralinks.cloud/sources/";
 
 /// Os endereços possíveis de uma lista, pelo nome do arquivo e pelo nome da fonte: "DODI" → dodi, "AtopGames" → atop-games.
 fn enderecos_no_site(url: &str, nome: &str) -> Vec<String> {
-    let arquivo = caminho_do_endereco(url).and_then(|c| Some(Path::new(&c).file_stem()?.to_string_lossy().into_owned())).unwrap_or_default();
+    let arquivo = crate::sistema::do_endereco(url).and_then(|c| Some(Path::new(&c).file_stem()?.to_string_lossy().into_owned())).unwrap_or_default();
     // "dodi (1).json": o navegador numera os repetidos.
     let arquivo = arquivo.split(" (").next().unwrap_or("").trim();
     let mut saida: Vec<String> = Vec::new();
@@ -338,7 +333,7 @@ fn gravar(nova: &Nova) -> Result<(), String> {
         saida.write_all(b"}")?;
         saida.into_inner().map_err(|e| e.into_error())?.sync_all()
     };
-    let r = escrever().and_then(|_| std::fs::rename(&provisorio, &destino));
+    let r = escrever().and_then(|_| crate::so::renomear(&provisorio, &destino));
     if r.is_err() {
         let _ = std::fs::remove_file(&provisorio);
     }
@@ -359,7 +354,7 @@ pub fn importar(arquivo: &str) -> Result<Value, String> {
     if !caminho.is_file() {
         return Err("Arquivo não encontrado.".into());
     }
-    let url = format!("file://{}", percent_encoding::utf8_percent_encode(arquivo, crate::sistema::CAMINHO));
+    let url = crate::sistema::em_endereco(arquivo);
     if banco::todos(FONTES).iter().any(|(_, f)| f["url"] == url.as_str()) {
         return Err("Esta fonte já foi importada.".into());
     }
@@ -690,7 +685,7 @@ mod testes {
     #[test]
     fn onde_a_lista_esta_no_site() {
         let nomes = |url: &str, nome: &str| enderecos_no_site(url, nome).into_iter().map(|e| e.replace(SITE, "").replace(".json", "")).collect::<Vec<_>>();
-        assert_eq!(nomes("file:///home/x/dodi%20(1).json", "DODI"), ["dodi"]);
+        assert_eq!(nomes(if cfg!(windows) { "file:///C:/x/dodi%20(1).json" } else { "file:///home/x/dodi%20(1).json" }, "DODI"), ["dodi"]);
         assert_eq!(nomes("file:///x/lista.json", "AtopGames"), ["lista", "atopgames", "atop-games"]);
         assert_eq!(nomes("file:///x/KaOsKrew.json", "KaOsKrew")[0], "kaoskrew");
         assert_eq!(nomes("file:///x/%C3%A7.json", "§"), [""; 0]);

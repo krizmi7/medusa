@@ -27,11 +27,6 @@ fn idioma_da_medusa(idioma: &str) -> &'static str {
     if idioma.get(..2).is_some_and(|i| i.eq_ignore_ascii_case("pt")) { "pt-BR" } else { "en" }
 }
 
-/// O idioma do sistema, como em "pt_BR.UTF-8".
-fn do_sistema() -> String {
-    ["LC_ALL", "LC_MESSAGES", "LANG"].iter().filter_map(|n| std::env::var(n).ok()).find(|v| !v.is_empty()).unwrap_or_default()
-}
-
 /// Ao abrir: o idioma escolhido ou, na primeira vez, o do sistema.
 pub fn escolher() {
     #[cfg(debug_assertions)]
@@ -40,7 +35,7 @@ pub fn escolher() {
         return;
     }
     let guardado = leituras::preferencias()["language"].as_str().unwrap_or("").to_string();
-    let idioma = idioma_da_medusa(&if guardado.is_empty() { do_sistema() } else { guardado.clone() });
+    let idioma = idioma_da_medusa(&if guardado.is_empty() { crate::sistema::idioma() } else { guardado.clone() });
     if guardado != idioma {
         let _ = leituras::mudar_preferencias(&json!({ "language": idioma }));
     }

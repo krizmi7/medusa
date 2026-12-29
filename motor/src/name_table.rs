@@ -7,7 +7,9 @@ use std::hash::{DefaultHasher, Hasher};
 use std::ops::Deref;
 use std::sync::Arc;
 
-use memmap2::{Advice, Mmap, UncheckedAdvice};
+use memmap2::Mmap;
+#[cfg(unix)]
+use memmap2::{Advice, UncheckedAdvice};
 
 /// Uma lista de números: montada na memória, ou um pedaço do arquivo pronto (que o sistema carrega e solta sozinho).
 pub enum Lista<T: Copy + 'static> {
@@ -81,6 +83,7 @@ impl<T: Simples> Lista<T> {
 
     /// Vai ser muito usado (montar o catálogo): pode carregar em pedaços grandes.
     pub fn preparar(&self) {
+        #[cfg(unix)]
         if let Lista::Arquivo { mapa, .. } = self {
             let _ = mapa.advise(Advice::Normal);
         }
@@ -88,6 +91,7 @@ impl<T: Simples> Lista<T> {
 
     /// Devolve ao sistema o que foi lido do arquivo. As consultas soltas trazem só a página de que precisam.
     pub fn soltar(&self) {
+        #[cfg(unix)]
         if let Lista::Arquivo { mapa, .. } = self {
             // Mapa só de leitura: nada se perde.
             let _ = unsafe { mapa.unchecked_advise(UncheckedAdvice::DontNeed) };

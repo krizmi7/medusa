@@ -306,7 +306,7 @@ fn ler(origem: &str, cache: &std::path::Path, rede: &ureq::Agent) -> Option<Vec<
     if image::guess_format(&bytes).is_ok() {
         let parcial = guardada.with_extension(format!("{:?}", std::thread::current().id()).replace(|c: char| !c.is_alphanumeric(), ""));
         if std::fs::write(&parcial, &bytes).is_ok() {
-            let _ = std::fs::rename(&parcial, &guardada);
+            let _ = crate::so::renomear(&parcial, &guardada);
         }
     }
     Some(bytes)

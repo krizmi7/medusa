@@ -8,9 +8,13 @@ use serde_json::Value;
 
 use super::formatos::Tipo;
 use super::instalacao::{self, ler_texto, Instalacao};
+#[cfg(not(windows))]
 use crate::motor::motor;
-use crate::nucleo::{leituras, proton};
+use crate::nucleo::leituras;
+#[cfg(not(windows))]
+use crate::nucleo::proton;
 
+#[cfg(not(windows))]
 const PUBLICOS: &str = "Public/Documents";
 /// (emulador, pasta no Windows, arquivo dentro da pasta do jogo). Pasta: 0 = ProgramData, 1 = documentos públicos,
 /// 2 = AppData/Roaming, 3 = documentos, 4 = AppData/Local.
@@ -39,12 +43,41 @@ const LUGARES: &[(Tipo, u8, &str, &str)] = &[
     (Tipo::Rle, 2, "RLE", "<id>/Achievements.ini"),
 ];
 
+/// As pastas deste Windows.
+#[cfg(windows)]
+struct Prefixo(crate::nucleo::saves::wine::Pastas);
+
+#[cfg(windows)]
+impl Prefixo {
+    fn do_jogo(_jogo: &Value) -> Option<Prefixo> {
+        Some(Prefixo(crate::nucleo::saves::wine::Pastas::deste_pc()))
+    }
+
+    fn pastas(&self, qual: u8) -> Vec<PathBuf> {
+        let p = &self.0;
+        match qual {
+            0 => p.programas.iter().cloned().collect(),
+            1 => p.publicos.iter().cloned().collect(),
+            2 => vec![p.roaming.clone()],
+            3 => vec![p.documentos.clone()],
+            _ => vec![p.local.clone()],
+        }
+    }
+
+    /// Um caminho completo escrito numa configuração.
+    fn deste_pc(&self, caminho: &str) -> Option<PathBuf> {
+        Some(PathBuf::from(caminho.replace('/', "\\")))
+    }
+}
+
 /// As pastas da pessoa dentro do prefixo: o Proton usa "steamuser", o Wine usa o nome dela no sistema.
+#[cfg(not(windows))]
 struct Prefixo {
     raiz: PathBuf,
     pessoas: Vec<PathBuf>,
 }
 
+#[cfg(not(windows))]
 impl Prefixo {
     fn do_jogo(jogo: &Value) -> Option<Prefixo> {
         let caminho = proton::prefixo_do_jogo(&motor().pastas, jogo["winePrefixPath"].as_str().unwrap_or(""), jogo["objectId"].as_str().unwrap_or(""));
@@ -62,6 +95,16 @@ impl Prefixo {
             }
         }
         Some(Prefixo { raiz, pessoas })
+    }
+
+    /// Um caminho completo escrito numa configuração.
+    fn deste_pc(&self, caminho: &str) -> Option<PathBuf> {
+        let (letra, resto) = caminho.split_once(":/")?;
+        match letra.to_ascii_lowercase().as_str() {
+            "c" => Some(self.raiz.join(resto)),
+            "z" => Some(Path::new("/").join(resto)),
+            _ => None,
+        }
     }
 
     fn pastas(&self, qual: u8) -> Vec<PathBuf> {
@@ -107,11 +150,10 @@ fn do_goldberg(pasta: &Path, prefixo: Option<&Prefixo>) -> Vec<PathBuf> {
             continue;
         }
         if c[1].eq_ignore_ascii_case("local_save_path") {
-            match (valor.split_once(":/"), prefixo) {
-                (Some((letra, resto)), Some(p)) if letra.eq_ignore_ascii_case("c") => lista.push(p.raiz.join(resto)),
-                (Some((letra, resto)), _) if letra.eq_ignore_ascii_case("z") => lista.push(Path::new("/").join(resto)),
-                (Some(_), _) => {}
-                (None, _) => lista.push(pasta.join(valor.trim_start_matches("./"))),
+            match (valor.contains(":/"), prefixo) {
+                (true, Some(p)) => lista.extend(p.deste_pc(&valor)),
+                (true, None) => {}
+                (false, _) => lista.push(pasta.join(valor.trim_start_matches("./"))),
             }
         } else if !valor.contains('/') {
             lista.extend(prefixo.into_iter().flat_map(|p| p.pastas(2)).map(|p| p.join(&valor)));
@@ -171,10 +213,16 @@ mod testes {
         assert_eq!(numeros(&json!({ "objectId": "abc" }), &i), ["205100", "217980", "31292", "abc"]);
 
         let raiz = std::env::temp_dir().join(format!("medusa-arquivos-{}", std::process::id()));
-        std::fs::create_dir_all(raiz.join("pfx/drive_c/users/steamuser")).unwrap();
-        std::os::unix::fs::symlink("steamuser", raiz.join("pfx/drive_c/users/eu")).unwrap();
-        let p = Prefixo::em(&raiz, "eu".into()).unwrap();
-        assert_eq!(p.pessoas.len(), 1);
+        #[cfg(windows)]
+        let p = Prefixo::do_jogo(&Value::Null).unwrap();
+        #[cfg(not(windows))]
+        let p = {
+            std::fs::create_dir_all(raiz.join("pfx/drive_c/users/steamuser")).unwrap();
+            std::os::unix::fs::symlink("steamuser", raiz.join("pfx/drive_c/users/eu")).unwrap();
+            let p = Prefixo::em(&raiz, "eu".into()).unwrap();
+            assert_eq!(p.pessoas.len(), 1);
+            p
+        };
         std::fs::create_dir_all(raiz.join("jogo/steam_settings")).unwrap();
         std::fs::write(raiz.join("jogo/steam_settings/configs.user.ini"), "[user::saves]\r\nlocal_save_path=./saves\r\nsaves_folder_name=Meu\r\n").unwrap();
         let l = do_goldberg(&raiz.join("jogo"), Some(&p));

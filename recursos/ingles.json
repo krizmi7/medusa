@@ -2585,5 +2585,21 @@
  "…e mais {{count}} arquivo.": "…and {{count}} more file.",
  "…e mais {{count}} arquivos.": "…and {{count}} more files.",
  "🏆 Pra platinar": "🏆 Games to beat",
- "📅 Mais baixados da semana": "📅 Top games of the week"
+ "📅 Mais baixados da semana": "📅 Top games of the week",
+ "Componentes para jogos": "Components for games",
+ ".NET 4, DirectX, OpenAL, Visual C++ e XNA.": ".NET 4, DirectX, OpenAL, Visual C++ and XNA.",
+ "Instalando": "Installing",
+ "Componentes instalados.": "Components installed.",
+ "O Windows não recebeu a permissão.": "Windows didn't get permission.",
+ "Esperando a permissão do Windows": "Waiting for Windows permission",
+ "Um arquivo baixado não confere com a versão verificada. Nada foi instalado.": "A downloaded file doesn't match the verified version. Nothing was installed.",
+ "Os arquivos dos componentes não conferem. Tente de novo para baixá-los outra vez.": "The component files don't match. Try again to download them once more.",
+ "A instalação demorou demais. Reinicie o PC e tente de novo.": "The installation took too long. Restart your PC and try again.",
+ "Feche o jogo e abra de novo": "Close the game and open it again",
+ "A Medusa preparou uma correção para este jogo.": "Medusa prepared a fix for this game.",
+ "O programa do jogo não está mais neste lugar.": "The game's program is no longer in this place.",
+ "O Windows precisa da sua permissão para abrir este programa.": "Windows needs your permission to open this program.",
+ "Instalando {{nome}}": "Installing {{nome}}",
+ "Baixando ({{a}}/{{b}})": "Downloading ({{a}}/{{b}})",
+ "Ainda falta: {{lista}}. Reinicie o PC e tente de novo.": "Still missing: {{lista}}. Restart your PC and try again."
 }

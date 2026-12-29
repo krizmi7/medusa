@@ -37,6 +37,10 @@ fn separar() {
     // Antes de qualquer outra parte do programa começar.
     unsafe {
         std::env::set_var("HOME", &casa);
+        #[cfg(windows)]
+        for (nome, dentro) in [("USERPROFILE", ""), ("APPDATA", "AppData\\Roaming"), ("LOCALAPPDATA", "AppData\\Local")] {
+            std::env::set_var(nome, casa.join(dentro));
+        }
         for nome in ["XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_STATE_HOME"] {
             std::env::remove_var(nome);
         }
@@ -250,6 +254,7 @@ impl Passeio {
             // O relógio só começa com a biblioteca na mão.
             if app.jogos_prontos {
                 self.pronto = true;
+                #[cfg(not(windows))]
                 std::thread::spawn(|| {
                     let tem = zbus::blocking::Connection::session().and_then(|c| zbus::blocking::fdo::DBusProxy::new(&c)?.list_activatable_names().map_err(Into::into));
                     anotar(&format!("janela de escolher arquivos do sistema: {}", tem.is_ok_and(|l| l.iter().any(|n| n.as_str() == "org.freedesktop.portal.Desktop"))));
@@ -424,13 +429,27 @@ fn guardar(foto: &egui::ColorImage, caminho: &std::path::Path) {
     }
 }
 
+/// Memória só deste programa e de tudo que ele abriu.
+#[cfg(windows)]
+fn memoria(nome: &str) -> String {
+    let lista = crate::nucleo::processos::memoria_daqui();
+    let total: f64 = lista.iter().map(|(_, m)| m).sum();
+    let mut texto = String::new();
+    for (programa, m) in lista {
+        let _ = write!(texto, "  {programa} {m:.0}");
+    }
+    format!("memória, {nome}: {total:.0} MB:{texto}")
+}
+
 /// É o processo que mostra a pasta deste AppImage?
+#[cfg(not(windows))]
 fn leitor_deste(pid: u32) -> bool {
     let appimage = std::env::var("APPIMAGE").unwrap_or_default();
     !appimage.is_empty() && std::fs::read_link(format!("/proc/{pid}/exe")).is_ok_and(|e| e.to_string_lossy() == appimage)
 }
 
 /// Memória (PSS) deste programa e de tudo que ele abriu.
+#[cfg(not(windows))]
 fn memoria(nome: &str) -> String {
     let mut pais = Vec::new();
     for item in std::fs::read_dir("/proc").into_iter().flatten().flatten() {

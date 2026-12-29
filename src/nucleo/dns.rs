@@ -1,4 +1,4 @@
-//! Os endereços dos sites, guardados por um tempo. O Linux espera 5 segundos quando uma consulta de nome se perde, e
+//! Os endereços dos sites, guardados por um tempo. O sistema espera 5 segundos quando uma consulta de nome se perde, e
 //! alguns roteadores perdem muitas quando elas vêm juntas; perguntando uma vez só por site, isso quase não acontece.
 
 use std::collections::HashMap;
@@ -138,6 +138,43 @@ fn consultar(nome: &str, prazo: Duration) -> Vec<IpAddr> {
     v4.into_iter().chain(v6).flatten().collect()
 }
 
+#[cfg(windows)]
+fn do_sistema(nome: &str, v6: bool) -> Vec<IpAddr> {
+    use windows_sys::Win32::Networking::WinSock::*;
+    static LIGADO: std::sync::Once = std::sync::Once::new();
+    LIGADO.call_once(|| unsafe {
+        let mut dados: WSADATA = std::mem::zeroed();
+        WSAStartup(0x0202, &mut dados);
+    });
+    let nome = crate::so::largo(nome.as_ref());
+    let mut saida = Vec::new();
+    unsafe {
+        let mut pedido: ADDRINFOW = std::mem::zeroed();
+        pedido.ai_family = if v6 { AF_INET6 } else { AF_INET } as i32;
+        pedido.ai_socktype = SOCK_STREAM;
+        // Sem IPv6 no computador, nem pergunta por ele.
+        pedido.ai_flags = if v6 { AI_ADDRCONFIG as i32 } else { 0 };
+        let mut lista: *mut ADDRINFOW = std::ptr::null_mut();
+        if GetAddrInfoW(nome.as_ptr(), std::ptr::null(), &pedido, &mut lista) != 0 {
+            return saida;
+        }
+        let mut item = lista;
+        while let Some(i) = item.as_ref() {
+            let ip = match i.ai_family {
+                2 => IpAddr::V4(Ipv4Addr::from(u32::from_be((*(i.ai_addr as *const SOCKADDR_IN)).sin_addr.S_un.S_addr))),
+                _ => IpAddr::V6(Ipv6Addr::from((*(i.ai_addr as *const SOCKADDR_IN6)).sin6_addr.u.Byte)),
+            };
+            if !saida.contains(&ip) {
+                saida.push(ip);
+            }
+            item = i.ai_next;
+        }
+        FreeAddrInfoW(lista);
+    }
+    saida
+}
+
+#[cfg(not(windows))]
 fn do_sistema(nome: &str, v6: bool) -> Vec<IpAddr> {
     let Ok(nome) = std::ffi::CString::new(nome) else { return Vec::new() };
     let mut saida = Vec::new();

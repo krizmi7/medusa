@@ -140,7 +140,7 @@ pub fn baixar(url: &str, arquivo: &Path, p: &Pacote, contar: &dyn Fn(u64), parou
         }
         let certo = p.sha256.as_ref().map_or(p.tamanho == 0 || tamanho == p.tamanho, |h| sha256(&parcial).is_some_and(|x| x == *h));
         if certo {
-            std::fs::rename(&parcial, arquivo)?;
+            crate::so::renomear(&parcial, arquivo)?;
             return Ok(());
         }
         let _ = std::fs::remove_file(&parcial);

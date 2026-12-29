@@ -11,7 +11,9 @@ use regex::Regex;
 use serde_json::{json, Value};
 
 use super::saves::localizar::norma;
-use super::{abrir, banco, leituras, partidas, processos, proton};
+use super::{abrir, banco, leituras, partidas};
+#[cfg(not(windows))]
+use super::{processos, proton};
 use crate::motor::{motor, registrar, Aviso, Motor};
 use crate::sistema;
 
@@ -37,7 +39,7 @@ fn tem_final(p: &Path, final_: &str) -> bool {
 }
 
 /// Programas que acompanham jogos e instaladores, mas não são o jogo.
-fn acompanhante(programa: &str) -> bool {
+pub fn acompanhante(programa: &str) -> bool {
     static NAO: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(r"(?i)unins|uninstall|setup|install|redist|vcredist|dxsetup|directx|dotnet|oalinst|physx|crash|report|handler|quicksfv|verify|md5|updater|update|config|settings|benchmark|editor|server|cheat|trainer|helper|service|register|language").unwrap()
     });
@@ -80,8 +82,15 @@ fn pasta_sugerida(instalador: &Path, titulo: &str) -> PathBuf {
 
 // ---- o que foi instalado ----
 
+/// Caminho do Windows → arquivo deste PC. Nada: não existe.
+#[cfg(windows)]
+fn no_pc(_prefixo: &Path, caminho: &str) -> Option<PathBuf> {
+    Some(PathBuf::from(caminho)).filter(|p| p.is_absolute() && p.exists())
+}
+
 /// Caminho do Windows → arquivo do Linux, sem ligar para maiúsculas. Nada: não existe.
-fn no_linux(prefixo: &Path, caminho: &str) -> Option<PathBuf> {
+#[cfg(not(windows))]
+fn no_pc(prefixo: &Path, caminho: &str) -> Option<PathBuf> {
     let caminho = caminho.replace('/', "\\");
     let resto = caminho.get(1..)?.strip_prefix(":\\")?;
     let mut aqui = match caminho.as_bytes()[0].to_ascii_lowercase() {
@@ -96,13 +105,21 @@ fn no_linux(prefixo: &Path, caminho: &str) -> Option<PathBuf> {
     Some(aqui)
 }
 
+/// Pastas que os instaladores anotaram no Registro desde `desde` (segundos).
+#[cfg(windows)]
+fn pastas_anotadas(_prefixo: &Path, desde: u64) -> Vec<PathBuf> {
+    sistema::registro::instalados_desde(desde).into_iter().map(PathBuf::from).filter(|p| p.is_dir()).collect()
+}
+
 /// Textos do Registro: "\x00e7" vira "ç", e "\\", "\".
+#[cfg(not(windows))]
 fn do_registro(texto: &str) -> String {
     static LETRA: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\\x([0-9a-f]{1,4})").unwrap());
     LETRA.replace_all(texto, |c: &regex::Captures| u32::from_str_radix(&c[1], 16).ok().and_then(char::from_u32).unwrap_or('?').to_string()).replace("\\\\", "\\")
 }
 
 /// Pastas que os instaladores anotaram no Registro desde `desde` (segundos).
+#[cfg(not(windows))]
 fn pastas_anotadas(prefixo: &Path, desde: u64) -> Vec<PathBuf> {
     static CABECA: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\[(.+)\] (\d+)").unwrap());
     static PASTA: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"(?m)^"(?:Inno Setup: App Path|InstallLocation)"="((?:[^"\\]|\\.)*)""#).unwrap());
@@ -115,18 +132,18 @@ fn pastas_anotadas(prefixo: &Path, desde: u64) -> Vec<PathBuf> {
             if !c[1].to_lowercase().contains("\\\\uninstall\\\\") || c[2].parse::<u64>().unwrap_or(0) + 5 < desde {
                 continue;
             }
-            saida.extend(PASTA.captures_iter(&parte).filter_map(|p| no_linux(prefixo, &do_registro(&p[1]))));
+            saida.extend(PASTA.captures_iter(&parte).filter_map(|p| no_pc(prefixo, &do_registro(&p[1]))));
         }
     }
     saida
 }
 
 /// O programa para onde um atalho do Windows aponta.
-fn alvo_do_atalho(prefixo: &Path, dados: &[u8]) -> Option<PathBuf> {
+pub fn alvo_do_atalho(prefixo: &Path, dados: &[u8]) -> Option<PathBuf> {
     static ALVO: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"(?i)[a-z]:\\[^\x00-\x1f"<>|?*]+?\.exe"#).unwrap());
     let largo = |d: &[u8]| String::from_utf16_lossy(&d.chunks_exact(2).map(|b| u16::from_le_bytes([b[0], b[1]])).collect::<Vec<_>>());
     let um_a_um: String = dados.iter().map(|b| *b as char).collect();
-    [largo(dados), largo(dados.get(1..).unwrap_or_default()), um_a_um].iter().find_map(|t| no_linux(prefixo, ALVO.find(t)?.as_str()).filter(|p| p.is_file()))
+    [largo(dados), largo(dados.get(1..).unwrap_or_default()), um_a_um].iter().find_map(|t| no_pc(prefixo, ALVO.find(t)?.as_str()).filter(|p| p.is_file()))
 }
 
 /// Programas para onde apontam os atalhos criados desde `desde` (área de trabalho e menu do prefixo).
@@ -140,13 +157,23 @@ fn alvos_dos_atalhos(prefixo: &Path, desde: u64) -> Vec<PathBuf> {
             }
         }
     }
-    let c = prefixo.join("drive_c");
     let mut atalhos = Vec::new();
-    for (pessoa, _) in dentro(&c.join("users")) {
-        visitar(&pessoa.join("Desktop"), 0, &mut atalhos);
-        visitar(&pessoa.join("AppData/Roaming/Microsoft/Windows/Start Menu"), 0, &mut atalhos);
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::UI::Shell::{FOLDERID_CommonPrograms, FOLDERID_Desktop, FOLDERID_Programs, FOLDERID_PublicDesktop};
+        for pasta in [&FOLDERID_Desktop, &FOLDERID_PublicDesktop, &FOLDERID_Programs, &FOLDERID_CommonPrograms].into_iter().filter_map(crate::pastas::do_windows) {
+            visitar(&pasta, 0, &mut atalhos);
+        }
     }
-    visitar(&c.join("ProgramData/Microsoft/Windows/Start Menu"), 0, &mut atalhos);
+    #[cfg(not(windows))]
+    {
+        let c = prefixo.join("drive_c");
+        for (pessoa, _) in dentro(&c.join("users")) {
+            visitar(&pessoa.join("Desktop"), 0, &mut atalhos);
+            visitar(&pessoa.join("AppData/Roaming/Microsoft/Windows/Start Menu"), 0, &mut atalhos);
+        }
+        visitar(&c.join("ProgramData/Microsoft/Windows/Start Menu"), 0, &mut atalhos);
+    }
     let novo = |p: &PathBuf| std::fs::metadata(p).and_then(|m| m.modified()).ok().and_then(|q| q.duration_since(SystemTime::UNIX_EPOCH).ok()).is_some_and(|q| q.as_secs() + 5 >= desde);
     atalhos.iter().filter(|p| novo(p)).filter_map(|p| alvo_do_atalho(prefixo, &std::fs::read(p).ok()?)).collect()
 }
@@ -235,6 +262,7 @@ pub fn abrir_o_baixado(m: &Arc<Motor>, chave: &str) -> Result<bool, String> {
     if baixado.is_dir() { sistema::abrir(&texto) } else { sistema::mostrar_na_pasta(&texto) }.map(|_| true)
 }
 
+#[cfg(not(windows))]
 fn nao_abriu(m: &Arc<Motor>, rede: bool) {
     let motivo = match proton::motivo(rede) {
         _ if !rede && proton::python().is_some() => "Confira se o download está completo ou tente outra versão do Proton.",
@@ -259,6 +287,53 @@ pub fn instalar_versao(m: &Arc<Motor>, chave: &str, jogo: &Value, instalador: &P
 
 /// Abre o instalador. A instalação segue em segundo plano; se algo der errado, a pessoa já foi avisada. No fim, `pronto`
 /// recebe a pasta e o programa que ficaram.
+#[cfg(windows)]
+fn abrir_instalador(m: &Arc<Motor>, chave: &str, jogo: &Value, instalador: &Path, pronto: impl FnOnce((PathBuf, PathBuf)) + Send + 'static) {
+    if abrir::preparando(chave) || !INSTALANDO.lock().unwrap().get_or_insert_default().insert(chave.into()) {
+        return;
+    }
+    let t = |c: &str| jogo[c].as_str().unwrap_or("").to_string();
+    let titulo = t("title");
+    let janela = abrir::Janela::abrir(m, &t("shop"), &t("objectId"), false);
+    janela.contar("proton", Some("Abrindo o instalador"));
+    let (m, chave, pagina, instalador) = (m.clone(), chave.to_string(), janela.pagina().to_string(), instalador.to_path_buf());
+    std::thread::spawn(move || {
+        let janela = abrir::Janela::voltar(&m, pagina);
+        let alvo = pasta_sugerida(&instalador, &titulo);
+        let arquivo = instalador.to_string_lossy().into_owned();
+        let (programa, parametros) = match () {
+            _ if tem_final(&instalador, "msi") => (crate::pastas::do_sistema("msiexec.exe"), vec!["/i".to_string(), arquivo.clone()]),
+            // Sugere uma pasta ao lado do download, no mesmo disco. A pessoa pode trocar.
+            _ if e_inno(&instalador) => (instalador.clone(), vec![format!("/DIR={}", crate::nucleo::util::como_texto(&alvo))]),
+            _ => (instalador.clone(), Vec::new()),
+        };
+        let desde = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+        registrar(&format!("abrindo o instalador de {titulo}: {arquivo}"));
+        match sistema::abrir_e_seguir(&programa, &parametros, &[], instalador.parent()) {
+            Err(e) => {
+                registrar(&format!("ERRO: o instalador não abriu: {e}"));
+                janela.fechar();
+                m.mostrar_erro("O instalador não abriu", &e);
+            }
+            Ok(aberto) => {
+                abrir::terminar(&m, janela);
+                aberto.esperar();
+                match o_que_ficou(Path::new(""), &alvo, desde, &titulo) {
+                    Some(achado) => {
+                        registrar(&format!("instalador de {titulo} encerrado: {}", achado.1.display()));
+                        pronto(achado);
+                    }
+                    None => registrar(&format!("instalador de {titulo} encerrado: nada instalado")),
+                }
+            }
+        }
+        INSTALANDO.lock().unwrap().get_or_insert_default().remove(&chave);
+    });
+}
+
+/// Abre o instalador. A instalação segue em segundo plano; se algo der errado, a pessoa já foi avisada. No fim, `pronto`
+/// recebe a pasta e o programa que ficaram.
+#[cfg(not(windows))]
 fn abrir_instalador(m: &Arc<Motor>, chave: &str, jogo: &Value, instalador: &Path, pronto: impl FnOnce((PathBuf, PathBuf)) + Send + 'static) {
     if abrir::preparando(chave) || !INSTALANDO.lock().unwrap().get_or_insert_default().insert(chave.into()) {
         return;
@@ -307,7 +382,7 @@ fn abrir_instalador(m: &Arc<Motor>, chave: &str, jogo: &Value, instalador: &Path
         let como_jogo = json!({ "objectId": objeto, "winePrefixPath": prefixo_texto, "executablePath": arquivo });
         let aberto = || {
             if msi {
-                processos::listar(Path::new("/proc")).iter().any(|p| p.nome.eq_ignore_ascii_case("msiexec.exe") && p.prefixo.as_deref() == Some(&prefixo_texto))
+                processos::abertos().iter().any(|p| p.nome.eq_ignore_ascii_case("msiexec.exe") && p.prefixo.as_deref() == Some(&prefixo_texto))
             } else {
                 partidas::rodando(&como_jogo)
             }
@@ -334,7 +409,23 @@ fn abrir_instalador(m: &Arc<Motor>, chave: &str, jogo: &Value, instalador: &Path
     });
 }
 
+/// Abre um programa e espera ele fechar. false: não abriu.
+#[cfg(windows)]
+pub fn abrir_e_esperar(_jogo: &Value, programa: &Path, parametros: &[String]) -> bool {
+    match sistema::abrir_e_seguir(programa, parametros, &[], programa.parent()) {
+        Ok(aberto) => {
+            aberto.esperar();
+            true
+        }
+        Err(e) => {
+            registrar(&format!("ERRO: {} não abriu: {e}", programa.display()));
+            false
+        }
+    }
+}
+
 /// Abre um programa de Windows no prefixo deste jogo e espera ele fechar. false: não abriu.
+#[cfg(not(windows))]
 pub fn abrir_e_esperar(jogo: &Value, programa: &Path, parametros: &[String]) -> bool {
     let t = |c: &str| jogo[c].as_str().unwrap_or("");
     let m = motor();
@@ -412,6 +503,30 @@ mod testes {
     }
 
     #[test]
+    #[cfg(windows)]
+    fn acha_o_que_foi_instalado() {
+        use sistema::registro::{apagar_valor, gravar, PESSOA};
+        const LUGAR: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\MedusaTesteDeInstalador";
+        let p = pasta_de_teste("instalado");
+        let jogo = p.join("Coração");
+        criar(&jogo.join("Game.exe"), 10);
+        criar(&jogo.join("unins000.exe"), 10);
+        gravar(PESSOA, LUGAR, "Inno Setup: App Path", &jogo.to_string_lossy()).unwrap();
+        let agora = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap().as_secs();
+        let achado = o_que_ficou(Path::new(""), &p.join("nada"), agora - 60, "Coração");
+        let depois = pastas_anotadas(Path::new(""), agora + 600);
+        apagar_valor(PESSOA, LUGAR, "Inno Setup: App Path").unwrap();
+        assert_eq!(achado, Some((jogo.clone(), jogo.join("Game.exe"))));
+        assert!(depois.is_empty());
+        // Um atalho novo também conta de onde o jogo ficou.
+        let atalho = p.join("Jogo.lnk");
+        sistema::atalho::criar(&atalho, &jogo.join("Game.exe"), "", "Jogo", &jogo.join("Game.exe")).unwrap();
+        assert_eq!(alvo_do_atalho(Path::new(""), &std::fs::read(&atalho).unwrap()), Some(jogo.join("Game.exe")));
+        let _ = std::fs::remove_dir_all(p);
+    }
+
+    #[test]
+    #[cfg(not(windows))]
     fn acha_o_que_foi_instalado() {
         let p = pasta_de_teste("instalado");
         let (prefixo, jogos) = (p.join("prefixo"), p.join("Jogos"));
@@ -440,6 +555,7 @@ mod testes {
     }
 
     #[test]
+    #[cfg(not(windows))]
     fn le_o_atalho() {
         let p = pasta_de_teste("atalho");
         criar(&p.join("drive_c/Games/Jogo/Jogo.exe"), 10);

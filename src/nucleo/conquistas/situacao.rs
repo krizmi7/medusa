@@ -4,6 +4,8 @@
 use serde_json::{json, Value};
 
 use super::formatos::Tipo;
+#[cfg(any(windows, test))]
+use super::galaxy::Estado;
 use super::instalacao::{self, Instalacao, GOLDBERG};
 use super::{arquivos, dll, esquema, local};
 use crate::nucleo::{banco, leituras};
@@ -34,9 +36,14 @@ struct Visto {
     registradas: usize,
     estragado: bool,
     copia_da_steam: bool,
+    /// Só no Windows, onde a Medusa atende no lugar do GOG Galaxy.
+    #[cfg(any(windows, test))]
+    galaxy: Option<Estado>,
 }
 
 struct DllQueFalta {
+    /// Visto na prática: o jogo só abre com ela.
+    precisa_da_steam: bool,
     nome: String,
     bits_trocados: bool,
     guardada: bool,
@@ -58,6 +65,9 @@ fn r(situacao: &'static str, titulo: &'static str, detalhe: impl Into<String>) -
 
 fn com_a_dll(d: &DllQueFalta, i: &Instalacao) -> Resposta {
     let base = Resposta { origem: Some("goldberg"), quem: Some("Goldberg".into()), ..Default::default() };
+    if d.precisa_da_steam {
+        return Resposta { quem: Some("Steam".into()), ..r("elsewhere", "Conquistas ficam na sua conta Steam", "Este jogo só abre com a Steam, então é ela que registra.") };
+    }
     if d.desligada {
         return Resposta { detalhe: format!("Você pediu a {} original de volta. Com ela, as conquistas não são registradas.", d.nome), situacao: "needs-dll", titulo: "DLL original no lugar", ..base };
     }
@@ -96,6 +106,21 @@ fn com_emulador(v: &Visto, i: &Instalacao) -> Resposta {
     com("ready", "Pronto para receber conquistas", "Está tudo no lugar.")
 }
 
+/// A Medusa recebe as conquistas dos jogos da GOG.
+#[cfg(any(windows, test))]
+fn com_o_galaxy(v: &Visto, estado: Estado) -> Resposta {
+    let medusa = |situacao, titulo, detalhe: &str| Resposta { origem: Some("medusa-local"), quem: Some("Medusa".into()), ..r(situacao, titulo, detalhe) };
+    let fora = |situacao, titulo, detalhe: &str| Resposta { quem: Some("GOG Galaxy".into()), ..r(situacao, titulo, detalhe) };
+    match estado {
+        Estado::Protegido => r("elsewhere", "Seu progresso veio primeiro", "Com as conquistas ligadas, este jogo abria outra pasta de saves. A Medusa as desligou."),
+        Estado::Ocupado => Resposta { pede: true, ..fora("elsewhere", "O GOG Galaxy está recebendo", "Feche o GOG Galaxy antes de jogar, e a Medusa recebe as conquistas.") },
+        _ if v.registradas > 0 => medusa("working", "Conquistas funcionando", "O jogo avisa a Medusa direto, sem o GOG Galaxy."),
+        Estado::Calado => fora("unknown", DUVIDA, "O jogo abriu e não se ligou à Medusa. Ela tenta de novo sozinha."),
+        Estado::Ligado => medusa("ready", "Pronto para receber conquistas", "O jogo já se ligou à Medusa."),
+        Estado::Esperando => medusa("ready", "Pronto para receber conquistas", "A Medusa recebe no lugar do GOG Galaxy quando você abre o jogo por ela."),
+    }
+}
+
 fn escolher(v: &Visto, i: &Instalacao) -> Resposta {
     if i.programa.is_none() {
         return Resposta { pede: true, ..r("choose", "Escolha o executável do jogo", "Com ele, a Medusa vê sozinha como registrar as conquistas.") };
@@ -116,8 +141,17 @@ fn escolher(v: &Visto, i: &Instalacao) -> Resposta {
     if let Some(d) = v.falta.as_ref().filter(|d| d.bits_trocados) {
         return com_a_dll(d, i);
     }
+    // Visto na prática vale mais que qualquer arquivo na pasta.
+    #[cfg(any(windows, test))]
+    if v.galaxy == Some(Estado::Ligado) {
+        return com_o_galaxy(v, Estado::Ligado);
+    }
     if !i.emuladores.is_empty() {
         return com_emulador(v, i);
+    }
+    #[cfg(any(windows, test))]
+    if let Some(e) = v.galaxy {
+        return com_o_galaxy(v, e);
     }
     if super::pela_gog(i) && i.tem_galaxy {
         return Resposta { quem: Some("GOG Galaxy".into()), ..r("elsewhere", "Conquistas ficam no GOG Galaxy", "No Linux, a Medusa ainda não recebe as conquistas dos jogos da GOG.") };
@@ -180,7 +214,12 @@ fn ver(chave: &str, i: &Instalacao, leitor: Option<&local::Leitor>, achados: &[(
             let l = l.comprovaveis();
             (if nomes.is_empty() { l.len() } else { l.iter().filter(|n| nomes.contains(&n.to_uppercase())).count() }, total)
         }),
+        #[cfg(windows)]
+        galaxy: super::galaxy::estado(chave, i),
+        #[cfg(all(test, not(windows)))]
+        galaxy: None,
         falta: plano.map(|p| DllQueFalta {
+            precisa_da_steam: i.programa.as_deref().is_some_and(|p| dll::precisa_da_steam(chave, p)),
             nome: p.falta.arquivo.clone(),
             bits_trocados: p.falta.bits_trocados,
             guardada: dll::esta_guardada(p.falta.bits),
@@ -303,10 +342,6 @@ mod testes {
         let mut quantos = 0;
         for (n, c) in casos["jogos"].as_array().unwrap().iter().enumerate() {
             let texto = |k: &str| c[k].as_str().unwrap_or("");
-            // Aqui a Medusa ainda não atende no lugar do GOG Galaxy.
-            if texto("registra") == "Medusa" || texto("registra") == "GOG Galaxy" {
-                continue;
-            }
             let pasta = raiz.join(format!("{n}")).join(texto("pasta"));
             for (nome, tipo) in c["arquivos"].as_object().unwrap() {
                 let a = pasta.join(nome);
@@ -318,7 +353,8 @@ mod testes {
             let total = c["conquistas"].as_u64().unwrap_or(0) as usize;
             let codigo = i.programa.as_deref().map(dll::codigo_do);
             let falta = dll::plano_com(&i, |p| total > 0 && dll::codigo_do(p).chama_a_steam, |_| false);
-            let v = Visto { total, nao_tem: c["conquistas"] == 0, codigo, falta: falta.map(|p| DllQueFalta { nome: p.falta.arquivo, bits_trocados: p.falta.bits_trocados, guardada: false, provado: p.provado, desligada: false, problema: None }), registradas: c["registradas"].as_u64().unwrap_or(0) as usize, ..Default::default() };
+            let galaxy = (super::super::pela_gog(&i) && i.tem_galaxy).then_some(Estado::Esperando);
+            let v = Visto { total, galaxy, nao_tem: c["conquistas"] == 0, codigo, falta: falta.map(|p| DllQueFalta { precisa_da_steam: false, nome: p.falta.arquivo, bits_trocados: p.falta.bits_trocados, guardada: false, provado: p.provado, desligada: false, problema: None }), registradas: c["registradas"].as_u64().unwrap_or(0) as usize, ..Default::default() };
             let r = escolher(&v, &i);
             assert_eq!((r.situacao, da_edicao(&i).unwrap_or(""), r.quem.as_deref().unwrap_or("")), (texto("situacao"), texto("versao"), texto("registra")), "{}", texto("nome"));
             assert_eq!(r.pede, c["pede"] == true, "{}", texto("nome"));

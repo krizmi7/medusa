@@ -24,6 +24,7 @@ mod troca;
 mod variantes;
 mod versao;
 
+use crate::so::Motivo;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -35,7 +36,9 @@ use self::combina::{Combinada, Fatos};
 use self::pacote::{Instalador, Item, Tipo};
 use self::troca::Retrato;
 use self::versao::{Comparacao, Par};
-use super::{banco, identificar, instalar, jogos, leituras, partidas, proton, vitrine};
+#[cfg(not(windows))]
+use super::proton;
+use super::{banco, identificar, instalar, jogos, leituras, partidas, util, vitrine};
 use crate::motor::{motor, registrar};
 
 #[derive(Debug)]
@@ -73,11 +76,11 @@ impl Falha {
     fn para_a_pessoa(&self) -> String {
         match self {
             Falha::Texto(t) => t.clone(),
-            Falha::Io(e) => match e.raw_os_error() {
-                Some(libc::EBUSY | libc::ETXTBSY) => "Um arquivo do jogo está em uso. Feche o jogo e tente de novo.",
-                Some(libc::EPERM | libc::EACCES | libc::EROFS) => "Sem permissão para mexer na pasta do jogo. Confira se ela não está protegida.",
-                Some(libc::ENOSPC) => "Falta espaço no disco para aplicar a tradução",
-                _ => "Algo deu errado ao aplicar a tradução",
+            Falha::Io(e) => match crate::so::motivo(e) {
+                Motivo::EmUso => "Um arquivo do jogo está em uso. Feche o jogo e tente de novo.",
+                Motivo::SemPermissao => "Sem permissão para mexer na pasta do jogo. Confira se ela não está protegida.",
+                Motivo::SemEspaco => "Falta espaço no disco para aplicar a tradução",
+                Motivo::Outro => "Algo deu errado ao aplicar a tradução",
             }
             .into(),
             Falha::Pacote(_) => "Não foi possível abrir o pacote desta tradução".into(),
@@ -232,7 +235,14 @@ pub fn downloads_que_servem(p: &Value) -> Result<Value, String> {
     Ok(json!({ "supported": primeira.traducao["supported"], "compatible": servem }))
 }
 
+/// Arquivos de Programas, onde os instaladores de tradução deixam rastros.
+#[cfg(windows)]
+fn arquivos_de_programas(_jogo: &Value) -> Vec<PathBuf> {
+    ["ProgramFiles", "ProgramFiles(x86)"].iter().filter_map(std::env::var_os).map(PathBuf::from).filter(|p| p.is_dir()).collect()
+}
+
 /// Arquivos de Programas do prefixo do jogo, onde os instaladores de tradução deixam rastros.
+#[cfg(not(windows))]
 fn arquivos_de_programas(jogo: &Value) -> Vec<PathBuf> {
     let c = PathBuf::from(proton::prefixo_do_jogo(&motor().pastas, t(&jogo["winePrefixPath"]), t(&jogo["objectId"]))).join("drive_c");
     [c.join("Program Files"), c.join("Program Files (x86)")].into_iter().filter(|p| p.is_dir()).collect()
@@ -426,7 +436,7 @@ fn fazer(x: &Trabalho, o: &Obra) -> Result<(), Falha> {
     std::fs::create_dir_all(&pasta)?;
     // Pacote, conteúdo dele e conteúdo do instalador.
     if !troca::cabe(&pasta, info.tamanho * 4) {
-        return Err(std::io::Error::from_raw_os_error(libc::ENOSPC).into());
+        return Err(std::io::Error::from_raw_os_error(crate::so::SEM_ESPACO).into());
     }
     let final_ = o.pacote.split(['?', '#']).next().and_then(|u| u.rsplit_once('.')).map_or("rar", |u| u.1);
     let arquivo = pasta.join(format!("pacote.{final_}"));
@@ -438,7 +448,7 @@ fn fazer(x: &Trabalho, o: &Obra) -> Result<(), Falha> {
     pacote::extrair(&arquivo, &aberto, t(&o.traducao["password"]), &parou)?;
 
     let lista = pacote::instaladores(&aberto);
-    let nome_de = |i: &Instalador| i.arquivo.strip_prefix(&aberto).unwrap_or(&i.arquivo).to_string_lossy().into_owned();
+    let nome_de = |i: &Instalador| util::com_barras(i.arquivo.strip_prefix(&aberto).unwrap_or(&i.arquivo));
     let instalador = lista.iter().find(|i| o.pedido["installer"] == nome_de(i)).or_else(|| pacote::escolher(&lista, fatos::loja(&o.raiz, &o.programa)));
     if instalador.is_none() && !lista.is_empty() {
         x.mudar(json!({ "stage": "escolher", "installers": lista.iter().map(nome_de).collect::<Vec<_>>() }));
@@ -588,12 +598,12 @@ fn direto(x: &Trabalho, o: &Obra, origem: &Value, instalador: Option<&Instalador
         Some(a) => registrar(&format!("traduções: {}: adaptada, {}/{} frases, {} novas no jogo", o.titulo(), a.feitas, a.total, a.faltam)),
     }
     if !troca::pode_escrever(&encaixe.pasta) {
-        return Err(std::io::Error::from_raw_os_error(libc::EPERM).into());
+        return Err(std::io::Error::from_raw_os_error(crate::so::SEM_PERMISSAO).into());
     }
 
     // O registro e as cópias ficam sempre na pasta do jogo, mesmo quando os arquivos são de uma dentro dela.
     let base = if encaixe.pasta.starts_with(&o.raiz) { &o.raiz } else { &encaixe.pasta };
-    let prefixo = encaixe.pasta.strip_prefix(base).unwrap_or(Path::new("")).to_string_lossy().into_owned();
+    let prefixo = util::com_barras(encaixe.pasta.strip_prefix(base).unwrap_or(Path::new("")));
     let com_prefixo = |n: &str| if prefixo.is_empty() { n.to_string() } else { format!("{prefixo}/{n}") };
     let arquivos: Vec<(PathBuf, String)> = match &adaptada {
         Some(a) => a.arquivos.iter().map(|(de, n)| (de.clone(), com_prefixo(n))).collect(),
@@ -686,7 +696,7 @@ fn conferir_versao(o: &Obra, pares: &[Par]) -> Result<(), Falha> {
 fn pelo_instalador(x: &Trabalho, o: &Obra, origem: &Value, i: &Instalador) -> Result<Option<Value>, Falha> {
     let raiz = &o.raiz;
     if !troca::pode_escrever(raiz) {
-        return Err(std::io::Error::from_raw_os_error(libc::EPERM).into());
+        return Err(std::io::Error::from_raw_os_error(crate::so::SEM_PERMISSAO).into());
     }
     let antes = troca::tirar_retrato(raiz)?;
     let com_copia = o.pedido["withoutBackup"] != true;
@@ -712,7 +722,7 @@ fn pelo_instalador(x: &Trabalho, o: &Obra, origem: &Value, i: &Instalador) -> Re
     x.mudar(json!({ "stage": "instalador", "folder": raiz }));
     *x.esperando.lock().unwrap() = Some((antes, com_copia, origem.clone()));
     // Já sugere a pasta do jogo aos instaladores que aceitam isso. O /D do NSIS vem por último.
-    let pasta = format!("Z:{}", raiz.to_string_lossy().replace('/', "\\"));
+    let pasta = if cfg!(windows) { util::como_texto(raiz) } else { format!("Z:{}", raiz.to_string_lossy().replace('/', "\\")) };
     let parametros = match i.tipo {
         Tipo::Nsis => vec![format!("/D={pasta}")],
         Tipo::Inno => vec![format!("/DIR={pasta}")],

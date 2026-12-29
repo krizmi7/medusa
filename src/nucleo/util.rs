@@ -1,5 +1,6 @@
 //! Miudezas do motor que imitam o que o JavaScript faz, para os dados ficarem iguais.
 
+#[cfg(any(not(windows), test))]
 use std::cmp::Ordering;
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -36,6 +37,7 @@ pub fn agora_iso() -> String {
 }
 
 /// Ordem em que "GE-Proton10" vem depois de "GE-Proton9".
+#[cfg(any(not(windows), test))]
 pub fn natural(a: &str, b: &str) -> Ordering {
     let (mut x, mut y) = (a.chars().peekable(), b.chars().peekable());
     let numero = |i: &mut std::iter::Peekable<std::str::Chars>| {
@@ -64,12 +66,23 @@ pub fn natural(a: &str, b: &str) -> Ordering {
     }
 }
 
-/// Junta e simplifica um caminho como o `path.join` ("a/./b/../c" vira "a/c").
+/// Junta e simplifica um caminho como o `path.join` do Node neste sistema ("a/./b/../c" vira "a/c"). No Windows, as duas barras
+/// valem e o resultado sai com a dele.
 pub fn juntar(pasta: &str, nome: &str) -> String {
-    let inteiro = if pasta.is_empty() { nome.to_string() } else { format!("{pasta}/{nome}") };
-    let raiz = inteiro.starts_with('/');
+    let inteiro = if pasta.is_empty() { nome.to_string() } else { format!("{pasta}{}{nome}", std::path::MAIN_SEPARATOR) };
+    simplificar(&inteiro, cfg!(windows))
+}
+
+fn simplificar(inteiro: &str, do_windows: bool) -> String {
+    let barra = |c: char| c == '/' || do_windows && c == '\\';
+    let b = inteiro.as_bytes();
+    let com_letra = do_windows && b.len() >= 2 && b[0].is_ascii_alphabetic() && b[1] == b':';
+    let (disco, resto) = if com_letra { inteiro.split_at(2) } else { ("", inteiro) };
+    let raiz = resto.starts_with(barra);
+    // Uma pasta da rede: \\servidor\pasta.
+    let da_rede = do_windows && disco.is_empty() && raiz && resto[1..].starts_with(barra) && !resto[2..].starts_with(barra) && resto.len() > 2;
     let mut partes: Vec<&str> = Vec::new();
-    for p in inteiro.split('/') {
+    for p in resto.split(barra) {
         match p {
             "" | "." => {}
             ".." if partes.last().is_some_and(|u| *u != "..") => {
@@ -79,13 +92,35 @@ pub fn juntar(pasta: &str, nome: &str) -> String {
             p => partes.push(p),
         }
     }
-    format!("{}{}", if raiz { "/" } else { "" }, partes.join("/"))
+    let sep = if do_windows { "\\" } else { "/" };
+    let comeco = if da_rede { "\\\\" } else if raiz { sep } else { "" };
+    format!("{disco}{comeco}{}", partes.join(sep))
+}
+
+/// Um caminho de dentro de uma pasta, escrito com "/" em qualquer sistema.
+pub fn com_barras(caminho: &Path) -> String {
+    let t = caminho.to_string_lossy();
+    if cfg!(windows) { t.replace('\\', "/") } else { t.into_owned() }
+}
+
+/// O caminho como este sistema o escreve.
+pub fn como_texto(caminho: &Path) -> String {
+    let t = caminho.to_string_lossy();
+    if cfg!(windows) { t.replace('/', "\\") } else { t.into_owned() }
 }
 
 /// Um código único, no formato do `randomUUID()`.
 pub fn codigo_novo() -> String {
     let mut b = [0u8; 16];
-    if std::fs::File::open("/dev/urandom").and_then(|mut f| std::io::Read::read_exact(&mut f, &mut b)).is_err() {
+    if cfg!(windows) {
+        use std::hash::{BuildHasher, Hasher};
+        // O Rust sorteia as chaves dele com o gerador do sistema.
+        for parte in b.chunks_exact_mut(8) {
+            parte.copy_from_slice(&std::hash::RandomState::new().build_hasher().finish().to_le_bytes());
+        }
+        let mais = (agora_ms() as u64).to_le_bytes();
+        b.iter_mut().zip(mais).for_each(|(b, m)| *b ^= m);
+    } else if std::fs::File::open("/dev/urandom").and_then(|mut f| std::io::Read::read_exact(&mut f, &mut b)).is_err() {
         b = (agora_ms() as u128 * 1_000_003 + std::process::id() as u128).to_le_bytes();
     }
     b[6] = b[6] & 0x0f | 0x40;
@@ -102,7 +137,7 @@ pub fn gravar_arquivo(arquivo: &Path, dados: &[u8]) -> std::io::Result<()> {
     let mut parcial = arquivo.as_os_str().to_owned();
     parcial.push(format!(".r{}.tmp", std::process::id()));
     std::fs::write(&parcial, dados)?;
-    std::fs::rename(&parcial, arquivo)
+    crate::so::renomear(&parcial, arquivo)
 }
 
 /// "2026-12-27T17:55:38.887Z" (ou com fuso) em milissegundos.
@@ -145,8 +180,13 @@ mod testes {
         let mut nomes = vec!["Proton 9.0", "GE-Proton9-20", "GE-Proton10-3", "Proton 10.0", "GE-Proton9-3"];
         nomes.sort_by(|a, b| natural(b, a));
         assert_eq!(nomes, ["Proton 10.0", "Proton 9.0", "GE-Proton10-3", "GE-Proton9-20", "GE-Proton9-3"]);
-        assert_eq!(juntar("/a/b/", "../c.exe"), "/a/c.exe");
+        assert_eq!(simplificar("/a/b//../c.exe", false), "/a/c.exe");
         assert_eq!(juntar("", "jogo.exe"), "jogo.exe");
-        assert_eq!(juntar("/", "x"), "/x");
+        assert_eq!(simplificar("//x", false), "/x");
+        assert_eq!(simplificar("a\\b/c", false), "a\\b/c");
+        assert_eq!(simplificar("D:\\Jogos/Um\\..\\Dois\\", true), "D:\\Jogos\\Dois");
+        assert_eq!(simplificar("c:\\", true), "c:\\");
+        assert_eq!(simplificar("\\\\nas\\jogos/a", true), "\\\\nas\\jogos\\a");
+        assert_eq!(simplificar("Dados/save.dat", true), "Dados\\save.dat");
     }
 }

@@ -1066,7 +1066,7 @@ impl<'a> Execucao<'a> {
                 continue;
             }
             let relativo = match &real {
-                Some(r) => r.strip_prefix(self.o.jogo).map(|r| r.to_string_lossy().into_owned()).unwrap_or_default(),
+                Some(r) => r.strip_prefix(self.o.jogo).map(crate::nucleo::util::com_barras).unwrap_or_default(),
                 None => nome[JOGO.len() + 1..].replace('\\', "/"),
             };
             lista.push(Mudanca { nome: relativo, de: conteudo });

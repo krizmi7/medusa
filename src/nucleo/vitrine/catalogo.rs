@@ -380,10 +380,8 @@ pub fn data_solta(texto: &str) -> Option<i64> {
     if !(1..=12).contains(&mes) || !(1..=31).contains(&dia) || h > 24 || m > 59 || s > 59 {
         return None;
     }
-    let mut partes: libc::tm = unsafe { std::mem::zeroed() };
-    (partes.tm_year, partes.tm_mon, partes.tm_mday) = (ano as i32 - 1900, mes as i32 - 1, dia as i32);
-    (partes.tm_hour, partes.tm_min, partes.tm_sec, partes.tm_isdst) = (h as i32, m as i32, s as i32, -1);
-    let segundos = unsafe { if fuso.is_some() { libc::timegm(&mut partes) } else { libc::mktime(&mut partes) } };
+    let partes = crate::so::Partes { tm_year: ano as i32 - 1900, tm_mon: mes as i32 - 1, tm_mday: dia as i32, tm_hour: h as i32, tm_min: m as i32, tm_sec: s as i32, tm_gmtoff: 0 };
+    let segundos = if fuso.is_some() { crate::so::de_universal(&partes) } else { crate::so::de_local(&partes) };
     Some((segundos - fuso.unwrap_or(0) * 60) * 1000)
 }
 

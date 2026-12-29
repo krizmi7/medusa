@@ -267,7 +267,7 @@ impl App {
             p.rect_filled(lado, egui::CornerRadius { nw: 0, ne: 0, sw: 16, se: 0 }, Color32::from_rgb(0x0b, 0x0f, 0x0e));
             p.vline(lado.right() - 0.5, lado.y_range(), Stroke::new(1.0, LINHA));
             p.hline(tudo.x_range(), baixo.top() - 0.5, Stroke::new(1.0, LINHA));
-            for (i, (parte, icone, nome)) in PARTES.into_iter().enumerate() {
+            for (i, (parte, icone, nome)) in PARTES.into_iter().filter(|p| p.0 != Parte::Proton || !cfg!(windows)).enumerate() {
                 let b = Rect::from_min_size(lado.min + vec2(14.0, 17.0 + i as f32 * 44.0), vec2(LADO - 29.0, 36.0));
                 let r = ui.interact(b, ui.scope_id().with(nome), Sense::click());
                 let aqui = self.jogo.opcoes_do_jogo.parte == parte;
@@ -355,6 +355,14 @@ impl App {
             if self.kit.botao(ui, Rect::from_min_size(linha.min, vec2(w, 38.0)), "atalho", "Criar atalho na área de trabalho", None, Estilo::Contorno, true).clicked() {
                 self.mandar_e_avisar("createGameShortcut", json!([jogo.loja, jogo.objeto, "desktop"]), "Atalho criado com sucesso", "Erro ao criar atalho");
             }
+            #[cfg(windows)]
+            let w = {
+                let no_menu = self.kit.largura_do_botao(&p, "Criar atalho no Menu Iniciar", false, 13.0);
+                if self.kit.botao(ui, Rect::from_min_size(linha.min + vec2(w + 8.0, 0.0), vec2(no_menu, 38.0)), "atalho-menu", "Criar atalho no Menu Iniciar", None, Estilo::Contorno, true).clicked() {
+                    self.mandar_e_avisar("createGameShortcut", json!([jogo.loja, jogo.objeto, "start_menu"]), "Atalho criado com sucesso", "Erro ao criar atalho");
+                }
+                w + 8.0 + no_menu
+            };
             if jogo.loja != "custom" {
                 let na_steam = self.jogo.opcoes_do_jogo.na_steam;
                 let texto = if na_steam { "Excluir atalho da Steam" } else { "Criar atalho na Steam" };

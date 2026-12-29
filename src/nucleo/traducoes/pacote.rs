@@ -24,7 +24,7 @@ pub struct Item {
 }
 
 pub fn sete_zip() -> PathBuf {
-    if cfg!(test) { Path::new(&std::env::var("CARGO_TARGET_DIR").unwrap_or("target".into())).join("7zzs") } else { crate::motor::motor().pastas.recursos.join("7zzs") }
+    if cfg!(test) { Path::new(&std::env::var("CARGO_TARGET_DIR").unwrap_or("target".into())).join("7zzs") } else { crate::motor::motor().pastas.ajudante("7zzs") }
 }
 
 /// Roda um programa de abrir pacotes e devolve o que ele escreveu.
@@ -33,7 +33,7 @@ fn rodar(mut c: Command, nome: &str, parou: &dyn Fn() -> bool) -> Result<Vec<u8>
         sistema::ambiente_original(&mut c);
     }
     c.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
-    let mut filho = sistema::abrir_junto_com(c, libc::SIGKILL).map_err(|e| Falha::Pacote(format!("{nome}: {e}")))?;
+    let mut filho = sistema::abrir_junto_com(c, sistema::FORA).map_err(|e| Falha::Pacote(format!("{nome}: {e}")))?;
     let ler = |s: Option<Box<dyn std::io::Read + Send>>| {
         std::thread::spawn(move || {
             let mut d = Vec::new();
@@ -285,7 +285,8 @@ pub fn melhor_pasta(raiz: &Path, programa: &Path, itens: &[Item]) -> Encaixe {
 pub fn extrair_inno(arquivo: &Path, destino: &Path, parou: &dyn Fn() -> bool) -> Result<(), Falha> {
     std::fs::create_dir_all(destino)?;
     // Com -t, um arquivo que não saiu inteiro é erro; com -n, também uma versão que o programa não conhece.
-    let mut c = Command::new("innoextract");
+    // No Windows ele vem com a Medusa; no Linux, é o do sistema.
+    let mut c = Command::new(if cfg!(windows) { crate::motor::motor().pastas.ajudante("innoextract") } else { "innoextract".into() });
     c.args(["-e", "-t", "-s", "-n", "--collisions", "rename", "-d"]).arg(destino).arg("--").arg(arquivo);
     rodar(c, "innoextract", parou).map(|_| ())
 }

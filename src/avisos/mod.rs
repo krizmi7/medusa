@@ -2,7 +2,11 @@
 //! que nunca pega o foco nem o mouse. Não passa pelas notificações do sistema: o KDE as esconde com um jogo em tela cheia.
 
 mod desenho;
+#[cfg(not(windows))]
 mod wayland;
+#[cfg(windows)]
+mod windows;
+#[cfg(not(windows))]
 mod x11;
 
 use std::path::PathBuf;
@@ -133,6 +137,12 @@ trait Janela {
     fn esperar(&mut self, prazo: Duration) -> Result<(), String>;
 }
 
+#[cfg(windows)]
+fn abrir(lugar: Lugar) -> Result<Box<dyn Janela>, String> {
+    windows::Tela::abrir(lugar).map(|t| Box::new(t) as Box<dyn Janela>)
+}
+
+#[cfg(not(windows))]
 fn abrir(lugar: Lugar) -> Result<Box<dyn Janela>, String> {
     let no_wayland = std::env::var_os("WAYLAND_DISPLAY").is_some_and(|v| !v.is_empty());
     let mut erro = String::new();

@@ -367,7 +367,8 @@ impl App {
         let mut fechado = self.catalogo.nivel_fechado;
         let conferindo = self.catalogo.conferido.filter(|c| *c < 1.0);
         let altura = 103.0 + if conferindo.is_some() { 26.0 } else { 0.0 };
-        if let Some(q) = self.quadro_de_filtro(ui, l, "Compatibilidade", VERDE, None, &mut fechado, altura) {
+        let quadro = if cfg!(windows) { None } else { self.quadro_de_filtro(ui, l, "Compatibilidade", VERDE, None, &mut fechado, altura) };
+        if let Some(q) = quadro {
             let p = ui.painter().clone();
             for (i, (nome, _, icone, sobre)) in NIVEIS.into_iter().enumerate() {
                 let b = Rect::from_min_size(q.min + vec2(0.0, i as f32 * 35.0), vec2(q.width(), 33.0));
@@ -388,7 +389,9 @@ impl App {
             }
         }
         self.catalogo.nivel_fechado = fechado;
-        ui.add_space(12.0);
+        if !cfg!(windows) {
+            ui.add_space(12.0);
+        }
 
         // Ano de lançamento.
         let mut fechado = self.catalogo.ano_fechado;

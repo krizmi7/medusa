@@ -24,7 +24,7 @@ pub fn nomes(pasta: &Path) -> Vec<String> {
 /// Pastas onde os jogos de Windows gravam, dentro do prefixo (caminhos do Linux).
 #[derive(Clone, Debug, Default)]
 pub struct Pastas {
-    /// Um jogo de Windows, no prefixo dele.
+    /// Um jogo de Windows: neste PC ou no prefixo do Proton.
     pub wine: bool,
     pub roaming: PathBuf,
     pub local: PathBuf,
@@ -36,6 +36,25 @@ pub struct Pastas {
 }
 
 impl Pastas {
+    /// As deste Windows, onde a pessoa as deixou.
+    #[cfg(windows)]
+    pub fn deste_pc() -> Pastas {
+        use windows_sys::Win32::UI::Shell::*;
+        let casa = std::env::var_os("USERPROFILE").map(PathBuf::from).unwrap_or_default();
+        let achar = |qual, padrao: &str| crate::pastas::do_windows(qual).unwrap_or_else(|| casa.join(padrao));
+        Pastas {
+            wine: true,
+            roaming: achar(&FOLDERID_RoamingAppData, "AppData\\Roaming"),
+            local: achar(&FOLDERID_LocalAppData, "AppData\\Local"),
+            low: achar(&FOLDERID_LocalAppDataLow, "AppData\\LocalLow"),
+            documentos: achar(&FOLDERID_Documents, "Documents"),
+            salvos: achar(&FOLDERID_SavedGames, "Saved Games"),
+            publicos: Some(crate::pastas::do_windows(&FOLDERID_PublicDocuments).unwrap_or_else(|| "C:\\Users\\Public\\Documents".into())),
+            programas: Some(crate::pastas::do_windows(&FOLDERID_ProgramData).unwrap_or_else(|| "C:\\ProgramData".into())),
+        }
+    }
+
+    #[cfg(any(not(windows), test))]
     pub fn do_prefixo(prefixo: &Path) -> Pastas {
         // O Proton usa sempre "steamuser"; o Wine comum, o nome da conta.
         let usuarios = prefixo.join("drive_c/users");
@@ -88,12 +107,39 @@ pub fn normal(caminho: &str) -> String {
     format!("{disco}\\{}", partes.join("\\"))
 }
 
+/// No Windows, os caminhos do pacote já são os deste PC.
+#[cfg(windows)]
+#[derive(Clone, Debug)]
+pub struct Espaco;
+
+#[cfg(windows)]
+impl Espaco {
+    pub fn novo(_prefixo: &Path) -> Espaco {
+        Espaco
+    }
+
+    pub fn no_windows(&self, arquivo: &Path) -> String {
+        normal(&arquivo.to_string_lossy())
+    }
+
+    pub fn neste_pc(&self, arquivo: &str) -> Result<PathBuf, String> {
+        let inteiro = normal(arquivo);
+        let disco = inteiro.get(..3).filter(|d| d.as_bytes()[1] == b':' && Path::new(d).exists());
+        if disco.is_none() {
+            return Err(format!("Pasta sem equivalente neste PC: {arquivo}"));
+        }
+        Ok(PathBuf::from(inteiro))
+    }
+}
+
 /// Tradução de caminhos: C: é o drive_c do prefixo e Z: é o Linux inteiro, como no Wine.
+#[cfg(not(windows))]
 #[derive(Clone, Debug)]
 pub struct Espaco {
     disco: String,
 }
 
+#[cfg(not(windows))]
 impl Espaco {
     pub fn novo(prefixo: &Path) -> Espaco {
         Espaco { disco: util::juntar(&prefixo.to_string_lossy(), "drive_c") }
@@ -172,7 +218,8 @@ pub fn completar(mut raizes: Raizes) -> Raizes {
 static NOME_RUIM: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"[<>:"|?*\\\x00-\x1f]|[ .]$"#).unwrap());
 
 /// Escreve em `pasta` o pacote de saves. Devolve se havia o que guardar.
-pub fn escrever_pacote(pasta: &Path, titulo: &str, arquivos: &[PathBuf], espaco: &Espaco) -> Result<bool, String> {
+/// `registro`: o arquivo do Ludusavi com a parte do save que fica no Registro do Windows, e o código dele.
+pub fn escrever_pacote(pasta: &Path, titulo: &str, arquivos: &[PathBuf], espaco: &Espaco, registro: Option<(PathBuf, String)>) -> Result<bool, String> {
     let ruim = |c: char| "<>:\"/\\|?*".contains(c) || (c as u32) < 0x20;
     let mut nome: String = titulo.chars().map(|c| if ruim(c) { '_' } else { c }).collect();
     let certo = nome.trim_end_matches([' ', '.']).len();
@@ -191,7 +238,7 @@ pub fn escrever_pacote(pasta: &Path, titulo: &str, arquivos: &[PathBuf], espaco:
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
             Err(e) => return Err(format!("Não foi possível ler {}: {e}", arquivo.display())),
         };
-        if arquivo.to_string_lossy()[1..].split('/').any(|p| NOME_RUIM.is_match(p)) {
+        if !cfg!(windows) && arquivo.to_string_lossy()[1..].split('/').any(|p| NOME_RUIM.is_match(p)) {
             return Err(format!("Nome de arquivo que o Windows não aceita: {}", arquivo.file_name().unwrap_or_default().to_string_lossy()));
         }
         let original = espaco.no_windows(&arquivo);
@@ -215,13 +262,18 @@ pub fn escrever_pacote(pasta: &Path, titulo: &str, arquivos: &[PathBuf], espaco:
         let (hash, tamanho) = feito.map_err(|e| format!("Não foi possível copiar {}: {e}", arquivo.display()))?;
         mapa.insert(original.replace('\\', "/"), json!({ "hash": hash, "size": tamanho }));
     }
-    if mapa.is_empty() {
+    if mapa.is_empty() && registro.is_none() {
         return Ok(false);
     }
+    std::fs::create_dir_all(&destino).map_err(|e| e.to_string())?;
+    let codigo = match registro {
+        Some((arquivo, codigo)) => std::fs::copy(arquivo, destino.join("registry.yaml")).map(|_| json!(codigo)).map_err(|e| e.to_string())?,
+        None => Value::Null,
+    };
     // JSON também é YAML: o Ludusavi e a Medusa do Windows leem os dois.
     let mapeamento: Value = json!({
         "name": titulo, "drives": discos,
-        "backups": [{ "name": ".", "when": util::agora_iso(), "os": "windows", "files": mapa, "registry": { "hash": null }, "children": [] }],
+        "backups": [{ "name": ".", "when": util::agora_iso(), "os": "windows", "files": mapa, "registry": { "hash": codigo }, "children": [] }],
     });
     std::fs::write(destino.join("mapping.yaml"), serde_json::to_vec_pretty(&mapeamento).unwrap()).map_err(|e| e.to_string())?;
     Ok(true)

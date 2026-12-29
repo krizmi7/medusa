@@ -31,7 +31,7 @@ impl Guardado {
         // Grava ao lado e troca: um desligamento no meio não estraga o arquivo.
         let novo = self.arquivo.with_extension("novo");
         if std::fs::write(&novo, self.v.to_string()).is_ok() {
-            let _ = std::fs::rename(&novo, &self.arquivo);
+            let _ = crate::so::renomear(&novo, &self.arquivo);
         }
     }
 }

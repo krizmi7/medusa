@@ -1,5 +1,6 @@
 //! O que chega do motor, já no formato que as telas usam.
 
+use crate::so;
 use serde_json::Value;
 
 use crate::ingles::{ligado, numero, tr};
@@ -287,6 +288,10 @@ pub fn medalha(nome: &str) -> Option<(&'static str, &'static str, Tom)> {
 
 impl Linux {
     pub fn ler(v: &Value) -> Option<Linux> {
+        // No Windows, ninguém precisa saber disto.
+        if cfg!(windows) {
+            return None;
+        }
         let nivel = v["level"].as_str()?.to_string();
         let fonte = v["source"].as_str().unwrap_or("");
         let premio = v["tier"].as_str().unwrap_or("").to_string();
@@ -390,23 +395,18 @@ pub fn agora() -> i64 {
 
 /// "2026-12-27T15:56:00.000Z"
 pub fn agora_iso() -> String {
-    let mut p: libc::tm = unsafe { std::mem::zeroed() };
-    unsafe { libc::gmtime_r(&agora(), &mut p) };
+    let p = so::universal(agora());
     format!("{:04}-{:02}-{:02}T{:02}:{:02}:{:02}.000Z", p.tm_year + 1900, p.tm_mon + 1, p.tm_mday, p.tm_hour, p.tm_min, p.tm_sec)
 }
 
 /// "21:35"
 pub fn hora_agora() -> String {
-    let agora = agora();
-    let mut partes: libc::tm = unsafe { std::mem::zeroed() };
-    unsafe { libc::localtime_r(&agora, &mut partes) };
+    let partes = so::local(agora());
     format!("{:02}:{:02}", partes.tm_hour, partes.tm_min)
 }
 
-fn partes_do_dia(quando: i64) -> libc::tm {
-    let mut partes: libc::tm = unsafe { std::mem::zeroed() };
-    unsafe { libc::localtime_r(&quando, &mut partes) };
-    partes
+fn partes_do_dia(quando: i64) -> so::Partes {
+    so::local(quando)
 }
 
 /// Diferença do horário daqui para o universal, em segundos.
@@ -464,10 +464,8 @@ pub fn tempo_registrado(ms: f64) -> String {
 
 /// "26 de dez. de 2026", no horário da pessoa.
 /// Datas de lançamento não têm hora: valem em qualquer fuso.
-fn sem_fuso(quando: i64) -> libc::tm {
-    let mut partes: libc::tm = unsafe { std::mem::zeroed() };
-    unsafe { libc::gmtime_r(&quando, &mut partes) };
-    partes
+fn sem_fuso(quando: i64) -> so::Partes {
+    so::universal(quando)
 }
 
 pub fn ano(quando: i64) -> i32 {
@@ -483,7 +481,7 @@ pub fn dia_mes_ano(quando: i64) -> String {
 const MONTHS: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /// "26 de dez. de 2026" ou "Dec 26, 2026".
-fn por_escrito(p: &libc::tm) -> String {
+fn por_escrito(p: &so::Partes) -> String {
     let (mes, ano) = (p.tm_mon.clamp(0, 11) as usize, p.tm_year + 1900);
     if ligado() { format!("{} {}, {ano}", MONTHS[mes], p.tm_mday) } else { format!("{} de {} de {ano}", p.tm_mday, MESES_CURTOS[mes]) }
 }
@@ -494,9 +492,7 @@ pub fn dia(quando: i64) -> String {
     if quando == 0 {
         return String::new();
     }
-    let mut partes: libc::tm = unsafe { std::mem::zeroed() };
-    unsafe { libc::localtime_r(&quando, &mut partes) };
-    por_escrito(&partes)
+    por_escrito(&so::local(quando))
 }
 
 pub fn tempo_atras(quando: i64) -> String {
@@ -662,6 +658,7 @@ mod testes {
     }
 
     #[test]
+    #[cfg(not(windows))]
     fn etiqueta_do_linux() {
         let ler = |t: &str| Linux::ler(&serde_json::from_str(t).unwrap()).map(|l| (l.de, l.resultado));
         assert_eq!(ler(r#"{"level":"good","source":"protondb","tier":"gold","reports":10}"#), Some(("ProtonDB", "Ouro")));

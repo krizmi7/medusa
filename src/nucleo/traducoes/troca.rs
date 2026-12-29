@@ -5,7 +5,6 @@
 
 use std::collections::{HashMap, HashSet};
 use std::io::Read;
-use std::os::unix::fs::MetadataExt;
 use std::path::{Component, Path, PathBuf};
 
 use serde_json::{json, Value};
@@ -32,7 +31,8 @@ fn guardado(raiz: &Path, nome: &str) -> PathBuf {
 }
 
 fn mudou(m: &std::fs::Metadata) -> f64 {
-    m.mtime() as f64 * 1000.0 + m.mtime_nsec() as f64 / 1e6
+    let n = crate::so::mudou(m);
+    n.div_euclid(1_000_000_000) as f64 * 1000.0 + n.rem_euclid(1_000_000_000) as f64 / 1e6
 }
 
 fn assinar(tamanho: u64, mudou: f64) -> String {
@@ -108,11 +108,8 @@ pub fn tirar_retrato(raiz: &Path) -> Resultado<Retrato> {
 }
 
 pub fn cabe(pasta: &Path, bytes: u64) -> bool {
-    use std::os::unix::ffi::OsStrExt;
-    let Ok(c) = std::ffi::CString::new(pasta.as_os_str().as_bytes()) else { return false };
-    let mut s: libc::statvfs = unsafe { std::mem::zeroed() };
     // Sem saber quanto há, tenta.
-    unsafe { libc::statvfs(c.as_ptr(), &mut s) != 0 || s.f_bavail as u64 * s.f_frsize as u64 > bytes + FOLGA }
+    crate::so::espaco(pasta).is_none_or(|(livre, _)| livre > bytes + FOLGA)
 }
 
 fn copiar_com_data(de: &Path, para: &Path) -> Resultado<()> {
@@ -164,7 +161,7 @@ pub fn aplicar(raiz: &Path, arquivos: &[(PathBuf, String)], origem: &Value, mut 
     // O nome que vale é o que já está no disco: "Data" e "data" são a mesma pasta para o jogo.
     let deste_jeito = |nome: &str| -> Resultado<String> {
         dentro(raiz, nome)?;
-        Ok(no_disco(raiz, nome).strip_prefix(raiz).map_or(nome.to_string(), |p| p.to_string_lossy().into_owned()))
+        Ok(no_disco(raiz, nome).strip_prefix(raiz).map_or(nome.to_string(), crate::nucleo::util::com_barras))
     };
     let arquivos: Vec<(&PathBuf, String)> = arquivos.iter().map(|(de, para)| Ok((de, deste_jeito(para)?))).collect::<Resultado<_>>()?;
     let tirados: Vec<String> = tirados.iter().map(|t| deste_jeito(t)).collect::<Resultado<_>>()?;

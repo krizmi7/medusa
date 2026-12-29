@@ -1,7 +1,6 @@
 //! O que a interface lê o tempo todo: biblioteca, coleções, fontes, perfil e ajustes. Sai direto do banco.
 
 use std::collections::{HashMap, HashSet};
-use std::ffi::CString;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
@@ -336,13 +335,7 @@ pub fn o_que_fazer(chave: &str) -> Value {
 // ---- o PC ----
 
 fn espaco(pasta: &str) -> Option<(u64, u64)> {
-    let pasta = CString::new(pasta).ok()?;
-    let mut s: libc::statfs = unsafe { std::mem::zeroed() };
-    if unsafe { libc::statfs(pasta.as_ptr(), &mut s) } != 0 {
-        return None;
-    }
-    let bloco = s.f_bsize as u64;
-    Some((s.f_bavail as u64 * bloco, s.f_blocks as u64 * bloco))
+    crate::so::espaco(Path::new(pasta))
 }
 
 pub fn espaco_livre(pasta: &str) -> Result<Value, String> {
@@ -351,6 +344,12 @@ pub fn espaco_livre(pasta: &str) -> Result<Value, String> {
     achado.map(|(livre, total)| json!({ "free": livre, "total": total })).ok_or_else(|| format!("disco não encontrado: {pasta}"))
 }
 
+#[cfg(windows)]
+pub fn discos() -> Value {
+    crate::so::letras_dos_discos().iter().filter_map(|p| espaco(p).filter(|e| e.1 > 0).map(|(livre, total)| json!({ "root": p, "label": p.trim_end_matches('\\'), "free": livre, "total": total }))).collect()
+}
+
+#[cfg(not(windows))]
 pub fn discos() -> Value {
     const DO_SISTEMA: &[&str] = &[
         "proc", "sysfs", "tmpfs", "devtmpfs", "devpts", "overlay", "squashfs", "nsfs", "cgroup", "cgroup2", "pstore", "bpf", "tracefs", "securityfs", "configfs", "debugfs", "mqueue",
@@ -375,6 +374,9 @@ pub fn discos() -> Value {
 }
 
 pub fn tem_winetricks() -> bool {
+    if cfg!(windows) {
+        return false;
+    }
     let mut comando = Command::new("winetricks");
     comando.arg("--version").stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
     crate::sistema::ambiente_original(&mut comando);
@@ -383,6 +385,19 @@ pub fn tem_winetricks() -> bool {
 
 // ---- atalhos na Steam ----
 
+#[cfg(windows)]
+pub fn pasta_da_steam() -> PathBuf {
+    let anotada = crate::sistema::registro::ler(crate::sistema::registro::PESSOA, "Software\\Valve\\Steam", "SteamPath").filter(|p| !p.is_empty());
+    anotada.map_or_else(|| PathBuf::from("C:\\Program Files (x86)\\Steam"), |p| PathBuf::from(p.replace('/', "\\")))
+}
+
+/// O jogo que a Steam está atendendo agora ("0": nenhum).
+#[cfg(windows)]
+pub fn jogo_da_steam() -> Option<String> {
+    crate::sistema::registro::ler_numero(crate::sistema::registro::PESSOA, "Software\\Valve\\Steam", "RunningAppID").map(|n| n.to_string())
+}
+
+#[cfg(not(windows))]
 pub fn pasta_da_steam() -> PathBuf {
     let casa = &motor().pastas.casa;
     let opcoes = [casa.join(".steam/steam"), casa.join(".local/share/Steam")];
@@ -460,7 +475,7 @@ pub fn pessoa() -> Value {
     if !texto(&guardada, "id").is_empty() {
         return guardada;
     }
-    let nome = std::env::var("USER").ok().filter(|n| !n.trim().is_empty()).unwrap_or_else(|| "Player".into());
+    let nome = std::env::var(if cfg!(windows) { "USERNAME" } else { "USER" }).ok().filter(|n| !n.trim().is_empty()).unwrap_or_else(|| "Player".into());
     let nova = json!({ "id": util::codigo_novo(), "displayName": nome, "profileImageUrl": null, "backgroundImageUrl": null, "username": "", "bio": "", "profileVisibility": "PUBLIC" });
     let _ = banco::por("", "user", &nova);
     nova

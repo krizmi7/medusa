@@ -32,6 +32,8 @@ pub struct Instalacao {
     /// (número na Steam, de onde veio), do mais confiável ao menos.
     pub appids: Vec<(String, String)>,
     pub gog: Option<String>,
+    /// O número com que o jogo se apresenta ao GOG Galaxy.
+    pub cliente_da_gog: Option<String>,
     pub tem_galaxy: bool,
     pub emulador_da_gog: bool,
     pub tem_steam_api: bool,
@@ -177,7 +179,7 @@ fn da_unity(pasta: &Path) -> Vec<PathBuf> {
 }
 
 fn programa_da_unreal(pasta: &Path) -> bool {
-    let p = pasta.to_string_lossy().to_lowercase();
+    let p = pasta.to_string_lossy().to_lowercase().replace('\\', "/");
     p.ends_with("/binaries/win64") || p.ends_with("/binaries/win32")
 }
 
@@ -240,7 +242,7 @@ pub(super) fn olhar(jogo: &Value) -> Instalacao {
     }
     por_appid(&mut i.appids, jogo["libreSteamAppId"].as_str().unwrap_or(""), "título casado com a loja Steam");
 
-    let programa = jogo["executablePath"].as_str().filter(|p| p.starts_with('/')).map(PathBuf::from);
+    let programa = jogo["executablePath"].as_str().filter(|p| Path::new(p).is_absolute()).map(PathBuf::from);
     let Some(pasta) = programa.as_deref().and_then(Path::parent).map(Path::to_path_buf) else {
         i.programa = jogo["executablePath"].as_str().filter(|p| !p.is_empty()).map(PathBuf::from);
         return i;
@@ -318,6 +320,7 @@ pub(super) fn olhar(jogo: &Value) -> Instalacao {
             if let Some(c) = nomes.iter().find_map(|n| GOGGAME.captures(n)) {
                 let dados: Value = ler_texto(&aqui.join(&c[0])).and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(Value::Null);
                 let id = [&dados["rootGameId"], &dados["gameId"]].into_iter().find(|v| !v.is_null()).map(|v| v.as_str().map_or_else(|| v.to_string(), String::from));
+                i.cliente_da_gog = Some(&dados["clientId"]).filter(|v| !v.is_null()).map(|v| v.as_str().map_or_else(|| v.to_string(), String::from));
                 i.gog = Some(id.unwrap_or_else(|| c[1].to_string()));
             }
         }

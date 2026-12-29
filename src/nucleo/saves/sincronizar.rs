@@ -169,7 +169,7 @@ pub fn sincronizar(p: &Pedido) -> Result<&'static str, String> {
     let r = vez.fazer();
     // Antes e depois de jogar, o save daqui não foi mexido e a Medusa tenta de novo: uma cópia por tentativa só encheria o disco.
     if r.is_err() && matches!(p.fase, Fase::Manual | Fase::Restaurar) && pacote.exists() {
-        let _ = std::fs::rename(&pacote, p.guardados.join(format!("recovery-{}", util::codigo_novo())));
+        let _ = crate::so::renomear(&pacote, p.guardados.join(format!("recovery-{}", util::codigo_novo())));
     }
     let _ = std::fs::remove_dir_all(&trabalho);
     r
@@ -321,7 +321,7 @@ impl Vez<'_> {
                 if p.is_dir() {
                     andar(raiz, &p, daqui)?;
                 } else {
-                    daqui.insert(p.strip_prefix(raiz).unwrap_or(&p).to_string_lossy().into_owned(), p.metadata()?.len() as i64);
+                    daqui.insert(crate::nucleo::util::com_barras(p.strip_prefix(raiz).unwrap_or(&p)), p.metadata()?.len() as i64);
                 }
             }
             Ok(())

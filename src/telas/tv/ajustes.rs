@@ -7,7 +7,8 @@ use crate::dados::milhares;
 
 const LINHAS: u8 = 1;
 const ABAS_DELES: u8 = 2;
-const PARTES: [&str; 6] = ["Geral", "Downloads", "Avisos", "Conteúdo", "Integrações", "Compatibilidade"];
+/// A última é a do Proton, que só existe no Linux.
+const PARTES: &[&str] = if cfg!(windows) { &["Geral", "Downloads", "Avisos", "Conteúdo", "Integrações"] } else { &["Geral", "Downloads", "Avisos", "Conteúdo", "Integrações", "Compatibilidade"] };
 
 #[derive(Default)]
 pub struct Estado {

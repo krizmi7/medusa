@@ -150,8 +150,11 @@ impl Estado {
         if loja == "steam" {
             self.pedidos.push(("arte", motor().pedir("getGameAssets", json!([objeto, loja]))));
             self.pedidos.push(("opcoes", motor().api("get", &format!("/games/steam/{objeto}/download-sources"), json!({}))));
-            self.pedidos.push(("linux", motor().api("get", &format!("/games/steam/{objeto}/linux-support"), json!({}))));
-            self.pedidos.push(("testes", motor().api("get", &format!("/games/steam/{objeto}/linux-tests"), json!({}))));
+            // Só interessa a quem está no Linux.
+            if !cfg!(windows) {
+                self.pedidos.push(("linux", motor().api("get", &format!("/games/steam/{objeto}/linux-support"), json!({}))));
+                self.pedidos.push(("testes", motor().api("get", &format!("/games/steam/{objeto}/linux-tests"), json!({}))));
+            }
         } else {
             self.opcoes_chegaram = true;
         }
@@ -490,7 +493,7 @@ impl App {
             if self.kit.botao(ui, lugar(124.0), "gerenciar", "Gerenciar", Some(Icone::Engrenagem), Estilo::Contorno, true).clicked() {
                 self.abrir_opcoes(super::opcoes::Parte::Geral);
             }
-            if jogo.programa.to_lowercase().ends_with(".exe") && largura > 820.0 {
+            if !cfg!(windows) && jogo.programa.to_lowercase().ends_with(".exe") && largura > 820.0 {
                 let versao = if jogo.proton.is_empty() { "Automático".to_string() } else { jogo.proton.rsplit('/').next().unwrap_or("").trim_end_matches("-x86_64").to_string() };
                 let escrito = compor(&p, if estreita { "" } else { &versao }, negrito(12.0), TEXTO, 150.0, 1);
                 let l_nome = medir(&p, "Proton", forte(12.0)).x;

@@ -5,7 +5,9 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use std::time::{Duration, Instant};
+#[cfg(not(windows))]
+use std::time::Duration;
+use std::time::Instant;
 
 use serde_json::{json, Map, Value};
 
@@ -42,7 +44,7 @@ fn por_no_lugar(de: &Path, para: &Path) -> Result<(), String> {
         if std::fs::read(&rascunho)? != std::fs::read(de)? {
             return Ok(false);
         }
-        std::fs::rename(&rascunho, para).map(|_| true)
+        crate::so::renomear(&rascunho, para).map(|_| true)
     };
     let r = fazer();
     let _ = std::fs::remove_file(&rascunho);
@@ -132,8 +134,8 @@ fn trocar(chave: &str, f: &Falta) -> bool {
     let alvo = f.pasta.join(&f.arquivo);
     let base = f.arquivo[..f.arquivo.len() - 4].to_string();
     let guardada = (1..).map(|n| if n == 1 { format!("{base}_original.dll") } else { format!("{base}_original_{n}.dll") }).find(|n| !f.pasta.join(n).exists()).unwrap();
-    let r = std::fs::rename(&alvo, f.pasta.join(&guardada)).map_err(|e| e.to_string()).and_then(|_| {
-        por_no_lugar(&pasta().join(nome_de(f.bits)), &alvo).inspect_err(|_| drop(std::fs::rename(f.pasta.join(&guardada), &alvo)))
+    let r = crate::so::renomear(&alvo, f.pasta.join(&guardada)).map_err(|e| e.to_string()).and_then(|_| {
+        por_no_lugar(&pasta().join(nome_de(f.bits)), &alvo).inspect_err(|_| drop(crate::so::renomear(f.pasta.join(&guardada), &alvo)))
     });
     let mut v = json!({ "folder": f.pasta, "name": f.arquivo, "backup": guardada });
     if let Err(e) = &r {
@@ -155,7 +157,7 @@ fn devolver(chave: &str, desligada: bool, problema: Option<&str>) -> Result<bool
     if !original.exists() {
         return Err("A DLL original não está mais na pasta do jogo.".into());
     }
-    std::fs::rename(&original, pasta.join(t(&r, "name"))).map_err(|e| e.to_string())?;
+    crate::so::renomear(&original, pasta.join(t(&r, "name"))).map_err(|e| e.to_string())?;
     let mut v = json!({ "folder": r["folder"], "name": r["name"], "backup": null, "isOff": desligada });
     if let Some(p) = problema {
         v["problem"] = json!(p);
@@ -192,7 +194,7 @@ pub fn no_jogo(p: &Value) -> Result<Value, String> {
 // ---- o jogo roda sem a Steam? ----
 
 /// Atualizado, o jogo pode ter mudado: o que foi visto vale para aquele programa.
-fn marca(programa: &Path) -> Option<String> {
+pub fn marca(programa: &Path) -> Option<String> {
     let m = std::fs::metadata(programa).ok()?;
     Some(format!("{}|{}", m.len(), crate::nucleo::saves::localizar::quando(&m)))
 }
@@ -202,14 +204,67 @@ pub fn rodou_sozinho(chave: &str, programa: &Path) -> bool {
 }
 
 pub fn da_steam(i: &Instalacao) -> bool {
-    i.programa.as_deref().is_some_and(|p| p.to_string_lossy().to_lowercase().contains("/steamapps/"))
+    i.programa.as_deref().is_some_and(|p| p.to_string_lossy().to_lowercase().replace('\\', "/").contains("/steamapps/"))
+}
+
+/// O jogo só abre com a Steam: é ela que registra.
+pub fn precisa_da_steam(chave: &str, programa: &Path) -> bool {
+    marca(programa).is_some_and(|m| ler("sem-steam.json").get(chave) == Some(&json!(m + "|steam")))
+}
+
+/// A cada conferência dos programas, com o jogo aberto.
+#[cfg(windows)]
+pub fn olhar_aberto(chave: &str, jogo: &Value, steam_aberta: bool, pids: &[u32]) {
+    use crate::nucleo::processos;
+    let provou = super::sozinho::olhar(chave, steam_aberta, Instant::now(), || {
+        let i = instalacao::ver(jogo);
+        i.programa.as_ref()?;
+        let f = o_que_falta(&i.dlls, &i.bits_dos_programas).filter(|f| !f.bits_trocados)?;
+        if i.gog.is_some() || !i.emuladores.is_empty() || da_steam(&i) {
+            return None;
+        }
+        let alvo = f.pasta.join(&f.arquivo).to_string_lossy().to_lowercase();
+        let atendendo = if steam_aberta { crate::nucleo::leituras::jogo_da_steam() } else { None };
+        Some(super::sozinho::Olhada {
+            com_janela: processos::com_janela(pids),
+            com_a_dll: pids.iter().any(|p| processos::usa(*p, &alvo)),
+            // Atendendo a outro jogo: não diz nada deste.
+            com_a_steam: match atendendo.as_deref() {
+                Some("0") => Some(false),
+                Some(n) if jogo["objectId"] == n || i.appids.iter().any(|a| a.0 == n) => Some(true),
+                _ => None,
+            },
+        })
+    });
+    if provou {
+        let i = instalacao::ver(jogo);
+        // Reiniciar só resolve se a DLL está guardada: ela entra quando o jogo fechar.
+        let entrega = |p: &Path| !esquema::pegar(chave, false).is_empty() && codigo_do(p).chama_a_steam;
+        if troca_de(chave)["isOff"] != true && local::leitor(chave, jogo, &i).is_none() && plano_com(&i, entrega, |_| true).is_some_and(|p| esta_guardada(p.falta.bits)) {
+            registrar(&format!("{chave} roda sem a Steam"));
+            registro::pedir_para_reiniciar(t(jogo, "iconUrl"));
+        }
+    }
+}
+
+#[cfg(windows)]
+pub fn fechou(chave: &str) {
+    use super::sozinho::Fim;
+    let fim = super::sozinho::fechou(chave);
+    let i = instalacao::ver(&crate::nucleo::banco::pegar(crate::nucleo::banco::JOGOS, chave));
+    if let Some(m) = i.programa.as_deref().and_then(marca).filter(|_| fim != Fim::NaoSei) {
+        anotar("sem-steam.json", chave, json!(if fim == Fim::Sozinho { m } else { m + "|steam" }));
+    }
 }
 
 /// Tempo aberto com a DLL da Steam carregada e a Steam fechada. Um jogo que depende dela fecha ou abre a Steam.
+#[cfg(not(windows))]
 const BASTA: Duration = Duration::from_secs(45);
+#[cfg(not(windows))]
 static ABERTOS: Mutex<Option<HashMap<String, Option<Instant>>>> = Mutex::new(None);
 
 /// A cada conferência dos programas, com o jogo aberto.
+#[cfg(not(windows))]
 pub fn olhar_aberto(chave: &str, jogo: &Value, steam_aberta: bool, pids: &[u32]) {
     let i = instalacao::ver(jogo);
     let Some(programa) = i.programa.clone() else { return };
@@ -218,7 +273,7 @@ pub fn olhar_aberto(chave: &str, jogo: &Value, steam_aberta: bool, pids: &[u32])
         return;
     }
     let alvo = f.pasta.join(&f.arquivo).to_string_lossy().to_lowercase();
-    let carregada = || pids.iter().any(|p| std::fs::read_to_string(format!("/proc/{p}/maps")).is_ok_and(|m| m.to_lowercase().contains(&alvo)));
+    let carregada = || pids.iter().any(|p| crate::nucleo::processos::usa(*p, &alvo));
     let desde = {
         let mut abertos = ABERTOS.lock().unwrap();
         let desde = abertos.get_or_insert_default().entry(chave.into()).or_insert(None);
@@ -241,6 +296,7 @@ pub fn olhar_aberto(chave: &str, jogo: &Value, steam_aberta: bool, pids: &[u32])
     }
 }
 
+#[cfg(not(windows))]
 pub fn fechou(chave: &str) {
     ABERTOS.lock().unwrap().get_or_insert_default().remove(chave);
 }

@@ -1,6 +1,7 @@
 //! O motor.
 
 pub mod abrir;
+pub mod alvo;
 pub mod atalhos;
 pub mod banco;
 pub mod capas;
@@ -19,7 +20,15 @@ pub mod perfil;
 pub mod pistas;
 pub mod processos;
 pub mod progresso;
+#[cfg(not(windows))]
 pub mod proton;
+#[cfg(windows)]
+#[path = "proton_windows.rs"]
+pub mod proton;
+#[cfg(windows)]
+pub mod nativo;
+#[cfg(windows)]
+pub mod componentes;
 pub mod rede;
 pub mod rubi;
 pub mod saves;
@@ -77,7 +86,7 @@ pub fn parte(canal: &str, args: &Value) -> Option<Parte> {
         "renameCollection" => |_, a| jogos::renomear_colecao(t(&a[0]), t(&a[1])),
         "deleteCollection" => |_, a| jogos::apagar_colecao(t(&a[0])),
         "assignGameToCollection" => |_, a| jogos::por_nas_colecoes(&util::chave(a), &a[2]),
-        "createGameShortcut" => |_, a| atalhos::do_jogo(&util::chave(a)),
+        "createGameShortcut" => |_, a| atalhos::do_jogo(&util::chave(a), t(&a[2])),
         "createSteamShortcut" => |_, a| atalhos::por_na_steam(&util::chave(a)),
         "deleteSteamShortcut" => |_, a| atalhos::tirar_da_steam(&util::chave(a)),
         "autoLaunch" => |_, a| atalhos::iniciar_junto(a[0]["enabled"] == true, a[0]["minimized"] == true).map(|_| Value::Null).map_err(|e| e.to_string()),

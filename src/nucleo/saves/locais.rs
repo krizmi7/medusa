@@ -12,8 +12,9 @@ use serde_json::{json, Map, Value};
 use super::localizar::{self, Jogo, Lugar, Resultado};
 use super::wine::{Espaco, Pastas};
 use crate::motor::{motor, registrar};
-use crate::nucleo::abrir::e_do_windows;
-use crate::nucleo::{conquistas, proton, util};
+#[cfg(not(windows))]
+use crate::nucleo::{abrir::e_do_windows, proton};
+use crate::nucleo::{conquistas, util};
 use crate::sistema;
 
 #[derive(Clone, Debug, Default)]
@@ -26,6 +27,8 @@ pub struct Local {
     /// Como estão escritos na lista do Ludusavi (vazio quando o jogo é conhecido por ele).
     pub padroes: Vec<String>,
     pub arquivos: Vec<(PathBuf, u64)>,
+    /// Parte do save fica no Registro do Windows.
+    pub registro: bool,
     /// A pasta que a pessoa escolheu, mesmo que a Medusa use outra.
     pub escolhida: Option<String>,
     pub aviso: Option<String>,
@@ -36,12 +39,25 @@ fn t<'a>(v: &'a Value, c: &str) -> &'a str {
 }
 
 /// Prefixo do Proton de um jogo de Windows. Nada nos jogos feitos para Linux.
+#[cfg(windows)]
+pub fn prefixo(_jogo: &Value) -> Option<PathBuf> {
+    Some(PathBuf::new())
+}
+
+/// Prefixo do Proton de um jogo de Windows. Nada nos jogos feitos para Linux.
+#[cfg(not(windows))]
 pub fn prefixo(jogo: &Value) -> Option<PathBuf> {
     let programa = t(jogo, "executablePath").to_lowercase();
     let do_windows = e_do_windows(&programa) || [".bat", ".cmd", ".lnk"].iter().any(|f| programa.ends_with(f));
     do_windows.then(|| proton::prefixo_do_jogo(&motor().pastas, t(jogo, "winePrefixPath"), t(jogo, "objectId")).into())
 }
 
+#[cfg(windows)]
+pub fn pastas(_jogo: &Value) -> Pastas {
+    Pastas::deste_pc()
+}
+
+#[cfg(not(windows))]
 pub fn pastas(jogo: &Value) -> Pastas {
     if let Some(p) = prefixo(jogo) {
         return Pastas::do_prefixo(&p);
@@ -70,6 +86,11 @@ fn para_localizar(jogo: &Value) -> Jogo {
         appids.push(id.into());
     }
     Jogo { titulo: t(jogo, "title").into(), programa: Some(t(jogo, "executablePath")).filter(|p| !p.is_empty()).map(PathBuf::from), appids }
+}
+
+/// As pastas em que cada emulador da Steam guardaria o save deste jogo: pelo número dele, só ele as usa.
+pub fn dos_emuladores(jogo: &Value) -> Vec<PathBuf> {
+    super::wine::pastas_dos_emuladores(&para_localizar(jogo).appids, &pastas(jogo))
 }
 
 // ---- a lista do Ludusavi ----
@@ -157,7 +178,7 @@ pub fn configuracao_para(pasta: &Path) -> Result<(), String> {
         }
     }
     let texto = serde_yaml_ng::to_string(&c).map_err(|e| e.to_string())?;
-    std::fs::write(pasta.join("config.yaml"), texto).and_then(|_| std::os::unix::fs::symlink(pasta_do_ludusavi().join("manifest.yaml"), pasta.join("manifest.yaml"))).map_err(|e| e.to_string())
+    std::fs::write(pasta.join("config.yaml"), texto).and_then(|_| crate::so::ligar_arquivo(&pasta_do_ludusavi().join("manifest.yaml"), &pasta.join("manifest.yaml"))).map_err(|e| e.to_string())
 }
 
 pub fn primeiro_guardado(id: &str) -> Option<String> {
@@ -182,11 +203,13 @@ pub fn escolher(id: &str, pasta: Option<&str>) -> Result<(), String> {
     guardar(id, &pasta.map(String::from).into_iter().collect::<Vec<_>>())
 }
 
-type NaLista = HashMap<String, (Instant, Vec<(PathBuf, u64)>)>;
+/// Os arquivos, e se há algo no Registro.
+type DaLista = (Vec<(PathBuf, u64)>, bool);
+type NaLista = HashMap<String, (Instant, DaLista)>;
 static NA_LISTA: Mutex<Option<NaLista>> = Mutex::new(None);
 
 /// O que o Ludusavi acha para este título. `lembrado`: antes de abrir o jogo ele não é perguntado duas vezes.
-fn da_lista(titulo: &str, prefixo: Option<&Path>, lembrado: bool) -> Vec<(PathBuf, u64)> {
+fn da_lista(titulo: &str, prefixo: Option<&Path>, lembrado: bool) -> DaLista {
     let chave = format!("{}|{titulo}", prefixo.map(|p| p.display().to_string()).unwrap_or_default());
     if lembrado {
         if let Some((quando, l)) = NA_LISTA.lock().unwrap().get_or_insert_default().get(&chave) {
@@ -195,9 +218,9 @@ fn da_lista(titulo: &str, prefixo: Option<&Path>, lembrado: bool) -> Vec<(PathBu
             }
         }
     }
-    let mut c = std::process::Command::new(motor().pastas.recursos.join("ludusavi/ludusavi"));
+    let mut c = std::process::Command::new(motor().pastas.ajudante("ludusavi/ludusavi"));
     c.arg("--config").arg(pasta_do_ludusavi()).args(["--no-manifest-update", "backup"]);
-    if let Some(p) = prefixo {
+    if let Some(p) = prefixo.filter(|p| !p.as_os_str().is_empty()) {
         c.arg("--wine-prefix").arg(p);
     }
     c.args(["--api", "--force", "--preview", "--", titulo]).stdin(Stdio::null()).stderr(Stdio::null());
@@ -216,6 +239,9 @@ fn da_lista(titulo: &str, prefixo: Option<&Path>, lembrado: bool) -> Vec<(PathBu
         .map(|(a, i)| (PathBuf::from(util::juntar(a, "")), i["bytes"].as_u64().unwrap_or(0)))
         .filter(|(a, _)| !registro(a))
         .collect();
+    // No Linux, o Registro é o do Wine inteiro, e fica de fora.
+    let no_registro = cfg!(windows) && saida["games"][titulo]["registry"].as_object().is_some_and(|r| r.values().any(|i| i["ignored"] != true));
+    let lista = (lista, no_registro);
     NA_LISTA.lock().unwrap().get_or_insert_default().insert(chave, (Instant::now(), lista.clone()));
     lista
 }
@@ -284,7 +310,26 @@ fn com(r: Resultado, fonte: &str, escolhida: Option<&str>, aviso: Option<&str>) 
         arquivos: r.arquivos.into_iter().map(|a| (a.arquivo, a.bytes)).collect(),
         escolhida: escolhida.map(String::from),
         aviso: aviso.map(String::from),
+        registro: false,
     }
+}
+
+/// A parte do save que fica no Registro, copiada pelo Ludusavi para `pasta`: (arquivo, código).
+pub fn do_registro(titulo: &str, pasta: &Path) -> Result<Option<(PathBuf, String)>, String> {
+    let mut c = std::process::Command::new(motor().pastas.ajudante("ludusavi/ludusavi"));
+    c.arg("--config").arg(pasta_do_ludusavi()).args(["--no-manifest-update", "backup", "--api", "--force", "--no-cloud-sync", "--format", "simple", "--path"]).arg(pasta).arg("--").arg(titulo);
+    c.stdin(Stdio::null()).stderr(Stdio::null());
+    sistema::ambiente_original(&mut c);
+    c.output().map_err(|e| e.to_string())?;
+    for dir in std::fs::read_dir(pasta).into_iter().flatten().flatten().map(|e| e.path()) {
+        let mapa: Value = std::fs::read_to_string(dir.join("mapping.yaml")).ok().and_then(|t| serde_yaml_ng::from_str(&t).ok()).unwrap_or(Value::Null);
+        if let (Some(codigo), arquivo) = (mapa["backups"][0]["registry"]["hash"].as_str(), dir.join("registry.yaml")) {
+            if arquivo.is_file() {
+                return Ok(Some((arquivo, codigo.into())));
+            }
+        }
+    }
+    Err("O Ludusavi não conseguiu ler todos os saves.".into())
 }
 
 /// Decide onde estão os saves. `titulo`: o nome do jogo na lista do Ludusavi, se for um conhecido.
@@ -343,16 +388,16 @@ pub fn decidir(jogo: &Value, titulo: Option<&str>, lembrado: bool) -> Result<Loc
 
     // 2. A lista do Ludusavi.
     if let Some(titulo) = titulo {
-        let arquivos = da_lista(titulo, prefixo(jogo).as_deref(), lembrado);
+        let (arquivos, registro) = da_lista(titulo, prefixo(jogo).as_deref(), lembrado);
         // Ela só achou os ajustes, mas o progresso está em outro lugar conhecido (o emulador da Steam).
         let melhor = so_ajustes(&arquivos).then(|| localizar::detectar(&j, &p)).flatten();
         let melhor = melhor.is_some_and(|r| !r.arquivos.is_empty() && !r.arquivos.iter().all(|a| localizar::so_ajustes(&a.arquivo)));
-        if !arquivos.is_empty() && !melhor {
+        if (!arquivos.is_empty() || registro) && !melhor {
             if entrada.is_some() && antes.is_some() {
                 // Um lugar deduzido antes não pode ficar por cima da lista.
                 esquecer_decisao(id)?;
             }
-            return Ok(Local { fonte: "manifest".into(), motivo: format!("Manifesto do Ludusavi: “{titulo}”"), arquivos, ..Default::default() });
+            return Ok(Local { fonte: "manifest".into(), motivo: format!("Manifesto do Ludusavi: “{titulo}”"), arquivos, registro, ..Default::default() });
         }
     }
 
@@ -389,7 +434,7 @@ pub fn aprender(jogo: &Value, desde: i64) -> Result<bool, String> {
         return Ok(false);
     }
     // No Linux, o prefixo do jogo fica dentro da pasta de dados, e é nele que os saves estão.
-    let fora: Vec<PathBuf> = if prefixo(jogo).is_some() { Vec::new() } else { vec![motor().pastas.dados.clone()] };
+    let fora: Vec<PathBuf> = if prefixo(jogo).is_some_and(|p| !p.as_os_str().is_empty()) { Vec::new() } else { vec![motor().pastas.dados.clone()] };
     let achado = localizar::da_partida(&para_localizar(jogo), desde, util::agora_ms(), &fora, &pastas(jogo));
     let Some(r) = achado.filter(|r| !r.arquivos.is_empty()) else { return Ok(false) };
     let onde: Vec<String> = r.lugares.iter().map(|l| l.pasta.display().to_string()).collect();

@@ -128,6 +128,10 @@ fn conferir(ids: &[String]) -> Result<usize, String> {
 
 /// O catálogo inteiro, em segundo plano: é o que faz o filtro da busca valer para todos.
 pub fn conferir_catalogo() {
+    // No Windows, ninguém precisa saber disto.
+    if cfg!(windows) {
+        return;
+    }
     static ANDANDO: AtomicBool = AtomicBool::new(false);
     if !rede::conectado() || ANDANDO.swap(true, Ordering::SeqCst) {
         return;

@@ -104,7 +104,7 @@ pub fn este_pc() -> &'static str {
         if cfg!(test) {
             return "este".into();
         }
-        let nome = std::fs::read_to_string("/proc/sys/kernel/hostname").unwrap_or_default();
+        let nome = crate::sistema::nome_do_pc();
         let pasta = motor().pastas.dados.to_string_lossy().to_lowercase();
         sha1_smol::Sha1::from(format!("{}|{pasta}", nome.trim())).digest().to_string()[..12].to_string()
     });

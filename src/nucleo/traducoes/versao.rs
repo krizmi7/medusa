@@ -5,7 +5,6 @@
 //! de partes. Nada disso muda quando só o texto é traduzido.
 
 use std::fs::File;
-use std::os::unix::fs::FileExt;
 use std::path::{Path, PathBuf};
 
 use super::fatos;
@@ -38,7 +37,7 @@ impl Leitor {
     }
     fn ler(&self, em: u64, quanto: usize) -> Vec<u8> {
         let mut d = vec![0u8; quanto.min(self.tamanho.saturating_sub(em) as usize)];
-        if self.f.read_exact_at(&mut d, em).is_err() {
+        if crate::so::ler_em(&self.f, &mut d, em).is_err() {
             d.clear();
         }
         d

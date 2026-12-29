@@ -32,7 +32,7 @@ pub fn alguma() -> bool {
 pub fn cancelar(chave: &str) {
     if let Some(pid) = abertos(|a| a.remove(chave)).filter(|p| *p > 0) {
         // Ele não obedece ao SIGTERM.
-        unsafe { libc::kill(pid as i32, libc::SIGKILL) };
+        crate::so::matar(pid);
     }
 }
 
@@ -95,13 +95,13 @@ fn porcentagem(texto: &str) -> Option<f64> {
 }
 
 fn com_senha(chave: &str, arquivo: &Path, destino: &Path, senha: &str, contar: &mut dyn FnMut(f64)) -> Result<(), Falha> {
-    let mut comando = Command::new(motor().pastas.recursos.join("7zzs"));
+    let mut comando = Command::new(motor().pastas.ajudante("7zzs"));
     sistema::ambiente_original(&mut comando);
     let mut saida = std::ffi::OsString::from("-o");
     saida.push(destino);
     comando.arg("x").arg("-y").arg("-bsp1").arg("-bb0").arg(format!("-p{senha}")).arg(saida).arg("--").arg(arquivo);
     comando.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
-    let mut filho = sistema::abrir_junto_com(comando, libc::SIGKILL).map_err(|e| Falha::Erro(format!("o 7-Zip não abriu: {e}")))?;
+    let mut filho = sistema::abrir_junto_com(comando, sistema::FORA).map_err(|e| Falha::Erro(format!("o 7-Zip não abriu: {e}")))?;
     let continua = abertos(|a| a.get_mut(chave).map(|p| *p = filho.id()).is_some());
     if !continua {
         let _ = filho.kill();
@@ -373,6 +373,8 @@ fn ligar_programa(chave: &str) {
             j["executablePath"] = json!(programa.to_string_lossy());
             j["missingExecutablePath"] = Value::Null;
         });
+        #[cfg(windows)]
+        crate::nucleo::atalhos::depois_de_baixar(chave);
         na_tela("on-library-batch-complete", json!([]));
     }
 }

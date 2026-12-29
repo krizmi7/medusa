@@ -1,7 +1,6 @@
 //! As mesmas respostas da Medusa original (testes/dados/traducoes/casos.jsonl.gz, gravadas dela), e a troca de arquivos com volta.
 
 use std::io::Read;
-use std::os::unix::fs::FileExt;
 use std::path::{Path, PathBuf};
 
 use serde_json::{json, Value};
@@ -200,7 +199,7 @@ fn troca_e_volta() {
     let antes = tudo(&p);
     let r = troca::aplicar(&p, &arquivos, &origem, || {}, &[]).unwrap();
     assert_eq!((ler(&p, "Dados/textos/en.txt").as_str(), ler(&p, "Dados/extra/fonte.ttf").as_str()), ("olá", "fonte"));
-    assert!(troca::inteira(&p, &r) && !p.join("dados").exists());
+    assert!(troca::inteira(&p, &r) && !tudo(&p).iter().any(|(n, _)| n.starts_with("dados")));
     assert_eq!(troca::desfazer(&p).unwrap(), (1, 0));
     assert_eq!(tudo(&p), antes);
     assert!(!p.join(GUARDADOS).exists() && !p.join("Dados/extra").exists());
@@ -290,9 +289,14 @@ fn pasta_loja_e_encaixe() {
     let mut d = vec![0u8; 200];
     d[40..48].copy_from_slice(&[0xbd, 0x04, 0xef, 0xfe, 0, 0, 1, 0]);
     por(&exe, &d);
-    let f = std::fs::File::options().write(true).open(&exe).unwrap();
-    f.write_all_at(&(1u32 << 16 | 2).to_le_bytes(), 48).unwrap();
-    f.write_all_at(&(3u32 << 16).to_le_bytes(), 52).unwrap();
+    let mut f = std::fs::File::options().write(true).open(&exe).unwrap();
+    let mut por = |em: u64, n: u32| {
+        use std::io::{Seek, Write};
+        f.seek(std::io::SeekFrom::Start(em)).unwrap();
+        f.write_all(&n.to_le_bytes()).unwrap();
+    };
+    por(48, 1 << 16 | 2);
+    por(52, 3 << 16);
     assert_eq!(fatos::versoes_do_programa(&exe), ["1.2.3"]);
 
     let itens: Vec<Item> = ["Textos/en.txt", "SOM.dat"].iter().map(|c| Item { caminho: c.to_string(), ..Default::default() }).collect();

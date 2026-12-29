@@ -586,7 +586,7 @@ impl App {
         let p = ui.painter().clone();
         cartao(&p, q);
         let mut mudou = false;
-        for (i, (parte, icone, nome)) in PARTES.into_iter().enumerate() {
+        for (i, (parte, icone, nome)) in PARTES.into_iter().filter(|p| p.0 != Parte::Proton || !cfg!(windows)).enumerate() {
             let b = Rect::from_min_size(q.min + vec2(9.0, 9.0 + i as f32 * 36.0), vec2(202.0, 34.0));
             let r = ui.interact(b, ui.scope_id().with(("parte", i)), Sense::click());
             let ativa = self.ajustes.parte == parte;
@@ -828,6 +828,8 @@ impl App {
                 ("showDownloadSpeedInMegabytes", "Exibir taxas de download em megabytes por segundo", false),
                 ("deleteArchiveFilesAfterExtractionByDefault", "Sempre deletar os arquivos compactados após a extração", false),
             ]);
+            #[cfg(windows)]
+            self.opcoes_de_ligar(ui, l, 5, &[("createStartMenuShortcut", "Criar atalhos na Área de Trabalho e no Menu Iniciar quando o jogo terminar de baixar", true)]);
         });
         quadro(ui, l, "Fontes de download", 16.0, |ui, l| self.fontes_dos_ajustes(ui, l));
     }
@@ -925,8 +927,8 @@ impl App {
                     texto_corrido(ui, l, if sim { "Atualizada sozinha pela Hydra Library" } else { "Não está na Hydra Library: para atualizar, troque o arquivo" }, 12.0, TEXTO_SUAVE);
                 }
                 ui.add_space(16.0);
-                let arquivo = f.lugar.strip_prefix("file://");
-                let lugar = arquivo.map_or(f.lugar.clone(), |c| percent_encoding::percent_decode_str(c).decode_utf8_lossy().into_owned());
+                let arquivo = crate::sistema::do_endereco(&f.lugar);
+                let lugar = arquivo.clone().unwrap_or(f.lugar.clone());
                 if campo_fixo(&mut self.kit, ui, l, if arquivo.is_some() { "Arquivo" } else { "URL da fonte" }, &lugar, "Remover", Some(Icone::Remover), livre) {
                     // O primeiro argumento é "todas": aqui só pode ser falso.
                     self.ajustes.pedir("removeu", motor().pedir("removeDownloadSource", json!([false, f.id])));
@@ -1119,6 +1121,24 @@ impl App {
     }
 
     fn ajustes_de_compatibilidade(&mut self, ui: &mut Ui, l: f32) {
+        #[cfg(windows)]
+        {
+            use crate::nucleo::componentes;
+            quadro(ui, l, "Componentes", 15.0, |ui, l| {
+                let s = componentes::situacao();
+                let q = faixa(ui, l, 42.0);
+                let p = ui.painter().clone();
+                escrever(&p, q.left_top() + vec2(0.0, 11.0), Align2::LEFT_CENTER, "Componentes para jogos", titulo(14.0), TEXTO);
+                let texto = if s.texto.is_empty() { ".NET 4, DirectX, OpenAL, Visual C++ e XNA." } else { s.texto.as_str() };
+                escrever(&p, q.left_top() + vec2(0.0, 32.0), Align2::LEFT_CENTER, texto, corpo(12.0), if s.erro { LARANJA } else { TEXTO_FRACO });
+                let nome = if s.andando { "Instalando" } else { "Instalar" };
+                let w = self.kit.largura_do_botao(&p, nome, false, 13.0);
+                if self.kit.botao(ui, Rect::from_min_size(pos2(q.right() - w, q.center().y - 19.0), vec2(w, 38.0)), "componentes", nome, None, Estilo::Contorno, !s.andando).clicked() {
+                    componentes::pelo_botao();
+                }
+            });
+            ui.add_space(24.0);
+        }
         quadro(ui, l, "Conquistas", 15.0, |ui, l| {
             let t = faixa(ui, l, 20.0);
             escrever(ui.painter(), t.left_center(), Align2::LEFT_CENTER, "DLL mod", titulo(14.0), TEXTO);

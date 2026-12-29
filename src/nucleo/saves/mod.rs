@@ -303,9 +303,10 @@ pub fn texto_do_resultado(como: &str) -> Option<&'static str> {
 }
 
 /// O que as regras dizem que pode voltar para a pasta do jogo.
-fn regras_da_instalacao(titulo: &str) -> Vec<String> {
+/// Onde este jogo pode gravar em cada tipo de pasta.
+fn regras_do_jogo(titulo: &str) -> Value {
     let regras: Value = std::fs::read(motor().pastas.recursos.join("libre/save-rules.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or(Value::Null);
-    regras[titulo]["install"].as_array().into_iter().flatten().filter_map(|r| r.as_str().map(String::from)).collect()
+    regras[titulo].clone()
 }
 
 /// Um padrão de pastas ("saves/**/*.sav") como regra de texto.
@@ -352,9 +353,9 @@ fn padrao(texto: &str) -> Option<regex::Regex> {
     regex::Regex::new(&(r + "$")).ok()
 }
 
-fn com_as_regras(regras: &[String], relativo: &str) -> bool {
+fn com_as_regras(regras: &Value, relativo: &str) -> bool {
     let nome = relativo.replace('\\', "/").to_lowercase();
-    regras.iter().any(|r| [r.clone(), format!("{r}/**")].iter().filter_map(|p| padrao(p)).any(|p| p.is_match(&nome)))
+    regras.as_array().into_iter().flatten().filter_map(Value::as_str).any(|r| [r.to_string(), format!("{r}/**")].iter().filter_map(|p| padrao(p)).any(|p| p.is_match(&nome)))
 }
 
 /// Sincroniza o save de um jogo. `quieto`: sem aviso do sistema. `contar`: cada etapa, em uma frase.
@@ -396,8 +397,8 @@ pub fn sincronizar_jogo(jogo: &Value, fase: Fase, revisao: Option<&str>, quieto:
     };
     let espaco = Espaco::novo(&prefixo);
     let raizes = locais::raizes(jogo, &locais::pastas(jogo), &espaco, &quem.local);
-    let instalacao = raizes.iter().find(|(n, _)| n == "install").map(|(_, p)| p.to_lowercase());
     let achados: Vec<String> = if quem.local.fonte == "manifest" { Vec::new() } else { quem.local.lugares.iter().map(|l| espaco.no_windows(&l.pasta).to_lowercase()).collect() };
+    let emuladores: Vec<String> = locais::dos_emuladores(jogo).iter().map(|p| espaco.no_windows(p).to_lowercase()).collect();
     let regras = std::cell::OnceCell::new();
     let r = drive::preparar_pasta().and_then(|_| {
         sincronizar::sincronizar(&Pedido {
@@ -412,16 +413,22 @@ pub fn sincronizar_jogo(jogo: &Value, fase: Fase, revisao: Option<&str>, quieto:
             fotografar: &|dir, a_mais| {
                 let agora = locais::decidir(jogo, quem.conhecido.as_deref(), false)?;
                 let lista: Vec<PathBuf> = agora.arquivos.into_iter().map(|a| a.0).chain(a_mais.iter().cloned()).collect();
-                wine::escrever_pacote(dir, titulo, &lista, &espaco)
+                let etapa = std::env::temp_dir().join(format!("medusa-registro-{}", util::codigo_novo()));
+                let registro = if agora.registro { locais::do_registro(titulo, &etapa) } else { Ok(None) };
+                let r = registro.and_then(|registro| wine::escrever_pacote(dir, titulo, &lista, &espaco, registro));
+                let _ = std::fs::remove_dir_all(&etapa);
+                r
             },
             neste_pc: &|c| espaco.neste_pc(c),
             permitir: &|tipo, relativo| {
-                // O prefixo é um Windows só deste jogo: nas pastas de usuário dele não há o que estragar.
-                if tipo != "install" {
+                // O prefixo do Proton é um Windows só deste jogo: nas pastas de usuário dele não há o que estragar. No Windows de
+                // verdade, só vai para onde se sabe que este jogo grava.
+                if tipo != "install" && !cfg!(windows) {
                     return true;
                 }
-                let alvo = wine::normal(&format!("{}\\{relativo}", instalacao.as_deref().unwrap_or(""))).to_lowercase();
-                achados.iter().any(|d| alvo == *d || alvo.starts_with(&format!("{d}\\"))) || com_as_regras(regras.get_or_init(|| regras_da_instalacao(titulo)), relativo)
+                let base = raizes.iter().find(|(n, _)| n == tipo).map_or("", |(_, p)| p.as_str());
+                let alvo = wine::normal(&format!("{base}\\{relativo}")).to_lowercase();
+                emuladores.iter().chain(&achados).any(|d| alvo == *d || alvo.starts_with(&format!("{d}\\"))) || com_as_regras(&regras.get_or_init(|| regras_do_jogo(titulo))[tipo], relativo)
             },
             jogo_fechado: &|| Ok(!partidas::aberto(&chave) && !partidas::rodando(jogo)),
             escolher: &|opcoes| perguntar_qual(jogo, opcoes),
@@ -702,8 +709,7 @@ pub fn pelo_botao(p: &Value, fase: Fase) -> Result<Value, String> {
 
 /// Conferência do Drive, nos Ajustes.
 pub fn testar_drive() -> Value {
-    let recursos = &motor().pastas.recursos;
-    let mut linhas: Vec<String> = [("ludusavi/ludusavi", "Ludusavi"), ("libre/rclone", "Rclone")].map(|(a, n)| format!("{} {n}", if recursos.join(a).exists() { "OK" } else { "FALTA" })).into();
+    let mut linhas: Vec<String> = [("ludusavi/ludusavi", "Ludusavi"), ("libre/rclone", "Rclone")].map(|(a, n)| format!("{} {n}", if motor().pastas.ajudante(a).exists() { "OK" } else { "FALTA" })).into();
     if !ligado() {
         linhas.push("Drive desativado nas configurações.".into());
         return json!({ "ok": false, "message": linhas.join(" · ") });

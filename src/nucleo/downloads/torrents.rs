@@ -40,7 +40,7 @@ fn caiu(motivo: &str) {
 }
 
 fn abrir() -> Result<Aberto, String> {
-    let programa = motor().pastas.recursos.join("medusa-downloads/medusa-downloads");
+    let programa = motor().pastas.ajudante("medusa-downloads/medusa-downloads");
     if !programa.exists() {
         return Err("O componente de torrents da Medusa não foi encontrado.".into());
     }

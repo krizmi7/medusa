@@ -46,7 +46,7 @@ pub fn conta() -> PathBuf {
 }
 
 pub fn programa() -> PathBuf {
-    motor().pastas.recursos.join("libre/rclone")
+    motor().pastas.ajudante("libre/rclone")
 }
 
 // ---- o processo ----
@@ -156,7 +156,7 @@ fn abrir() -> Result<(u16, String), String> {
 
 pub fn parar() {
     if let Some(mut a) = ABERTO.lock().unwrap().take() {
-        unsafe { libc::kill(a.filho.id() as i32, libc::SIGTERM) };
+        crate::so::pedir_para_fechar(a.filho.id());
         std::thread::sleep(Duration::from_millis(150));
         if matches!(a.filho.try_wait(), Ok(None)) {
             let _ = a.filho.kill();
@@ -434,15 +434,9 @@ fn renovar_acesso() -> bool {
 
 /// Grava com leitura só para a própria pessoa.
 pub fn gravar_so_minha(arquivo: &Path, dados: &[u8]) -> std::io::Result<()> {
-    use std::os::unix::fs::OpenOptionsExt;
     let parcial = arquivo.with_extension(format!("conf.{}.tmp", util::codigo_novo()));
-    let r = std::fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .mode(0o600)
-        .open(&parcial)
-        .and_then(|mut f| std::io::Write::write_all(&mut f, dados).and_then(|_| f.sync_all()))
-        .and_then(|_| std::fs::rename(&parcial, arquivo));
+    let r = crate::so::gravar_so_minha(&parcial, dados)
+        .and_then(|_| crate::so::renomear(&parcial, arquivo));
     let _ = std::fs::remove_file(&parcial);
     r
 }

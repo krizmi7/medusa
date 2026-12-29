@@ -3,6 +3,9 @@
 //! As telas ficam em telas/ e app.rs; o motor (catálogo, downloads, saves, conquistas, jogos), em nucleo/. Os dados são os
 //! mesmos da Medusa de sempre.
 
+// Sem isto, um terminal abre junto com a janela.
+#![cfg_attr(windows, windows_subsystem = "windows")]
+
 mod app;
 mod avisos;
 mod bandeja;
@@ -17,6 +20,8 @@ mod nucleo;
 mod pastas;
 mod rico;
 mod sistema;
+mod so;
+mod som;
 mod telas;
 mod teste;
 mod tema;
@@ -28,6 +33,7 @@ use std::sync::atomic::Ordering;
 use eframe::egui;
 
 fn main() {
+    #[cfg(target_os = "linux")]
     // A glibc guarda para si a memória das imagens já soltas; assim ela volta ao sistema.
     unsafe {
         libc::mallopt(libc::M_ARENA_MAX, 2);

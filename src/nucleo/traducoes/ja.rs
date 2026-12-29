@@ -3,7 +3,6 @@
 
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::io::Read;
-use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
@@ -30,7 +29,7 @@ fn arquivos(raiz: &Path) -> Vec<Arquivo> {
             let nome = if pasta.is_empty() { so.clone() } else { format!("{pasta}/{so}") };
             if tipo.is_file() {
                 if let Ok(m) = e.metadata() {
-                    lista.push(Arquivo { nome, tamanho: m.len(), mudou: m.mtime() * 1000 + m.mtime_nsec() / 1_000_000 });
+                    lista.push(Arquivo { nome, tamanho: m.len(), mudou: (crate::so::mudou(&m) / 1_000_000) as i64 });
                 }
             } else if tipo.is_dir() && !tem(fora, &so) {
                 faltam.push_back(nome);

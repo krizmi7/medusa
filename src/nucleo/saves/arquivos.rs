@@ -260,7 +260,7 @@ fn conferir_destino(alvo: &str, neste_pc: NestePc) -> Result<bool, String> {
 /// Troca o arquivo de uma vez: ou fica o antigo inteiro, ou o novo inteiro.
 fn trocar(fonte: &Path, alvo: &Path) -> Result<(), String> {
     let parcial = alvo.with_file_name(format!(".hydralivre-{}", util::codigo_novo()));
-    let r = std::fs::copy(fonte, &parcial).and_then(|_| std::fs::File::open(&parcial)?.sync_all()).and_then(|_| std::fs::rename(&parcial, alvo));
+    let r = std::fs::copy(fonte, &parcial).and_then(|_| std::fs::File::options().write(true).open(&parcial)?.sync_all()).and_then(|_| crate::so::renomear(&parcial, alvo));
     if r.is_err() {
         let _ = std::fs::remove_file(&parcial);
     }

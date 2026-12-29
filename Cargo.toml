@@ -6,7 +6,7 @@ license = "MIT"
 description = "Medusa: launcher de jogos local e sem contas"
 
 [dependencies]
-eframe = { version = "0.38", default-features = false, features = ["glow", "wayland", "x11", "system_fonts"] }
+eframe = { version = "0.38", default-features = false, features = ["glow", "system_fonts"] }
 serde = "1"
 serde_json = { version = "1", features = ["preserve_order", "raw_value"] }
 medusa-motor = { path = "motor" }
@@ -18,15 +18,8 @@ ureq = { version = "3", default-features = false, features = ["rustls", "gzip"] 
 sha1_smol = "1"
 sha2 = "0.10"
 percent-encoding = "2"
-ksni = { version = "0.4", default-features = false, features = ["blocking", "zruntime"] }
-notify-rust = { version = "4", default-features = false, features = ["z"] }
-rfd = { version = "0.17", default-features = false, features = ["xdg-portal"] }
-zbus = { version = "5", default-features = false, features = ["async-io", "blocking-api"] }
+rfd = { version = "0.17", default-features = false }
 libc = "0.2"
-wayland-client = "0.31"
-wayland-protocols = { version = "0.32", features = ["client", "staging"] }
-wayland-protocols-wlr = { version = "0.3", features = ["client"] }
-x11rb = { version = "0.13", features = ["randr", "shape", "resource_manager"] }
 leveldb-sys = { version = "2", features = ["snappy"] }
 gilrs = "0.11"
 openh264 = "0.9.10"
@@ -44,6 +37,33 @@ memchr = "2"
 tar = { version = "0.4", default-features = false }
 serde_yaml_ng = "0.10"
 regex = { version = "1", default-features = false, features = ["std", "unicode-case", "unicode-gencat", "unicode-perl"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+eframe = { version = "0.38", default-features = false, features = ["wayland", "x11"] }
+rfd = { version = "0.17", default-features = false, features = ["xdg-portal"] }
+ksni = { version = "0.4", default-features = false, features = ["blocking", "zruntime"] }
+notify-rust = { version = "4", default-features = false, features = ["z"] }
+zbus = { version = "5", default-features = false, features = ["async-io", "blocking-api"] }
+wayland-client = "0.31"
+wayland-protocols = { version = "0.32", features = ["client", "staging"] }
+wayland-protocols-wlr = { version = "0.3", features = ["client"] }
+x11rb = { version = "0.13", features = ["randr", "shape", "resource_manager"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation", "Win32_Globalization", "Win32_Graphics_Gdi", "Win32_Networking_WinSock", "Win32_Security",
+    "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_DataExchange", "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_JobObjects", "Win32_System_LibraryLoader", "Win32_System_Memory", "Win32_System_Power",
+    "Win32_System_ProcessStatus", "Win32_System_Registry", "Win32_System_Threading", "Win32_System_Time",
+    "Win32_Media_Audio", "Win32_UI_HiDpi", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_WindowsAndMessaging",
+] }
+
+[build-dependencies]
+embed-resource = "3"
+
+# O LevelDB com dois consertos para o Windows: caminhos com acento e a abertura do banco (LEIA-ME.md dentro da pasta).
+[patch.crates-io]
+leveldb-sys = { path = "terceiros/leveldb-sys" }
 
 [profile.release]
 opt-level = 3

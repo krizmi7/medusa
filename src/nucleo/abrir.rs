@@ -1,16 +1,19 @@
 //! Abrir um jogo: a janelinha de abertura, os saves e as conquistas antes, e o jogo em si, nativo ou pelo Proton.
 
 use std::collections::{HashMap, HashSet};
-use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
+#[cfg(not(windows))]
 use std::process::Command;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 
-use super::{banco, conquistas, leituras, partidas, processos, proton, saves};
+use super::{banco, conquistas, leituras, partidas, saves};
+#[cfg(not(windows))]
+use super::{processos, proton};
 use crate::motor::{registrar, Aviso, Motor};
+#[cfg(not(windows))]
 use crate::sistema;
 
 #[derive(Clone, Default)]
@@ -245,7 +248,7 @@ fn fazer(motor: &Arc<Motor>, p: &Pedido, chave: &str) -> Result<bool, String> {
     let jogo = banco::pegar(banco::JOGOS, chave);
     let na_biblioteca = jogo.is_object();
 
-    let com_drive = na_biblioteca && do_windows && leituras::ajustes_da_medusa()["drive"] == true;
+    let com_drive = na_biblioteca && (do_windows || cfg!(windows)) && leituras::ajustes_da_medusa()["drive"] == true;
     let varias_versoes = na_biblioteca && banco::pegar("", &format!("medusa.versions:{chave}"))["versions"].as_array().is_some_and(|v| v.len() > 1);
     let conferir = com_drive || varias_versoes || saves::enviando(chave);
     let janela = Janela::abrir(motor, &p.loja, &p.objeto, conferir);
@@ -271,9 +274,13 @@ fn fazer(motor: &Arc<Motor>, p: &Pedido, chave: &str) -> Result<bool, String> {
         }
     }
 
+    #[cfg(not(windows))]
     let preferencias = banco::pegar("", "userPreferences");
+    #[cfg(not(windows))]
     let quer = |campo: &str| preferencias[campo] == true || jogo[campo] == true;
+    #[cfg(not(windows))]
     let mangohud = quer("autoRunMangohud") && proton::tem_mangohud();
+    #[cfg(not(windows))]
     let gamemode = quer("autoRunGamemode") && proton::tem_gamemode();
 
     if na_biblioteca {
@@ -287,17 +294,41 @@ fn fazer(motor: &Arc<Motor>, p: &Pedido, chave: &str) -> Result<bool, String> {
         let chave = chave.to_string();
         std::thread::spawn(move || {
             conquistas::dll::preparar(&chave, &jogo);
+            // Jogo da GOG: a Medusa já precisa estar atendendo quando ele procurar o Galaxy.
+            #[cfg(windows)]
+            conquistas::galaxy::esperar(&chave, &jogo, false);
             let _ = pronto.send(());
         });
         let _ = espera.recv_timeout(Duration::from_secs(16));
     }
+
+    // Os componentes que os jogos costumam pedir (Visual C++, DirectX…), só na primeira vez.
+    #[cfg(windows)]
+    super::componentes::antes_de_jogar(&janela);
 
     // A janela (e o resultado dos saves) fica à vista por um instante antes do jogo abrir.
     std::thread::sleep(Duration::from_millis(if conferir { 1000 } else { 1500 }));
     janela.contar("launching", None);
 
     let opcoes = p.opcoes.as_deref().unwrap_or("");
-    if !do_windows {
+    #[cfg(windows)]
+    {
+        if let Err(e) = super::nativo::abrir(chave, &p.programa, opcoes, na_biblioteca) {
+            janela.fechar();
+            return Err(e);
+        }
+        terminar(motor, janela);
+        Ok(true)
+    }
+    #[cfg(not(windows))]
+    abrir_no_linux(motor, janela, p, chave, &jogo, opcoes, (mangohud, gamemode), &preferencias)
+}
+
+/// Um jogo do Linux abre direto; um do Windows, pelo Proton.
+#[cfg(not(windows))]
+#[allow(clippy::too_many_arguments)]
+fn abrir_no_linux(motor: &Arc<Motor>, janela: Janela, p: &Pedido, chave: &str, jogo: &Value, opcoes: &str, (mangohud, gamemode): (bool, bool), preferencias: &Value) -> Result<bool, String> {
+    if !e_do_windows(&p.programa) {
         if let Err(e) = abrir_nativo(&p.programa, opcoes, mangohud, gamemode) {
             janela.fechar();
             return Err(e);
@@ -309,7 +340,7 @@ fn fazer(motor: &Arc<Motor>, p: &Pedido, chave: &str) -> Result<bool, String> {
     let prefixo = proton::prefixo_do_jogo(&motor.pastas, jogo["winePrefixPath"].as_str().unwrap_or(""), &p.objeto);
     limpar_sobras(motor, &p.objeto, &prefixo);
     let como = proton::ComoAbrir {
-        proton: proton::para_abrir(jogo["protonPath"].as_str().unwrap_or(""), &preferencias),
+        proton: proton::para_abrir(jogo["protonPath"].as_str().unwrap_or(""), preferencias),
         prefixo: Some(prefixo),
         objeto: &p.objeto,
         opcoes,
@@ -364,10 +395,12 @@ pub fn terminar(motor: &Arc<Motor>, janela: Janela) {
     });
 }
 
+#[cfg(not(windows))]
 fn nao_abriu(motor: &Arc<Motor>, rede: bool) {
     motor.mostrar_erro("O jogo não abriu", proton::motivo(rede));
 }
 
+#[cfg(not(windows))]
 fn soltar(c: Comando, programa: &str) -> Result<(), String> {
     let mut comando = Command::new(&c.programa);
     comando.args(&c.args).envs(c.ambiente).current_dir(Path::new(programa).parent().unwrap_or(Path::new("/")));
@@ -376,7 +409,9 @@ fn soltar(c: Comando, programa: &str) -> Result<(), String> {
     Ok(())
 }
 
+#[cfg(not(windows))]
 fn abrir_nativo(programa: &str, opcoes: &str, mangohud: bool, gamemode: bool) -> Result<(), String> {
+    use std::os::unix::fs::PermissionsExt;
     let na_frente: Vec<&str> = [(gamemode, "gamemoderun"), (mangohud, "mangohud")].into_iter().filter(|x| x.0).map(|x| x.1).collect();
     let c = montar_comando(programa, &[], opcoes, &na_frente);
     // Um atalho do sistema (.desktop) é aberto por quem cuida deles; o resto, direto. A permissão de execução se perde em
@@ -394,11 +429,12 @@ fn abrir_nativo(programa: &str, opcoes: &str, mangohud: bool, gamemode: bool) ->
 }
 
 /// Programas do Wine que sobraram da última vez neste prefixo travam a abertura.
+#[cfg(not(windows))]
 fn limpar_sobras(motor: &Motor, objeto: &str, prefixo: &str) {
     if Path::new(prefixo) != proton::prefixo_padrao(&motor.pastas, objeto) {
         return;
     }
-    let mut sobras: Vec<u32> = processos::listar(Path::new("/proc"))
+    let mut sobras: Vec<u32> = processos::abertos()
         .into_iter()
         .filter(|x| x.prefixo.as_deref() == Some(prefixo))
         .filter(|x| {
@@ -412,7 +448,7 @@ fn limpar_sobras(motor: &Motor, objeto: &str, prefixo: &str) {
         registrar(&format!("encerrando sobras do Wine antes de abrir {objeto}: {sobras:?}"));
     }
     for pid in sobras {
-        unsafe { libc::kill(pid as i32, libc::SIGKILL) };
+        crate::so::matar(pid);
     }
 }
 

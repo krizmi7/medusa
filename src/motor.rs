@@ -70,6 +70,12 @@ pub fn motor() -> &'static Arc<Motor> {
     MOTOR.get().expect("motor não iniciado")
 }
 
+/// O motor, se já estiver no ar.
+#[cfg(windows)]
+pub fn se_pronto() -> Option<&'static Arc<Motor>> {
+    MOTOR.get()
+}
+
 pub fn registrar(texto: &str) {
     let agora = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
     let linha = format!("[{agora}] {texto}\n");
@@ -174,12 +180,9 @@ impl Motor {
 /// Reabrir logo depois de fechar: o programa de downloads da vez anterior ainda está saindo. Espera um pouco e, se ele sobrou,
 /// encerra.
 fn esperar_downloads_antigos() {
-    let sobras = || -> Vec<i32> {
-        let processos = std::fs::read_dir("/proc").into_iter().flatten().flatten();
-        processos
-            .filter_map(|p| p.file_name().to_str()?.parse::<i32>().ok())
-            .filter(|pid| std::fs::read_to_string(format!("/proc/{pid}/comm")).is_ok_and(|n| n.trim() == "medusa-download"))
-            .collect()
+    let sobras = || -> Vec<u32> {
+        let nosso = |p: &crate::nucleo::processos::Processo| matches!(p.nome.as_str(), "medusa-download" | "medusa-downloads.exe");
+        crate::nucleo::processos::abertos().iter().filter(|p| p.principal && nosso(p)).map(|p| p.pid).collect()
     };
     for vez in 0..60 {
         let sobras = sobras();
@@ -188,9 +191,9 @@ fn esperar_downloads_antigos() {
         }
         if vez == 40 {
             registrar("o programa de downloads da vez anterior não saiu: encerrando");
-            sobras.iter().for_each(|pid| unsafe {
-                libc::kill(*pid, libc::SIGKILL);
-            });
+            for pid in sobras {
+                crate::so::matar(pid);
+            }
         }
         std::thread::sleep(Duration::from_millis(50));
     }
@@ -205,11 +208,13 @@ fn guardar_como_estava(banco: &std::path::Path) {
     }
     let parcial = banco.with_file_name("hydra-db-antes-do-rust.parcial");
     let copiar = || -> std::io::Result<()> {
+        // Sobra de uma cópia que não terminou.
+        let _ = std::fs::remove_dir_all(&parcial);
         std::fs::create_dir_all(&parcial)?;
         for item in std::fs::read_dir(banco)?.flatten().filter(|i| i.path().is_file() && i.file_name() != "LOCK") {
             std::fs::copy(item.path(), parcial.join(item.file_name()))?;
         }
-        std::fs::rename(&parcial, &copia)
+        crate::so::renomear(&parcial, &copia)
     };
     match copiar() {
         Ok(()) => registrar("cópia dos dados guardada em hydra-db-antes-do-rust"),
@@ -257,11 +262,17 @@ pub fn iniciar(pastas: Pastas) -> Result<Receiver<Aviso>, String> {
     if !crate::teste::separado() {
         esperar_downloads_antigos();
     }
-    // Já com o banco aberto: nenhum outro programa grava nele durante a cópia.
     let banco = motor.pastas.dados.join("hydra-db");
     crate::nucleo::copias::trocar_banco(&motor.pastas.dados);
+    // O Windows não deixa copiar um arquivo aberto para gravação. Esta já é a única Medusa: ninguém mais grava no banco.
+    if cfg!(windows) {
+        guardar_como_estava(&banco);
+    }
     abrir_banco(&banco)?;
-    guardar_como_estava(&banco);
+    // No Linux, já com o banco aberto: nenhum outro programa grava nele durante a cópia.
+    if !cfg!(windows) {
+        guardar_como_estava(&banco);
+    }
     crate::ingles::escolher();
     motor.ligado.store(true, Ordering::SeqCst);
     crate::bandeja::criar();
@@ -316,8 +327,9 @@ pub fn encerrar(reabrir: bool) {
         while motor.janela_viva.load(Ordering::SeqCst) && desde.elapsed() < Duration::from_millis(1500) {
             std::thread::sleep(Duration::from_millis(5));
         }
-        // Tudo já foi gravado. `_exit` termina sem desmontar bibliotecas que outras partes ainda podem estar usando.
-        unsafe { libc::_exit(0) }
+        // Tudo já foi gravado. Termina sem desmontar bibliotecas que outras partes ainda podem estar usando.
+        crate::bandeja::tirar();
+        crate::so::terminar()
     });
 }
 

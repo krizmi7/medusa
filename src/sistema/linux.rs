@@ -1,12 +1,13 @@
-//! O que depende do sistema: abrir pastas e links, diálogos de arquivo, avisos e cópia única.
+//! O Linux: programas, pastas e links, avisos e uma Medusa de cada vez.
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::{mpsc, Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
-use serde_json::{json, Value};
+use serde_json::Value;
 
+use super::CAMINHO;
 use crate::ingles::tr;
 use crate::motor::{registrar, Motor};
 
@@ -26,6 +27,9 @@ pub fn ambiente_original(comando: &mut Command) {
 pub fn abrir_junto(comando: Command) -> std::io::Result<std::process::Child> {
     abrir_junto_com(comando, libc::SIGTERM)
 }
+
+/// Para quem não obedece ao pedido educado.
+pub const FORA: i32 = libc::SIGKILL;
 
 /// `sinal`: como o sistema o encerra. Nem todo programa obedece ao pedido educado.
 pub fn abrir_junto_com(mut comando: Command, sinal: i32) -> std::io::Result<std::process::Child> {
@@ -139,7 +143,7 @@ fn na_lixeira(arquivo: &Path, lixeira: &Path) -> std::io::Result<()> {
         let caminho = percent_encoding::utf8_percent_encode(&arquivo.to_string_lossy(), CAMINHO).to_string();
         let r = f.write_all(format!("[Trash Info]\nPath={caminho}\nDeletionDate={quando}\n").as_bytes()).and_then(|_| {
             let destino = lixeira.join("files").join(&livre);
-            if destino.exists() { Err(std::io::ErrorKind::AlreadyExists.into()) } else { std::fs::rename(arquivo, destino) }
+            if destino.exists() { Err(std::io::ErrorKind::AlreadyExists.into()) } else { crate::so::renomear(arquivo, destino) }
         });
         if r.is_err() {
             let _ = std::fs::remove_file(&recado);
@@ -162,9 +166,6 @@ pub fn mostrar_na_pasta(alvo: &str) -> Result<(), String> {
     abrir(&pasta.to_string_lossy())
 }
 
-pub const CAMINHO: &percent_encoding::AsciiSet =
-    &percent_encoding::CONTROLS.add(b' ').add(b'"').add(b'#').add(b'%').add(b'<').add(b'>').add(b'?').add(b'`').add(b'{').add(b'}');
-
 /// A nova espera esta terminar de fechar: senão ela acharia que já há uma aberta.
 pub fn reabrir(programa: &Path) {
     let mut comando = Command::new(programa);
@@ -173,75 +174,6 @@ pub fn reabrir(programa: &Path) {
 }
 
 const DEPOIS_DE: &str = "MEDUSA_DEPOIS_DE";
-
-// ---- arquivos ------------------------------------------------------------------------------------
-
-fn seletor(args: &Value) -> rfd::FileDialog {
-    let mut seletor = rfd::FileDialog::new();
-    if let Some(titulo) = args["title"].as_str().filter(|t| !t.is_empty()) {
-        seletor = seletor.set_title(tr(titulo));
-    }
-    for filtro in args["filters"].as_array().into_iter().flatten() {
-        // No Linux o nome diferencia maiúsculas: sem isto, "JOGO.EXE" não aparece na lista.
-        let finais: Vec<String> = filtro["extensions"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter_map(Value::as_str)
-            .map(|e| e.trim_start_matches('.'))
-            .flat_map(|e| [e.to_string(), e.to_uppercase()])
-            .collect();
-        if !finais.is_empty() {
-            seletor = seletor.add_filter(filtro["name"].as_str().unwrap_or("Arquivos"), &finais);
-        }
-    }
-    if let Some(inicial) = args["defaultPath"].as_str().filter(|t| !t.is_empty()).map(PathBuf::from) {
-        if inicial.is_dir() {
-            seletor = seletor.set_directory(&inicial);
-        } else {
-            if let Some(pasta) = inicial.parent().filter(|p| p.is_dir()) {
-                seletor = seletor.set_directory(pasta);
-            }
-            if let Some(nome) = inicial.file_name() {
-                seletor = seletor.set_file_name(nome.to_string_lossy());
-            }
-        }
-    }
-    seletor
-}
-
-/// Só nas compilações de teste: o arquivo MEDUSA_ESCOLHA diz o caminho que a pessoa "escolheu".
-fn escolha_de_teste() -> Option<String> {
-    let arquivo = cfg!(debug_assertions).then(|| std::env::var("MEDUSA_ESCOLHA").ok())??;
-    std::fs::read_to_string(arquivo).ok().map(|t| t.trim().to_string()).filter(|t| !t.is_empty())
-}
-
-pub fn escolher(args: &Value) -> Value {
-    if let Some(caminho) = escolha_de_teste() {
-        return json!({ "canceled": false, "filePaths": [caminho] });
-    }
-    let tem = |nome: &str| args["properties"].as_array().is_some_and(|l| l.iter().any(|p| p == nome));
-    let seletor = seletor(args);
-    let escolhidos: Vec<PathBuf> = if tem("openDirectory") {
-        seletor.pick_folder().into_iter().collect()
-    } else if tem("multiSelections") {
-        seletor.pick_files().unwrap_or_default()
-    } else {
-        seletor.pick_file().into_iter().collect()
-    };
-    let lista: Vec<String> = escolhidos.iter().map(|p| p.to_string_lossy().into_owned()).collect();
-    json!({ "canceled": lista.is_empty(), "filePaths": lista })
-}
-
-pub fn salvar(args: &Value) -> Value {
-    if let Some(caminho) = escolha_de_teste() {
-        return json!({ "canceled": false, "filePath": caminho });
-    }
-    match seletor(args).save_file() {
-        Some(caminho) => json!({ "canceled": false, "filePath": caminho.to_string_lossy() }),
-        None => json!({ "canceled": true }),
-    }
-}
 
 // ---- avisos --------------------------------------------------------------------------------------
 
@@ -264,37 +196,9 @@ pub fn notificar(motor: Arc<Motor>, args: &Value) {
     }
 }
 
-/// Impede o descanso de tela enquanto um jogo usa controle ou um download está em andamento.
-pub fn manter_acordado(quem: &'static str, ligado: bool) {
-    static QUEM: Mutex<Vec<&'static str>> = Mutex::new(Vec::new());
-    let ligado = {
-        let mut lista = QUEM.lock().unwrap();
-        let antes = !lista.is_empty();
-        lista.retain(|q| *q != quem);
-        if ligado {
-            lista.push(quem);
-        }
-        if antes == !lista.is_empty() {
-            return;
-        }
-        !antes
-    };
-    // O sistema pode demorar a responder, e quem chama é a conversa com o motor, que não pode parar.
-    static FILA: OnceLock<Mutex<mpsc::Sender<bool>>> = OnceLock::new();
-    let fila = FILA.get_or_init(|| {
-        let (fila, pedidos) = mpsc::channel();
-        std::thread::spawn(move || {
-            let mut pedido = None;
-            while let Ok(ligado) = pedidos.recv() {
-                pedir_para_ficar_acordado(&mut pedido, ligado);
-            }
-        });
-        Mutex::new(fila)
-    });
-    let _ = fila.lock().unwrap().send(ligado);
-}
+pub type Acordado = Option<(zbus::blocking::Connection, u32)>;
 
-fn pedir_para_ficar_acordado(pedido: &mut Option<(zbus::blocking::Connection, u32)>, ligado: bool) {
+pub fn pedir_para_ficar_acordado(pedido: &mut Acordado, ligado: bool) {
     const NOME: &str = "org.freedesktop.ScreenSaver";
     const CAMINHO: &str = "/org/freedesktop/ScreenSaver";
     if ligado && pedido.is_none() {
@@ -320,6 +224,16 @@ const CAMINHO_DBUS: &str = "/org/medusa/launcher/SingleInstance";
 const INTERFACE: &str = "org.SingleInstance.DBus";
 
 struct Recepcao;
+
+/// O nome deste PC na rede.
+pub fn nome_do_pc() -> String {
+    std::fs::read_to_string("/proc/sys/kernel/hostname").unwrap_or_default().trim().to_string()
+}
+
+/// O idioma do sistema, como em "pt_BR.UTF-8".
+pub fn idioma() -> String {
+    ["LC_ALL", "LC_MESSAGES", "LANG"].iter().filter_map(|n| std::env::var(n).ok()).find(|v| !v.is_empty()).unwrap_or_default()
+}
 
 /// Qual Medusa é esta: a versão e a data do arquivo, para notar um arquivo trocado sem mudar a versão.
 fn esta() -> String {

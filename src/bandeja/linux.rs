@@ -3,12 +3,10 @@
 use std::sync::Mutex;
 
 use ksni::blocking::{Handle, TrayMethods};
-use serde_json::Value;
-
+use super::{abrir, recentes};
 use crate::ingles::tr;
 use crate::motor::{motor, registrar};
 use crate::nucleo::abrir::Pedido;
-use crate::nucleo::banco;
 
 struct Icone {
     imagem: Vec<ksni::Icon>,
@@ -38,14 +36,7 @@ impl ksni::Tray for Icone {
         let mut lista = vec![item(&tr("Abrir Medusa"), || motor().mostrar()), ksni::MenuItem::Separator];
         for (nome, pedido) in &self.jogos {
             let pedido = pedido.clone();
-            lista.push(item(nome, move || {
-                let pedido = pedido.clone();
-                std::thread::spawn(move || {
-                    if let Err(e) = crate::nucleo::abrir::abrir_jogo(motor(), &pedido) {
-                        motor().mostrar_erro("O jogo não abriu", &e);
-                    }
-                });
-            }));
+            lista.push(item(nome, move || abrir(pedido.clone())));
         }
         if !self.jogos.is_empty() {
             lista.push(ksni::MenuItem::Separator);
@@ -55,24 +46,10 @@ impl ksni::Tray for Icone {
     }
 }
 
-fn recentes() -> Vec<(String, Pedido)> {
-    let mut jogos: Vec<Value> = banco::todos(banco::JOGOS).into_iter().map(|(_, j)| j).filter(|j| j["isDeleted"] != true && j["executablePath"].is_string() && j["lastTimePlayed"].is_string()).collect();
-    jogos.sort_by(|a, b| b["lastTimePlayed"].as_str().cmp(&a["lastTimePlayed"].as_str()));
-    jogos
-        .iter()
-        .take(6)
-        .map(|j| {
-            let nome = j["title"].as_str().unwrap_or("");
-            let curto = if nome.chars().count() > 18 { format!("{}…", nome.chars().take(18).collect::<String>()) } else { nome.to_string() };
-            (curto, Pedido::do_jogo(j))
-        })
-        .collect()
-}
-
 pub fn criar() {
     // A resposta do sistema pode demorar: não segura a abertura.
     std::thread::spawn(move || {
-        let imagem = image::load_from_memory(include_bytes!("../recursos/icone.png"))
+        let imagem = image::load_from_memory(include_bytes!("../../recursos/icone.png"))
             .map(|foto| {
                 let foto = foto.resize_exact(48, 48, image::imageops::FilterType::Triangle).into_rgba8();
                 let mut data = foto.into_raw();
@@ -98,3 +75,6 @@ pub fn atualizar() {
         }
     });
 }
+
+/// Aqui o ícone some junto com o programa.
+pub fn tirar() {}

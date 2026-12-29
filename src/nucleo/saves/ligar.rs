@@ -147,7 +147,7 @@ fn conectar(id: &str, segredo: &str) -> Result<(), String> {
     // Confere o acesso sem criar nada.
     com(&["lsf", "pessoal:", "--dirs-only"]).map_err(String::from)?;
     drive::parar();
-    std::fs::rename(&nova.0, &conta).map_err(|e| e.to_string())
+    crate::so::renomear(&nova.0, &conta).map_err(|e| e.to_string())
 }
 
 fn mudar(ligado: bool) -> Result<(), String> {
