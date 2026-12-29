@@ -444,7 +444,7 @@ impl App {
             match r {
                 Ok(_) => e.lidas += 1,
                 Err(erro) => {
-                    let nome = arquivo.rsplit('/').next().unwrap_or(&arquivo).to_string();
+                    let nome = crate::nucleo::util::ultimo_nome(&arquivo).to_string();
                     let porque = if erro.contains("already exists") { "essa fonte já foi importada.".into() } else { erro_limpo(&erro) };
                     e.erros_das_fontes.push(format!("{nome}: {porque}"));
                 }
@@ -1330,7 +1330,7 @@ impl App {
             }
             false
         });
-        let soltos: Vec<String> = tela.input(|i| i.raw.dropped_files.iter().map(|a| a.path().to_string_lossy().into_owned()).filter(|c| c.starts_with('/')).collect());
+        let soltos: Vec<String> = tela.input(|i| i.raw.dropped_files.iter().map(|a| a.path().to_string_lossy().into_owned()).filter(|c| std::path::Path::new(c).is_absolute()).collect());
         if !soltos.is_empty() && !lendo {
             self.ajustes.erros_das_fontes.clear();
             self.ajustes.a_ler.extend(soltos);

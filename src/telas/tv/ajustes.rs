@@ -178,7 +178,7 @@ impl App {
         }
         let alto = 40.0 * px;
         let l1 = largura_do_botao(ui.painter(), m, alto, "Adicionar pasta", true);
-        let nome = |p: &str| p.trim_end_matches('/').rsplit('/').next().unwrap_or(p).to_string();
+        let nome = |p: &str| crate::nucleo::util::ultimo_nome(p).to_string();
         let nomes: Vec<String> = pastas.iter().map(|p| nome(p)).collect();
         let textos: Vec<&str> = nomes.iter().map(String::as_str).collect();
         self.tv_lista(ui, tv, m, "pasta-padrao", Rect::from_min_size(pos2(c.x, c.y), vec2(c.l - l1 - 12.0 * d, alto)), None, &textos, 0, LINHAS);

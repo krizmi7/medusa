@@ -50,7 +50,7 @@ fn main() {
         _ => {}
     }
     teste::ler_argumentos();
-    let lugar = if teste::separado() { sistema::Lugar::Livre(None) } else { sistema::tomar_lugar() };
+    let lugar = if teste::separado() || teste::com_roteiro() { sistema::Lugar::Livre(None) } else { sistema::tomar_lugar() };
     let _lugar = match lugar {
         sistema::Lugar::Livre(ligacao) => ligacao,
         sistema::Lugar::Entregue => return,

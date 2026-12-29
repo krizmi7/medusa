@@ -5,6 +5,8 @@ CMAKE_TOOLCHAIN_FILE = { value = "embalar/leveldb.cmake", relative = true }
 CMAKE_TOOLCHAIN_FILE_x86_64_pc_windows_gnu = { value = "embalar/leveldb-windows.cmake", relative = true }
 CC_x86_64_pc_windows_gnu = "x86_64-w64-mingw32-gcc-win32"
 CXX_x86_64_pc_windows_gnu = "x86_64-w64-mingw32-g++-win32"
+# A biblioteca do C++ entra uma vez só, dentro do programa (terceiros/leveldb-sys/src/build.rs).
+CXXSTDLIB_x86_64_pc_windows_gnu = ""
 
 [target.x86_64-pc-windows-gnu]
 linker = "x86_64-w64-mingw32-g++-win32"

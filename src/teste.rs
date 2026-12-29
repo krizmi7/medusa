@@ -492,6 +492,11 @@ fn memoria(nome: &str) -> String {
     format!("memória, {nome}: {total:.0} MB:{texto}")
 }
 
+/// Só na versão de desenvolvimento: um roteiro roda ao lado de outra Medusa aberta, sem chamá-la nem fechá-la.
+pub fn com_roteiro() -> bool {
+    cfg!(debug_assertions) && std::env::var_os("MEDUSA_ROTEIRO").is_some()
+}
+
 /// Segue um roteiro (MEDUSA_ROTEIRO=<arquivo>): em cada linha, os segundos a esperar, o canal e os argumentos.
 pub fn roteiro() {
     let Some(texto) = std::env::var("MEDUSA_ROTEIRO").ok().and_then(|a| std::fs::read_to_string(a).ok()) else { return };
@@ -510,6 +515,14 @@ pub fn roteiro() {
             let (meio, uri) = (a[0].as_i64().unwrap_or(-1), a[1].as_str().unwrap_or(""));
             let daqui = crate::nucleo::downloads::links(&serde_json::json!({ "downloader": meio, "uri": uri }), &|| true);
             eprintln!("LINKS {meio} {uri}: {daqui:?}");
+            continue;
+        }
+        if canal == "sair" {
+            eprintln!("ROTEIRO fim");
+            return crate::motor::motor().sair();
+        }
+        if canal == "memoria" {
+            eprintln!("{}", memoria(args));
             continue;
         }
         if canal == "limpar" {

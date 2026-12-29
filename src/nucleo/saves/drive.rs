@@ -474,6 +474,10 @@ pub fn preparar_pasta() -> Result<(), String> {
 
 /// "pessoal:Pasta/a/b" vira ("pessoal:Pasta/a", "b"); um caminho deste PC, a pasta e o arquivo.
 fn separar(alvo: &str) -> (String, String) {
+    // C:\Pasta\arquivo
+    if let Some((pasta, nome)) = alvo.rsplit_once('\\').filter(|_| cfg!(windows) && !e_envio(alvo)) {
+        return (format!("{pasta}\\"), nome.into());
+    }
     match alvo.rsplit_once('/') {
         Some((pasta, nome)) => (if pasta.is_empty() { "/".into() } else { pasta.into() }, nome.into()),
         None => alvo.split_once(':').map_or((".".into(), alvo.into()), |(c, nome)| (format!("{c}:"), nome.into())),
@@ -617,6 +621,8 @@ mod testes {
     #[test]
     fn miudezas() {
         assert_eq!((base64(b"hl:a"), base64(b"hl:ab"), base64(b"hl:abc")), ("aGw6YQ==".into(), "aGw6YWI=".into(), "aGw6YWJj".into()));
+        #[cfg(windows)]
+        assert_eq!(separar("C:\\Pasta ç\\a.json"), ("C:\\Pasta ç\\".into(), "a.json".into()));
         assert_eq!(separar("pessoal:Medusa Launcher/PERFIL.json"), ("pessoal:Medusa Launcher".into(), "PERFIL.json".into()));
         assert_eq!(separar("pessoal:x"), ("pessoal:".into(), "x".into()));
         assert_eq!(separar("/tmp/a"), ("/tmp".into(), "a".into()));

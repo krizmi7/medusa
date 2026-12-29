@@ -170,6 +170,7 @@ mod windows {
             }
             CloseHandle(retrato);
             meus.into_iter()
+                .filter(|(_, nome)| !nome.eq_ignore_ascii_case("conhost.exe"))
                 .map(|(pid, nome)| {
                     let h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
                     let mut m: PROCESS_MEMORY_COUNTERS_EX = std::mem::zeroed();

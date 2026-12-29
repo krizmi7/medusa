@@ -73,6 +73,12 @@ pub fn juntar(pasta: &str, nome: &str) -> String {
     simplificar(&inteiro, cfg!(windows))
 }
 
+/// O último pedaço de um caminho. Num disco inteiro ("D:\\"), o próprio caminho.
+pub fn ultimo_nome(caminho: &str) -> &str {
+    let barra = |c: char| c == '/' || cfg!(windows) && c == '\\';
+    caminho.trim_end_matches(barra).rsplit(barra).next().filter(|n| !n.is_empty() && !(cfg!(windows) && n.ends_with(':'))).unwrap_or(caminho)
+}
+
 fn simplificar(inteiro: &str, do_windows: bool) -> String {
     let barra = |c: char| c == '/' || do_windows && c == '\\';
     let b = inteiro.as_bytes();
@@ -166,6 +172,13 @@ pub fn instante_de(v: &serde_json::Value) -> i64 {
 #[cfg(test)]
 mod testes {
     use super::*;
+
+    #[test]
+    fn nome_no_fim_do_caminho() {
+        assert_eq!((ultimo_nome("/a/b c/"), ultimo_nome("/")), ("b c", "/"));
+        #[cfg(windows)]
+        assert_eq!((ultimo_nome("C:\\a\\b.json"), ultimo_nome("D:\\"), ultimo_nome("D:/x/y")), ("b.json", "D:\\", "y"));
+    }
 
     #[test]
     fn datas() {

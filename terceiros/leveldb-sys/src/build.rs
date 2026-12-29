@@ -94,6 +94,13 @@ fn main() {
     let target = env::var("TARGET").unwrap();
     if target.contains("apple") || target.contains("freebsd") {
         println!("cargo:rustc-link-lib=c++");
+    } else if target.contains("windows-gnu") {
+        // Dentro do programa, para ele não precisar da libstdc++-6.dll ao lado.
+        let gcc = env::var("CXX_x86_64_pc_windows_gnu").unwrap_or_else(|_| "x86_64-w64-mingw32-g++".into());
+        let saida = std::process::Command::new(gcc).arg("-print-file-name=libstdc++.a").output().expect("sem o g++ do MinGW");
+        let arquivo = PathBuf::from(String::from_utf8_lossy(&saida.stdout).trim());
+        println!("cargo:rustc-link-search=native={}", arquivo.parent().unwrap().display());
+        println!("cargo:rustc-link-lib=static=stdc++");
     } else if target.contains("gnu") || target.contains("netbsd") || target.contains("openbsd") {
         println!("cargo:rustc-link-lib=stdc++");
     } else if target.contains("musl") {

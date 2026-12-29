@@ -108,7 +108,7 @@ pub fn instalados_desde(desde: u64) -> Vec<String> {
             }
             let Some(este) = abrir(raiz, &format!("{LUGAR}\\{}", do_largo(&nome)), KEY_READ | visao) else { continue };
             let pastas = ["Inno Setup: App Path", "InstallLocation"].iter().filter_map(|n| texto_de(&este, n));
-            saida.extend(pastas.map(|p| p.trim().trim_matches('"').to_string()).filter(|p| !p.is_empty()));
+            saida.extend(pastas.map(|p| p.trim().trim_matches('"').to_string()).filter(|p| !p.is_empty()).map(|p| crate::nucleo::util::juntar(&p, "")));
         }
     }
     saida
@@ -126,7 +126,7 @@ mod testes {
         apagar_valor(PESSOA, LUGAR, "nome").unwrap();
         apagar_valor(PESSOA, LUGAR, "nome").unwrap();
         assert_eq!(ler(PESSOA, LUGAR, "nome"), None);
-        gravar(PESSOA, "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\MedusaTeste", "InstallLocation", "\"C:\\Jogos\\Um\"").unwrap();
+        gravar(PESSOA, "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\MedusaTeste", "InstallLocation", "\"C:\\Jogos\\Dois\\..\\Um\"").unwrap();
         assert!(instalados_desde(1_700_000_000).contains(&"C:\\Jogos\\Um".to_string()));
         assert!(instalados_desde(9_700_000_000).is_empty());
         apagar_valor(PESSOA, "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\MedusaTeste", "InstallLocation").unwrap();

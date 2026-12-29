@@ -320,7 +320,7 @@ impl App {
         let letra = |n: f32| corpo(n * m.px);
         let e = 17.0 * d;
         let mut y = q.top() + e + 9.5 * m.px;
-        let nome = pasta.trim_end_matches('/').rsplit('/').next().filter(|n| !n.is_empty()).unwrap_or(pasta);
+        let nome = crate::nucleo::util::ultimo_nome(pasta);
         self.kit.icone(&p, Icone::PPasta, pos2(q.left() + e + 10.0 * m.px, y), 20.0 * m.px, TEXTO_SUAVE);
         let x = q.left() + e + 20.0 * m.px + 8.0 * d;
         let g = compor(&p, nome, medio(14.0 * m.px), TEXTO_SUAVE, q.right() - 40.0 * d - x, 1);
