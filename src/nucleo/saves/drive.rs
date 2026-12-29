@@ -232,7 +232,7 @@ pub fn linha(args: &[String]) -> Result<String, Falha> {
 fn so_o_teste(args: &[String]) -> Result<(), Falha> {
     let le = match args.first().map(String::as_str) {
         Some("lsjson" | "lsf" | "cat" | "version") => true,
-        Some("copy" | "copyto") => args.get(2).is_some_and(|p| !e_envio(p) || p.contains("/medusa-conferencia-teste-")),
+        Some("copy" | "copyto") => args.get(2).is_some_and(|p| !e_envio(p) || p.contains("/jogo-medusa-conferencia-teste-")),
         _ => false,
     };
     if le || !crate::teste::copia() { Ok(()) } else { Err(Falha::nova("cópia de teste: nada é gravado no Drive")) }

@@ -267,7 +267,7 @@ pub fn escrever_pacote(pasta: &Path, titulo: &str, arquivos: &[PathBuf], espaco:
     }
     std::fs::create_dir_all(&destino).map_err(|e| e.to_string())?;
     let codigo = match registro {
-        Some((arquivo, codigo)) => std::fs::copy(arquivo, destino.join("registry.yaml")).map(|_| json!(codigo)).map_err(|e| e.to_string())?,
+        Some((arquivo, codigo)) => std::fs::copy(&arquivo, destino.join(arquivo.file_name().unwrap_or("registry.reg".as_ref()))).map(|_| json!(codigo)).map_err(|e| e.to_string())?,
         None => Value::Null,
     };
     // JSON também é YAML: o Ludusavi e a Medusa do Windows leem os dois.

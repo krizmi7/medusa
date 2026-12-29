@@ -279,6 +279,9 @@ pub fn aplicar(
     if plano.arquivos.is_empty() {
         return Err("O backup não contém arquivos que possam ser aplicados automaticamente.".into());
     }
+    if crate::teste::copia() && plano.arquivos.iter().any(|a| !a.destino.contains("Medusa Conferencia Teste")) {
+        return Err("cópia de teste: os saves de verdade não são mudados".into());
+    }
     struct Mudanca<'a> {
         arquivo: &'a Arquivo,
         antes: Option<String>,

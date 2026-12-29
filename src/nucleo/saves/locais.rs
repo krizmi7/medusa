@@ -323,10 +323,10 @@ pub fn do_registro(titulo: &str, pasta: &Path) -> Result<Option<(PathBuf, String
     c.output().map_err(|e| e.to_string())?;
     for dir in std::fs::read_dir(pasta).into_iter().flatten().flatten().map(|e| e.path()) {
         let mapa: Value = std::fs::read_to_string(dir.join("mapping.yaml")).ok().and_then(|t| serde_yaml_ng::from_str(&t).ok()).unwrap_or(Value::Null);
-        if let (Some(codigo), arquivo) = (mapa["backups"][0]["registry"]["hash"].as_str(), dir.join("registry.yaml")) {
-            if arquivo.is_file() {
-                return Ok(Some((arquivo, codigo.into())));
-            }
+        // O nome depende da versão do Ludusavi.
+        let arquivo = ["registry.reg", "registry.yaml"].map(|n| dir.join(n)).into_iter().find(|a| a.is_file());
+        if let (Some(codigo), Some(arquivo)) = (mapa["backups"][0]["registry"]["hash"].as_str(), arquivo) {
+            return Ok(Some((arquivo, codigo.into())));
         }
     }
     Err("O Ludusavi não conseguiu ler todos os saves.".into())
