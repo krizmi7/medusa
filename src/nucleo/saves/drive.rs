@@ -196,6 +196,7 @@ fn chamar(comando: &str, corpo: &Value) -> Resposta {
 
 /// O pedido, com novas tentativas. `sozinho`: o mesmo pedido como linha de comando, se o processo não abrir.
 fn pedir(comando: &str, corpo: Value, sozinho: &[String]) -> Result<Value, Falha> {
+    so_o_teste(sozinho)?;
     if SEM_ELE_ATE.lock().unwrap().is_none_or(|ate| Instant::now() > ate) {
         let mut vez = 1;
         loop {
@@ -227,7 +228,18 @@ pub fn linha(args: &[String]) -> Result<String, Falha> {
     linha_com(&conta(), args)
 }
 
+/// Com uma cópia dos dados (só no desenvolvimento), o Drive da pessoa é só lido: nada é gravado fora da pasta do jogo de teste.
+fn so_o_teste(args: &[String]) -> Result<(), Falha> {
+    let le = match args.first().map(String::as_str) {
+        Some("lsjson" | "lsf" | "cat" | "version") => true,
+        Some("copy" | "copyto") => args.get(2).is_some_and(|p| !e_envio(p) || p.contains("/medusa-conferencia-teste-")),
+        _ => false,
+    };
+    if le || !crate::teste::copia() { Ok(()) } else { Err(Falha::nova("cópia de teste: nada é gravado no Drive")) }
+}
+
 pub fn linha_com(conta: &Path, args: &[String]) -> Result<String, Falha> {
+    so_o_teste(args)?;
     let mut c = Command::new(programa());
     c.args(args).arg("--config").arg(conta);
     c.args(["--retries", "3", "--retries-sleep", "3s", "--low-level-retries", "5", "--contimeout", "15s", "--timeout", "60s"]).stdin(Stdio::null());
