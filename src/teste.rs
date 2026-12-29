@@ -27,7 +27,7 @@ pub fn separado() -> bool {
 
 /// Com outra Medusa aberta, o passeio não a fecha nem encosta nos dados dela: usa uma casa vazia, apagada no fim.
 fn separar() {
-    if !std::env::args().any(|a| a == "--teste") || !crate::sistema::ha_outra() {
+    if !std::env::args().any(|a| a == "--teste") || copia() || !crate::sistema::ha_outra() {
         return;
     }
     let casa = std::env::temp_dir().join(format!("medusa-passeio-{}", std::process::id()));
@@ -497,6 +497,11 @@ pub fn com_roteiro() -> bool {
     cfg!(debug_assertions) && std::env::var_os("MEDUSA_ROTEIRO").is_some()
 }
 
+/// Só na versão de desenvolvimento: os dados são uma cópia dos de outra Medusa, e os downloads dela não continuam aqui.
+pub fn copia() -> bool {
+    cfg!(debug_assertions) && std::env::var_os("MEDUSA_COPIA").is_some()
+}
+
 /// Segue um roteiro (MEDUSA_ROTEIRO=<arquivo>): em cada linha, os segundos a esperar, o canal e os argumentos.
 pub fn roteiro() {
     let Some(texto) = std::env::var("MEDUSA_ROTEIRO").ok().and_then(|a| std::fs::read_to_string(a).ok()) else { return };
@@ -521,6 +526,11 @@ pub fn roteiro() {
             eprintln!("ROTEIRO fim");
             return crate::motor::motor().sair();
         }
+        if canal == "jogar" {
+            crate::nucleo::abrir::pelo_atalho(crate::motor::motor(), args);
+            eprintln!("ROTEIRO jogar {args}");
+            continue;
+        }
         if canal == "memoria" {
             eprintln!("{}", memoria(args));
             continue;
@@ -541,8 +551,9 @@ pub fn roteiro() {
             });
             continue;
         }
+        let antes = Instant::now();
         let r = crate::motor::motor().esperar(canal, serde_json::from_str(args).unwrap_or_default());
-        eprintln!("ROTEIRO {canal}: {}", format!("{r:?}").chars().take(1200).collect::<String>());
+        eprintln!("ROTEIRO {canal} ({} ms): {}", antes.elapsed().as_millis(), format!("{r:?}").chars().take(1200).collect::<String>());
     }
     eprintln!("ROTEIRO fim");
 }

@@ -208,7 +208,8 @@ pub fn com_selo(mut itens: Vec<Value>) -> Vec<Value> {
     for (item, id) in itens.iter_mut().zip(&ids) {
         item["linuxSupport"] = json!(dados.read().unwrap().nivel(id));
     }
-    if rede::conectado() {
+    // No Windows o selo não aparece: nada a perguntar.
+    if !cfg!(windows) && rede::conectado() {
         std::thread::spawn(move || {
             if relatos(&ids) > 0 {
                 mudou();

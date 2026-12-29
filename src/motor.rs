@@ -259,7 +259,7 @@ pub fn iniciar(pastas: Pastas) -> Result<Receiver<Aviso>, String> {
     registrar(&format!("Medusa {}, dados em {}", env!("CARGO_PKG_VERSION"), motor.pastas.dados.display()));
 
     // No passeio ao lado de outra Medusa, o programa de downloads é o dela.
-    if !crate::teste::separado() {
+    if !crate::teste::separado() && !crate::teste::copia() {
         esperar_downloads_antigos();
     }
     let banco = motor.pastas.dados.join("hydra-db");
@@ -278,7 +278,10 @@ pub fn iniciar(pastas: Pastas) -> Result<Receiver<Aviso>, String> {
     crate::bandeja::criar();
     crate::nucleo::partidas::vigiar(motor.clone());
     crate::nucleo::rede::vigiar(motor.clone());
-    crate::nucleo::downloads::vigiar(motor.clone());
+    // Numa cópia de teste, os downloads são da Medusa de verdade.
+    if !crate::teste::copia() {
+        crate::nucleo::downloads::vigiar(motor.clone());
+    }
     saves::vigiar();
     crate::nucleo::conta::vigiar();
     crate::nucleo::conquistas::vigia::vigiar(motor.clone());

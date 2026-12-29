@@ -269,7 +269,7 @@ impl Problema {
 static SINAIS: LazyLock<Vec<(Problema, Regex)>> = LazyLock::new(|| {
     [
         // Antes do 401: a renovação recusada também costuma citar o código.
-        (Problema::Reconectar, r"invalid_grant|unauthorized_client|invalid_client|deleted_client|empty token found|expired or revoked|couldn't fetch token|maybe token expired"),
+        (Problema::Reconectar, r"invalid_grant|unauthorized_client|invalid_client|deleted_client|empty token found|expired or revoked|couldn't fetch token|maybe token expired|didn't find section in config"),
         (Problema::Cheio, r"storageQuotaExceeded|storage quota has been exceeded"),
         (Problema::Limite, r"rateLimitExceeded|userRateLimitExceeded|quotaExceeded|Error 429|too many requests"),
         (Problema::Acesso, r"Error 401|authError|invalid authentication credentials|invalid credentials"),

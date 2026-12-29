@@ -740,13 +740,14 @@ pub fn testar_drive() -> Value {
 
 pub fn vigiar() {
     let _ = std::thread::Builder::new().name("saves".into()).spawn(|| {
-        let mut ultima = Instant::now() - Duration::from_secs(14 * 60 + 40);
+        // Uma hora no futuro, e não "agora menos 15 minutos": no Windows, isso não existe com o PC recém-ligado.
+        let mut proxima = Instant::now() + Duration::from_secs(20);
         while !motor().saindo.load(Ordering::SeqCst) {
             std::thread::sleep(Duration::from_secs(5));
             drive::fechar_se_parado();
             // De tempos em tempos (e logo depois de abrir), o que não subiu tenta de novo.
-            if ultima.elapsed() > Duration::from_secs(15 * 60) {
-                ultima = Instant::now();
+            if Instant::now() > proxima {
+                proxima = Instant::now() + Duration::from_secs(15 * 60);
                 enviar_pendentes();
             }
         }

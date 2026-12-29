@@ -5,7 +5,6 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock, Mutex};
 use std::time::{Duration, Instant, SystemTime};
 
-use regex::bytes::Regex as RegexBytes;
 use regex::{Regex, RegexBuilder};
 use serde_json::Value;
 use sha2::Digest;
@@ -86,7 +85,7 @@ fn bits(d: &[u8]) -> Option<u8> {
 }
 
 fn contem(d: &[u8], procurado: &[u8]) -> bool {
-    RegexBytes::new(&format!("(?-u){}", procurado.iter().map(|b| format!("\\x{b:02x}")).collect::<String>())).is_ok_and(|r| r.is_match(d))
+    memchr::memmem::find(d, procurado).is_some()
 }
 
 /// Emuladores como CODEX e RUNE copiam a assinatura da Valve para passar pela original: neles, o resumo do arquivo não
