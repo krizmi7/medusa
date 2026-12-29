@@ -277,6 +277,11 @@ fn opcao(ui: &mut Ui, l: f32, id: impl std::hash::Hash + std::fmt::Debug, nome: 
 
 impl App {
     pub fn acompanhar_traducao(&mut self, loja: &str, objeto: &str, meu: Option<&Jogo>, nome: &str) {
+        // As traduções são para português: em inglês, a parte delas não aparece.
+        if crate::ingles::ligado() {
+            self.jogo.traducao = Default::default();
+            return;
+        }
         if !self.jogo.ficha_pronta() || nome.is_empty() {
             return;
         }

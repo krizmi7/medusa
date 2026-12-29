@@ -258,7 +258,7 @@ impl Pincel {
         let montar = |partes: Vec<(String, TextFormat)>, largura: f32| {
             let mut job = LayoutJob::default();
             for (texto, formato) in partes {
-                job.append(&texto, 0.0, formato);
+                job.append(&tema::tr(&texto), 0.0, formato);
             }
             job.wrap = egui::text::TextWrapping { max_width: largura, max_rows: 1, break_anywhere: true, overflow_character: Some('…') };
             p.layout_job(job)

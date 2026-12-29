@@ -20,7 +20,7 @@ enum Parte {
 
 fn porcento(parte: f32) -> String {
     let t = format!("{:.1}", parte * 100.0).replace('.', ",");
-    format!("{}%", t.strip_suffix(",0").unwrap_or(&t))
+    format!("{}%", crate::ingles::numero(t.strip_suffix(",0").unwrap_or(&t).into()))
 }
 
 impl App {

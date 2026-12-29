@@ -292,7 +292,7 @@ impl App {
     pub fn abrir_versoes_para_baixar(&mut self, loja: &str, objeto: &str, titulo: &str, opcoes: Vec<Opcao>, como_versao: bool) {
         let meu = self.achar(loja, objeto);
         let pasta = self.preferencias["downloadsPath"].as_str().unwrap_or("").to_string();
-        let traducao = (!opcoes.is_empty()).then(|| {
+        let traducao = (!opcoes.is_empty() && !crate::ingles::ligado()).then(|| {
             let lista: Vec<Value> = opcoes.iter().map(|o| json!({ "id": o.id, "title": o.titulo, "source": o.fonte })).collect();
             motor().api("post", "/local/translations/downloads", json!({ "shop": loja, "objectId": objeto, "title": titulo, "languages": self.jogo.ficha.idiomas_cru, "downloads": lista }))
         });
@@ -629,7 +629,7 @@ impl App {
         self.kit.icone(&p, Icone::Pilha, c, 26.0, VERDE);
         escrever(&p, c + vec2(0.0, 60.0), Align2::CENTER_CENTER, if e.como_versao { "Nenhuma fonte oferece este jogo" } else { "Nenhuma fonte encontrada para este jogo" }, titulo_forte(18.0), TEXTO);
         let texto = if e.tem_fontes { "As fontes de download que você adicionou não têm versões deste jogo agora. Adicione outra fonte ou volte mais tarde." } else { "Você ainda não adicionou fontes de download. Adicione uma para ver as versões disponíveis." };
-        let mut texto = egui::text::LayoutJob::simple(texto.into(), corpo(13.0), TEXTO_FRACO, 440.0);
+        let mut texto = egui::text::LayoutJob::simple(tr(texto).into_owned(), corpo(13.0), TEXTO_FRACO, 440.0);
         texto.halign = egui::Align::Center;
         p.galley(c + vec2(0.0, 80.0), p.layout_job(texto), TEXTO_FRACO);
         let nome = if e.tem_fontes { "Gerenciar fontes" } else { "Adicionar fonte" };
@@ -735,7 +735,8 @@ impl App {
             }
         }
 
-        let b = Rect::from_min_size(pos2(q.right() - 15.0 - 93.0, q.center().y - 4.0), vec2(93.0, 32.0));
+        let w = 37.0 + medir(&p, "Baixar", negrito(12.5)).x + 15.0;
+        let b = Rect::from_min_size(pos2(q.right() - 15.0 - w, q.center().y - 4.0), vec2(w, 32.0));
         let b = if v.opcao.data > 0 { b } else { b.translate(vec2(0.0, -12.0)) };
         if v.opcao.data > 0 {
             escrever(&p, pos2(q.right() - 15.0, q.center().y - 20.0), Align2::RIGHT_CENTER, &dia_por_extenso(v.opcao.data), corpo(11.5), TEXTO_FRACO);
@@ -745,7 +746,7 @@ impl App {
         self.kit.icone(&p, Icone::Baixar, b.left_center() + vec2(22.0, 0.0), 15.0, tinta);
         escrever(&p, b.left_center() + vec2(37.0, 0.0), Align2::LEFT_CENTER, "Baixar", negrito(12.5), tinta);
         mao(&r, true);
-        let r = r.on_hover_text_at_pointer(if dica.is_empty() { v.opcao.titulo.clone() } else { dica });
+        let r = r.dica(if dica.is_empty() { v.opcao.titulo.clone() } else { dica });
         r.clicked()
     }
 
@@ -794,7 +795,7 @@ impl App {
                         escrever(&p, c.center(), Align2::CENTER_CENTER, "Recomendado", corpo(10.0), TEXTO);
                     }
                     mao(&r, pode);
-                    let r = r.on_hover_text(dica);
+                    let r = r.dica(dica);
                     if r.clicked() {
                         if *situacao == Situacao::SemConta { e.explicar_debrid = true } else { e.meio = Some(*meio) }
                     }

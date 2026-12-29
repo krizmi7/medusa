@@ -360,7 +360,7 @@ impl App {
         if t.foco {
             p.rect_stroke(c.expand(2.5), (10.0 * d) as u8, Stroke::new(3.0, TEXTO), StrokeKind::Outside);
         }
-        let g = p.layout_no_wrap("Escolher outra pasta".into(), corpo(14.0 * m.px), TEXTO_SUAVE);
+        let g = p.layout_no_wrap(crate::ingles::tr("Escolher outra pasta").into_owned(), corpo(14.0 * m.px), TEXTO_SUAVE);
         let ix = c.center().x - (g.size().x + 34.0 * d) / 2.0;
         self.kit.icone(&p, Icone::PMaisCirculo, pos2(ix + 12.0 * d, c.center().y), 24.0 * d, TEXTO_SUAVE);
         p.galley(pos2(ix + 34.0 * d, c.center().y - g.size().y / 2.0), g, TEXTO_SUAVE);

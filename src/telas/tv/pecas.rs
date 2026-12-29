@@ -69,7 +69,7 @@ pub fn artes_de_fundo(j: &Jogo) -> Vec<String> {
 /// Texto grande, com a altura de linha apertada dos títulos.
 pub fn titulao(p: &egui::Painter, texto: &str, tamanho: f32, largura: f32, linhas: usize, altura: f32, vao: f32) -> std::sync::Arc<egui::Galley> {
     let formato = TextFormat { font_id: titulo_forte(tamanho), color: TEXTO, extra_letter_spacing: vao, line_height: Some(tamanho * altura), ..Default::default() };
-    let mut trabalho = LayoutJob::single_section(texto.to_string(), formato);
+    let mut trabalho = LayoutJob::single_section(tr(texto).into_owned(), formato);
     trabalho.wrap = TextWrapping { max_width: largura, max_rows: linhas, break_anywhere: false, overflow_character: Some('…') };
     p.layout_job(trabalho)
 }
@@ -77,7 +77,7 @@ pub fn titulao(p: &egui::Painter, texto: &str, tamanho: f32, largura: f32, linha
 /// Texto corrido com altura de linha escolhida.
 pub fn paragrafo(p: &egui::Painter, texto: &str, letra: egui::FontId, cor: Color32, largura: f32, linhas: usize, altura: f32) -> std::sync::Arc<egui::Galley> {
     let tamanho = letra.size;
-    let mut trabalho = LayoutJob::single_section(texto.to_string(), TextFormat { font_id: letra, color: cor, line_height: Some(tamanho * altura), ..Default::default() });
+    let mut trabalho = LayoutJob::single_section(tr(texto).into_owned(), TextFormat { font_id: letra, color: cor, line_height: Some(tamanho * altura), ..Default::default() });
     trabalho.wrap = TextWrapping { max_width: largura, max_rows: linhas, break_anywhere: false, overflow_character: Some('…') };
     p.layout_job(trabalho)
 }
@@ -214,7 +214,7 @@ impl App {
             .id(interno)
             .font(corpo(letra))
             .text_color(TEXTO)
-            .hint_text(egui::RichText::new(dica).font(corpo(letra)).color(TEXTO_FRACO))
+            .hint_text(egui::RichText::new(crate::ingles::tr(dica)).font(corpo(letra)).color(TEXTO_FRACO))
             .frame(egui::Frame::NONE)
             .margin(egui::Margin::ZERO)
             .align(Align2::LEFT_CENTER)
@@ -389,7 +389,7 @@ pub fn fontes_do_item(p: &egui::Painter, m: &Medidas, canto: egui::Pos2, fim: f3
     }
     let nomes: Vec<String> = vistas.iter().take(3).map(|f| f.to_string()).chain((vistas.len() > 3).then(|| format!("+{}", vistas.len() - 3))).collect();
     for nome in nomes {
-        let g = p.layout_no_wrap(nome, corpo(12.0 * m.px), VERDE_FORTE);
+        let g = p.layout_no_wrap(tr(&nome).into_owned(), corpo(12.0 * m.px), VERDE_FORTE);
         let l = g.size().x + 24.0 * d;
         if x + l > fim {
             break;

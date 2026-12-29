@@ -27,7 +27,7 @@ fn origem(qual: &str) -> Option<(&'static str, &'static str, Color32)> {
 
 fn porcento(n: f32) -> String {
     let t = format!("{n:.1}").replace('.', ",");
-    t.strip_suffix(",0").map(String::from).unwrap_or(t)
+    crate::ingles::numero(t.strip_suffix(",0").map(String::from).unwrap_or(t))
 }
 
 fn raridade(n: f32) -> String {

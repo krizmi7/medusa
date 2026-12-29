@@ -430,7 +430,7 @@ impl App {
             let caixa = if r.hovered() { caixa.translate(vec2(0.0, -2.0)) } else { caixa };
             self.icone_de_conquista(&p, caixa, 12, &c.icone, r.hovered());
             let dica = format!("{} — {}{}", c.nome, c.jogo, if c.descricao.is_empty() { String::new() } else { format!("\n{}", c.descricao) });
-            r.on_hover_text(dica);
+            r.dica(dica);
             x += 74.0;
         }
         if com_raridades {
@@ -519,7 +519,7 @@ impl App {
                     x -= 34.0;
                     let quadro = Rect::from_min_size(pos2(x, base.center().y - 17.0), vec2(34.0, 34.0));
                     self.icone_de_conquista(&p, quadro, 7, &c.icone, false);
-                    ui.interact(quadro, ui.scope_id().with(("da-atividade", &c.id)), Sense::hover()).on_hover_text(&c.nome);
+                    ui.interact(quadro, ui.scope_id().with(("da-atividade", &c.id)), Sense::hover()).dica(&c.nome);
                     x -= 6.0;
                 }
                 let trilho = Rect::from_min_max(pos2(base.left() + 41.0, base.center().y + 9.0), pos2(x - 6.0, base.center().y + 15.0));
@@ -646,7 +646,7 @@ impl App {
             mao(&r, rota.is_some());
             let clicou = r.clicked();
             if nome == "Platinados" && progresso.as_ref().is_some_and(|p| !p.nomes_das_platinas.is_empty()) {
-                r.on_hover_text(&progresso.as_ref().unwrap().nomes_das_platinas);
+                r.dica(&progresso.as_ref().unwrap().nomes_das_platinas);
             }
             if let Some(rota) = rota.filter(|_| clicou) {
                 self.ir(rota);
@@ -865,7 +865,7 @@ impl App {
                                     e.vitrine.push(d.id.clone());
                                 }
                             }
-                            r.on_hover_text(&d.descricao);
+                            r.dica(&d.descricao);
                         }
                     }
                 });

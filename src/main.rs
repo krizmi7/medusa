@@ -11,6 +11,7 @@ mod dados;
 mod guardado;
 mod icones;
 mod imagens;
+mod ingles;
 mod motor;
 mod nucleo;
 mod pastas;

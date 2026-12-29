@@ -412,7 +412,7 @@ impl App {
         let y = barra.center().y;
         let mut x = m.tudo.left() + m.margem();
         let tecla = |p: &egui::Painter, x: f32, nome: &str| {
-            let g = p.layout_no_wrap(nome.into(), negrito(15.0 * u), TEXTO_SUAVE);
+            let g = p.layout_no_wrap(tr(nome).into_owned(), negrito(15.0 * u), TEXTO_SUAVE);
             let q = Rect::from_min_size(pos2(x, y - 14.0 * u), vec2(g.size().x + 20.0 * u, 28.0 * u));
             p.rect(q, (7.0 * u) as u8, NADA, Stroke::new(1.0, branco(71)), StrokeKind::Inside);
             p.galley(q.center() - g.size() / 2.0, g, TEXTO_SUAVE);

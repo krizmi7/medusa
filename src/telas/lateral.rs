@@ -251,7 +251,7 @@ impl App {
         }
         self.kit.icone(&p, icone, centro, 16.0, if ligado { VERDE } else if r.hovered() { TEXTO } else { TEXTO_FRACO });
         mao(&r, true);
-        r.on_hover_text(dica).clicked()
+        r.dica(dica).clicked()
     }
 
     fn parte_das_colecoes(&mut self, ui: &mut Ui, l: f32) {

@@ -100,7 +100,7 @@ enum Grupo {
 pub fn porcento(parte: f32) -> String {
     let p = parte as f64 * 100.0;
     let t = format!("{p:.2}");
-    if t.ends_with(".00") { format!("{}%", p.round()) } else { format!("{}%", t.replace('.', ",")) }
+    if t.ends_with(".00") { format!("{}%", p.round()) } else { format!("{}%", crate::ingles::numero(t.replace('.', ","))) }
 }
 
 /// "em 5 minutos", "em cerca de 2 horas".
@@ -167,7 +167,7 @@ impl App {
         if self.preferencias["showDownloadSpeedInMegabytes"] == true {
             format!("{}/s", tamanho(bytes))
         } else {
-            format!("{} Mbps", ((bytes * 8.0 / 1e6 * 10.0).trunc() / 10.0).to_string().replace('.', ","))
+            format!("{} Mbps", crate::ingles::numero(((bytes * 8.0 / 1e6 * 10.0).trunc() / 10.0).to_string().replace('.', ",")))
         }
     }
 
@@ -463,7 +463,7 @@ impl App {
             fim = b.left() - 16.0;
         } else if grupo == Grupo::Fila {
             let b = Rect::from_min_size(pos2(fim - 50.0, meio - 19.0), vec2(50.0, 38.0));
-            if self.kit.botao(ui, b, ("retomar", &jogo.id), "", Some(Icone::Baixar), Estilo::Principal, true).on_hover_text("Retomar").clicked() {
+            if self.kit.botao(ui, b, ("retomar", &jogo.id), "", Some(Icone::Baixar), Estilo::Principal, true).dica("Retomar").clicked() {
                 self.mandar("resumeGameDownload", alvo.clone(), "O download não continuou");
             }
             fim = b.left() - 16.0;

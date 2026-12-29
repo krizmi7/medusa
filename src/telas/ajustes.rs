@@ -114,6 +114,11 @@ pub struct Estado {
 }
 
 impl Estado {
+    /// Para o passeio de teste.
+    pub fn ver_parte(&mut self, i: usize) {
+        self.parte = PARTES[i].0;
+    }
+
     pub fn ler_drive(&mut self) {
         if self.pedida {
             self.pedir("situacao", motor().api("post", "/local/drive/state", json!({})));
@@ -255,7 +260,7 @@ fn chave_digitada(id: &str, segredo: &str) -> Result<(String, String), &'static 
 /// O limite de velocidade, na unidade que a pessoa escolheu.
 fn mostrar_limite(bytes: f64, em_mega: bool) -> String {
     let v = if em_mega { bytes / 1_048_576.0 } else { bytes * 8.0 / 1e6 };
-    format!("{v:.2}").trim_end_matches('0').trim_end_matches('.').replace('.', ",")
+    crate::ingles::numero(format!("{v:.2}").trim_end_matches('0').trim_end_matches('.').replace('.', ","))
 }
 
 fn ler_limite(texto: &str, em_mega: bool) -> Option<u64> {
@@ -627,6 +632,14 @@ impl App {
 
     fn ajustes_gerais(&mut self, ui: &mut Ui, l: f32) {
         quadro(ui, l, "Noções básicas do aplicativo", 6.0, |ui, l| {
+            // Cada idioma no próprio nome: quem abriu no errado consegue achar o seu.
+            const IDIOMAS: [(&str, &str); 2] = [("pt-BR", "Português do Brasil"), ("en", "English")];
+            rotulo(ui, l, "Idioma");
+            let lugar = faixa(ui, l, 40.0);
+            if let Some(i) = lista(&mut self.kit, ui, lugar, "idioma", &IDIOMAS.map(|i| i.1), crate::ingles::ligado() as usize) {
+                self.preferir("language", json!(IDIOMAS[i].0));
+            }
+            ui.add_space(12.0);
             let pasta = self.preferencias["downloadsPath"].as_str().filter(|c| !c.is_empty()).unwrap_or(&self.ajustes.pasta_padrao).to_string();
             if campo_fixo(&mut self.kit, ui, l, "Diretório dos downloads", &pasta, "Explorar...", None, !self.ajustes.esperando("escolheu-pasta")) {
                 self.ajustes.pedir("escolheu-pasta", motor().pedir("showOpenDialog", json!([{ "properties": ["openDirectory"], "defaultPath": pasta }])));
@@ -869,7 +882,7 @@ impl App {
                     }
                     self.kit.icone(&p, icone, b.center(), 16.0, cor);
                     mao(&r, pode);
-                    if r.on_hover_text(dica).clicked() {
+                    if r.dica(dica).clicked() {
                         let pedido = if j == 0 {
                             motor().pedir("updateDownloadSource", json!([f.id, { "pinned": !f.fixada }]))
                         } else {

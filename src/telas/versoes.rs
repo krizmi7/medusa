@@ -58,7 +58,7 @@ fn icone_clicavel(kit: &mut Kit, ui: &mut Ui, centro: egui::Pos2, id: impl std::
     kit.icone(ui.painter(), icone, centro, 14.0, if r.hovered() { TEXTO } else { TEXTO_FRACO });
     mao(&r, true);
     let clicou = r.clicked();
-    r.on_hover_text(dica);
+    r.dica(dica);
     clicou
 }
 
@@ -212,7 +212,7 @@ impl App {
                         if r.clicked() {
                             pedir(&mut e, "/select", json!({ "id": id }), true);
                         }
-                        r.on_hover_text(caminho);
+                        r.dica(caminho);
                         if confirmando {
                             escrever(&p, pos2(b.right() + 4.0, q.center().y), Align2::LEFT_CENTER, "Remover?", corpo(12.0), TEXTO_SUAVE);
                             let (sim, x) = pequeno(ui, pos2(b.right() + 62.0, q.center().y - 13.0), ("sim", &id), "Sim", false);

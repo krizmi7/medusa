@@ -96,7 +96,7 @@ impl Estado {
             if (lista.velha || !lista.pedida) && lista.pedido.is_none() {
                 lista.pedida = true;
                 lista.velha = false;
-                let dados = if nome == "featured" { json!({ "language": "pt" }) } else { json!({ "take": PAGINA, "skip": 0 }) };
+                let dados = if nome == "featured" { json!({ "language": if crate::ingles::ligado() { "en" } else { "pt" } }) } else { json!({ "take": PAGINA, "skip": 0 }) };
                 lista.pedido = Some(motor().api("get", &format!("/catalogue/{nome}"), dados));
             }
         }
@@ -104,11 +104,13 @@ impl Estado {
 }
 
 fn horas(ms: f64) -> String {
+    // A soma de nada dá "-0".
+    let ms = ms + 0.0;
     let h = ms / 3_600_000.0;
     if h < 1.0 {
         format!("{:.0} min", ms / 60_000.0)
     } else if h < 10.0 {
-        format!("{h:.1} h").replace('.', ",").replace(",0 h", " h")
+        crate::ingles::numero(format!("{h:.1} h").replace('.', ",").replace(",0 h", " h"))
     } else {
         format!("{h:.0} h")
     }
@@ -164,7 +166,7 @@ impl App {
         tracejado(ui.painter(), q, 16.0);
         let p = ui.painter().clone();
         escrever(&p, pos2(q.center().x, q.top() + 58.0), Align2::CENTER_CENTER, "Nenhuma fonte instalada", titulo(16.0), TEXTO);
-        let mut texto = egui::text::LayoutJob::simple("As recomendações mostram só jogos que você consegue baixar. Adicione uma fonte (por exemplo, um arquivo .json compatível com a Hydra) para começar.".into(), corpo(13.0), TEXTO_FRACO, 520.0);
+        let mut texto = egui::text::LayoutJob::simple(tr("As recomendações mostram só jogos que você consegue baixar. Adicione uma fonte (por exemplo, um arquivo .json compatível com a Hydra) para começar.").into_owned(), corpo(13.0), TEXTO_FRACO, 520.0);
         texto.halign = egui::Align::Center;
         p.galley(pos2(q.center().x, q.top() + 78.0), p.layout_job(texto), TEXTO_FRACO);
         let w = self.kit.largura_do_botao(&p, "Adicionar fonte", false, 13.0);
@@ -289,7 +291,7 @@ impl App {
             }
             p.rect_stroke(quadro, 8, Stroke::new(1.0, if ro.hovered() { com(VERDE, 0.38) } else { LINHA }), StrokeKind::Inside);
             mao(&ro, true);
-            if ro.on_hover_text(&outro.titulo).clicked() {
+            if ro.dica(&outro.titulo).clicked() {
                 abrir = Some(outro.clone());
             }
         }
@@ -306,7 +308,7 @@ impl App {
             p.rect_stroke(lugar, 14, Stroke::new(1.0, com(VERDE, 0.38)), StrokeKind::Inside);
         }
         mao(&r, true);
-        if r.on_hover_text("Abrir biblioteca").clicked() {
+        if r.dica("Abrir biblioteca").clicked() {
             self.ir(Rota::Biblioteca);
         }
         espacado(&p, lugar.min + vec2(17.0, 17.0), "Sua biblioteca", titulo(11.0), VERDE, 0.88);
@@ -463,7 +465,7 @@ impl App {
 
     fn lista_inteira(&mut self, ui: &mut Ui, largura: f32, qual: usize) {
         let topo = self.nome_da_fileira(ui, largura, &FILEIRAS[qual - 1], 42.0);
-        if self.redondo(ui, pos2(topo.left() + 16.0, topo.center().y), "voltar", Icone::SetaEsquerda, true).on_hover_text("Voltar").clicked() {
+        if self.redondo(ui, pos2(topo.left() + 16.0, topo.center().y), "voltar", Icone::SetaEsquerda, true).dica("Voltar").clicked() {
             self.inicio.aberta = None;
             self.inicio.voltar_a = Some(qual);
         }
@@ -517,7 +519,7 @@ impl App {
             self.kit.icone(&p, Icone::Trofeu, pos2(e + 6.5, y + 8.5), 13.0, Color32::from_rgb(0xe8, 0xc4, 0x6a));
             let q = escrever(&p, pos2(e + 18.0, y + 8.5), Align2::LEFT_CENTER, &n.to_string(), forte(12.0), Color32::from_rgb(0xe8, 0xc4, 0x6a));
             if let Some(v) = rara {
-                let v = if v < 10.0 { format!("{v:.1}").replace('.', ",").trim_end_matches(",0").to_string() } else { format!("{v:.0}") };
+                let v = if v < 10.0 { crate::ingles::numero(format!("{v:.1}").replace('.', ",").trim_end_matches(",0").to_string()) } else { format!("{v:.0}") };
                 caber(&p, pos2(q.right() + 6.0, y), &format!("· a mais rara: {v}%"), corpo(12.0), branco(184), caixa.right() - 12.0 - q.right() - 6.0, 1);
             }
         } else {

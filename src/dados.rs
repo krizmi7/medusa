@@ -2,6 +2,8 @@
 
 use serde_json::Value;
 
+use crate::ingles::{ligado, numero, tr};
+
 fn texto(v: &Value) -> String {
     v.as_str().unwrap_or("").to_string()
 }
@@ -415,12 +417,18 @@ pub fn fuso(quando: i64) -> i64 {
 /// "09 de dez. de 2026 07:06", de segundos.
 pub fn dia_e_hora(quando: i64) -> String {
     let p = partes_do_dia(quando);
+    if ligado() {
+        return format!("{} {}, {} {:02}:{:02}", MONTHS[p.tm_mon.clamp(0, 11) as usize], p.tm_mday, p.tm_year + 1900, p.tm_hour, p.tm_min);
+    }
     format!("{:02} de {} de {} {:02}:{:02}", p.tm_mday, MESES_CURTOS[p.tm_mon.clamp(0, 11) as usize], p.tm_year + 1900, p.tm_hour, p.tm_min)
 }
 
 /// "27/12/2026 14:44", de milissegundos.
 pub fn data_curta(ms: i64) -> String {
     let p = partes_do_dia(ms / 1000);
+    if ligado() {
+        return format!("{:02}/{:02}/{} {:02}:{:02}", p.tm_mon + 1, p.tm_mday, p.tm_year + 1900, p.tm_hour, p.tm_min);
+    }
     format!("{:02}/{:02}/{} {:02}:{:02}", p.tm_mday, p.tm_mon + 1, p.tm_year + 1900, p.tm_hour, p.tm_min)
 }
 
@@ -428,23 +436,28 @@ pub fn data_curta(ms: i64) -> String {
 pub fn mes_e_ano(quando: i64) -> String {
     const MESES: [&str; 12] = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
     let p = partes_do_dia(quando);
+    if ligado() {
+        return format!("{} {}", tr(MESES[p.tm_mon.clamp(0, 11) as usize]), p.tm_year + 1900);
+    }
     format!("{} de {}", MESES[p.tm_mon.clamp(0, 11) as usize], p.tm_year + 1900)
 }
 
 /// "27 de dez."
 pub fn dia_e_mes(quando: i64) -> String {
     let texto = dia(quando);
-    texto.rsplit_once(" de ").map(|(a, _)| a.to_string()).unwrap_or(texto)
+    texto.rsplit_once(if ligado() { ", " } else { " de " }).map(|(a, _)| a.to_string()).unwrap_or(texto)
 }
 
 /// "23 min", "2,5 h", "1446 h".
 pub fn tempo_registrado(ms: f64) -> String {
+    // A soma de nada dá "-0".
+    let ms = ms + 0.0;
     let horas = ms / 3_600_000.0;
     if horas < 1.0 {
         return format!("{:.0} min", ms / 60_000.0);
     }
     if horas < 10.0 {
-        return format!("{} h", virgula((horas * 10.0).round() / 10.0, 1).trim_end_matches(",0"));
+        return format!("{} h", numero(virgula((horas * 10.0).round() / 10.0, 1).trim_end_matches(",0").into()));
     }
     format!("{horas:.0} h")
 }
@@ -464,7 +477,15 @@ pub fn ano(quando: i64) -> i32 {
 /// "13 de mai. de 2022", para datas de lançamento.
 pub fn dia_mes_ano(quando: i64) -> String {
     let p = sem_fuso(quando);
-    format!("{} de {} de {}", p.tm_mday, MESES_CURTOS[p.tm_mon.clamp(0, 11) as usize], p.tm_year + 1900)
+    por_escrito(&p)
+}
+
+const MONTHS: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/// "26 de dez. de 2026" ou "Dec 26, 2026".
+fn por_escrito(p: &libc::tm) -> String {
+    let (mes, ano) = (p.tm_mon.clamp(0, 11) as usize, p.tm_year + 1900);
+    if ligado() { format!("{} {}, {ano}", MONTHS[mes], p.tm_mday) } else { format!("{} de {} de {ano}", p.tm_mday, MESES_CURTOS[mes]) }
 }
 
 const MESES_CURTOS: [&str; 12] = ["jan.", "fev.", "mar.", "abr.", "mai.", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."];
@@ -475,7 +496,7 @@ pub fn dia(quando: i64) -> String {
     }
     let mut partes: libc::tm = unsafe { std::mem::zeroed() };
     unsafe { libc::localtime_r(&quando, &mut partes) };
-    format!("{} de {} de {}", partes.tm_mday, MESES_CURTOS[partes.tm_mon.clamp(0, 11) as usize], partes.tm_year + 1900)
+    por_escrito(&partes)
 }
 
 pub fn tempo_atras(quando: i64) -> String {
@@ -507,6 +528,9 @@ pub fn tempo_por_extenso(ms: f64) -> String {
 pub fn dia_por_extenso(quando: i64) -> String {
     const MESES: [&str; 12] = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
     let p = partes_do_dia(quando);
+    if ligado() {
+        return por_escrito(&p);
+    }
     format!("{} {} {}", p.tm_mday, MESES[p.tm_mon.clamp(0, 11) as usize], p.tm_year + 1900)
 }
 
@@ -520,7 +544,7 @@ pub fn milhares(n: u64) -> String {
         }
         saida.push(c);
     }
-    saida
+    numero(saida)
 }
 
 pub fn tempo_de_jogo(ms: f64) -> String {
@@ -538,13 +562,13 @@ fn virgula(valor: f64, casas: usize) -> String {
 
 pub fn tamanho(bytes: f64) -> String {
     const NOMES: [&str; 5] = ["B", "KB", "MB", "GB", "TB"];
-    let mut valor = bytes.max(0.0);
+    let mut valor = bytes.max(0.0) + 0.0;
     let mut i = 0;
     while valor >= 1024.0 && i < 4 {
         valor /= 1024.0;
         i += 1;
     }
-    format!("{} {}", virgula(valor, if i < 2 || valor >= 100.0 { 0 } else { 1 }).trim_end_matches(",0"), NOMES[i])
+    format!("{} {}", numero(virgula(valor, if i < 2 || valor >= 100.0 { 0 } else { 1 }).trim_end_matches(",0").into()), NOMES[i])
 }
 
 pub fn falta(ms: f64) -> String {
@@ -632,6 +656,8 @@ mod testes {
         assert_eq!(tempo_por_extenso(86_733.0 * 60_000.0), "1.446 horas");
         assert_eq!(tempo_registrado(2.5 * 3_600_000.0), "2,5 h");
         assert_eq!(tempo_registrado(3.0 * 3_600_000.0), "3 h");
+        assert_eq!(tempo_registrado([].iter().sum()), "0 min");
+        assert_eq!(tamanho([].iter().sum()), "0 B");
         assert_eq!(milhares(1_234_567), "1.234.567");
     }
 

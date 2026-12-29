@@ -199,7 +199,7 @@ impl App {
                 p.rect_filled(arte, (10.0 * u) as u8, SUPERFICIE_3);
                 self.kit.icone(&p, Icone::PControle, arte.center(), 32.0 * u, cor);
             }
-            let nota = p.layout_no_wrap(self.nota_do_jogo(j), corpo(20.0 * u), if t.foco { cor } else { TEXTO_SUAVE });
+            let nota = p.layout_no_wrap(crate::ingles::tr(&self.nota_do_jogo(j)).into_owned(), corpo(20.0 * u), if t.foco { cor } else { TEXTO_SUAVE });
             let direita = q.right() - 24.0 * u;
             let onde = pos2(direita - nota.size().x, q.center().y - nota.size().y / 2.0);
             let sobra = onde.x - arte.right() - 44.0 * u;

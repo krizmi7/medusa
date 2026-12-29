@@ -162,7 +162,7 @@ pub fn campo_redondo(kit: &mut Kit, ui: &mut Ui, lugar: Rect, id: &str, valor: &
         .id(chave)
         .font(corpo(13.0))
         .text_color(TEXTO)
-        .hint_text(egui::RichText::new(dica).font(corpo(13.0)).color(TEXTO_FRACO))
+        .hint_text(egui::RichText::new(tr(dica)).font(corpo(13.0)).color(TEXTO_FRACO))
         .frame(egui::Frame::NONE)
         .margin(egui::Margin::ZERO)
         .align(Align2::LEFT_CENTER);

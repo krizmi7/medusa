@@ -20,7 +20,7 @@ pub enum Parte {
     Perigo,
 }
 
-const PARTES: [(Parte, Icone, &str); 7] = [
+pub const PARTES: [(Parte, Icone, &str); 7] = [
     (Parte::Geral, Icone::Engrenagem, "Geral"),
     (Parte::Locais, Icone::Pasta, "Localizações"),
     (Parte::Recursos, Icone::Imagem, "Recursos"),
@@ -502,7 +502,7 @@ impl App {
         for (i, (_, nome, ..)) in IMAGENS.into_iter().enumerate() {
             let b = Rect::from_min_size(linha.min + vec2(i as f32 * (w + 8.0), 0.0), vec2(w, 38.0));
             let aqui = self.jogo.opcoes_do_jogo.imagem == i;
-            if self.kit.botao(ui, b, ("imagem", i), if i == 3 { "Hero" } else { nome }, None, if aqui { Estilo::Principal } else { Estilo::Contorno }, true).on_hover_text(nome).clicked() {
+            if self.kit.botao(ui, b, ("imagem", i), if i == 3 { "Hero" } else { nome }, None, if aqui { Estilo::Principal } else { Estilo::Contorno }, true).dica(nome).clicked() {
                 self.jogo.opcoes_do_jogo.imagem = i;
             }
         }
@@ -522,7 +522,7 @@ impl App {
         let livre = !self.jogo.opcoes_do_jogo.pedidos.iter().any(|q| ["imagem", "copiada", "salvo"].contains(&q.0));
         if mudada {
             d -= 40.0;
-            if self.kit.botao(ui, Rect::from_min_size(pos2(d, linha.top() + 1.0), vec2(40.0, 38.0)), "tirar", "", Some(Icone::Fechar), Estilo::Contorno, livre).on_hover_text("Voltar à imagem original").clicked() {
+            if self.kit.botao(ui, Rect::from_min_size(pos2(d, linha.top() + 1.0), vec2(40.0, 38.0)), "tirar", "", Some(Icone::Fechar), Estilo::Contorno, livre).dica("Voltar à imagem original").clicked() {
                 let novos = guardar_imagem(&g, qual, None);
                 self.jogo.opcoes_do_jogo.pedidos.extend(novos);
             }

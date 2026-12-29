@@ -138,7 +138,7 @@ pub fn vazio(kit: &mut Kit, ui: &Ui, lugar: Rect, icone: Icone, nome: &str, expl
     p.circle_filled(c - vec2(0.0, 60.0), 30.0, branco(12));
     kit.icone(p, icone, c - vec2(0.0, 60.0), 22.0, TEXTO_SUAVE);
     escrever(p, c, Align2::CENTER_CENTER, nome, titulo(21.0), TEXTO);
-    let mut texto = egui::text::LayoutJob::simple(explicacao.to_string(), corpo(14.0), TEXTO_FRACO, 460.0);
+    let mut texto = egui::text::LayoutJob::simple(tr(explicacao).into_owned(), corpo(14.0), TEXTO_FRACO, 460.0);
     texto.halign = egui::Align::Center;
     p.galley(pos2(c.x, c.y + 20.0), p.layout_job(texto), TEXTO_FRACO);
 }

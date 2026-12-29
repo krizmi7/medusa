@@ -129,7 +129,7 @@ fn acoes(kit: &mut Kit, ui: &mut Ui, l: f32, quais: &[Acao]) -> Option<usize> {
             clicado = Some(i);
         }
         if !dica.is_empty() {
-            r.on_hover_text(dica);
+            r.dica(dica);
         }
         x += w + 8.0;
     }
@@ -275,7 +275,7 @@ impl App {
                             caber(&p, q.min + vec2(24.0, 22.0), pasta, corpo(11.0), TEXTO_FRACO, l - 150.0, 1);
                             escrever(&p, q.right_center() - vec2(44.0, 0.0), Align2::RIGHT_CENTER, &tamanho(a["bytes"].as_f64().unwrap_or(0.0)), corpo(12.0), TEXTO_FRACO);
                             let b = Rect::from_center_size(q.right_center() - vec2(22.0, 0.0), vec2(28.0, 28.0));
-                            if self.kit.botao(ui, b, ("mostrar", caminho), "", Some(Icone::Link), Estilo::Limpo, true).on_hover_text("Mostrar na pasta").clicked() {
+                            if self.kit.botao(ui, b, ("mostrar", caminho), "", Some(Icone::Link), Estilo::Limpo, true).dica("Mostrar na pasta").clicked() {
                                 self.mandar("showItemInFolder", json!([caminho]), "A pasta não abriu");
                             }
                         }
@@ -303,7 +303,7 @@ impl App {
                 .iter()
                 .map(|(pasta, _)| {
                     let partes: Vec<&str> = pasta.split(['/', '\\']).filter(|p| !p.is_empty()).collect();
-                    ("abrir", format!("Abrir {}", partes[partes.len().saturating_sub(2)..].join("/")), Icone::Pasta, Estilo::Contorno, true, pasta.clone())
+                    ("abrir", format!("{} {}", tr("Abrir"), partes[partes.len().saturating_sub(2)..].join("/")), Icone::Pasta, Estilo::Contorno, true, pasta.clone())
                 })
                 .collect();
             let livre = ocupado.is_empty();

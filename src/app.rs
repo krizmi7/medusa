@@ -260,6 +260,8 @@ pub struct App {
     pedido_preferencias: Option<Resposta>,
     pub guardado: Guardado,
     pub focar_busca: bool,
+    /// O idioma das telas de agora.
+    ingles: bool,
     /// Ação que espera um "tem certeza?" (o que fazer, com que jogo).
     pub confirmacao: Option<(&'static str, Jogo)>,
 
@@ -323,6 +325,7 @@ impl App {
             pedido_preferencias: None,
             guardado: Guardado::ler(motor().pastas.guardado()),
             focar_busca: false,
+            ingles: crate::ingles::ligado(),
             confirmacao: None,
             recados: Vec::new(),
             abrindo: None,
@@ -884,6 +887,15 @@ impl eframe::App for App {
         self.sem_quadro += 1;
         if !self.fechando {
             self.receber(tela);
+        }
+        // Trocou o idioma: o que veio da loja no outro idioma é pedido de novo.
+        if self.ingles != crate::ingles::ligado() {
+            self.ingles = !self.ingles;
+            self.inicio = Default::default();
+            self.catalogo = Default::default();
+            self.jogo = Default::default();
+            self.perfil = Default::default();
+            self.geral = Default::default();
         }
         // No Wayland, um programa não consegue desminimizar a própria janela, nem é avisado de que ela não aparece. Se
         // pediram para mostrar e o sistema não quis desenhar, abre outra no lugar, na mesma tela.

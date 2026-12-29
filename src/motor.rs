@@ -262,6 +262,7 @@ pub fn iniciar(pastas: Pastas) -> Result<Receiver<Aviso>, String> {
     crate::nucleo::copias::trocar_banco(&motor.pastas.dados);
     abrir_banco(&banco)?;
     guardar_como_estava(&banco);
+    crate::ingles::escolher();
     motor.ligado.store(true, Ordering::SeqCst);
     crate::bandeja::criar();
     crate::nucleo::partidas::vigiar(motor.clone());

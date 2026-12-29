@@ -137,7 +137,7 @@ pub fn tamanho(texto: &str) -> Option<(String, &'static str, f64)> {
         "GB" => ("GB", 1e9),
         _ => ("TB", 1e12),
     };
-    let escrito = if numero >= 100.0 { format!("{numero:.0}") } else { format!("{numero:.1}").trim_end_matches(".0").replace('.', ",") };
+    let escrito = if numero >= 100.0 { format!("{numero:.0}") } else { crate::ingles::numero(format!("{numero:.1}").trim_end_matches(".0").replace('.', ",")) };
     Some((escrito, nome, numero * vezes))
 }
 

@@ -155,6 +155,9 @@ enum Passo {
     /// Abre a tela cheia, ou aperta uma tecla nela.
     Tv,
     SairDaTv,
+    /// Uma parte dos Ajustes ou das opções do jogo, pela posição.
+    Ajuste(usize),
+    Opcao(usize),
     Tecla(egui::Key),
     Fim,
 }
@@ -197,8 +200,27 @@ impl Passeio {
                 Memoria("tela cheia"), SairDaTv, Esperar(1.0),
                 Ir(Rota::Biblioteca), Esperar(60.0), Memoria("parada na biblioteca há 1 min"), Esperar(110.0), Memoria("parada na biblioteca há 3 min"), Esperar(45.0), Fim,
             ];
+            let mut passos = VecDeque::from(passos);
+            // Para achar textos sem inglês: todas as partes, sem as medidas.
+            if std::env::var_os("MEDUSA_SEM_INGLES").is_some() {
+                passos.retain(|p| !matches!(p, Rolar(..) | Memoria(_) | Fim) && !matches!(p, Esperar(t) if *t > 20.0));
+                const FOTOS: [&str; 17] = ["a0", "a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "a9", "o0", "o1", "o2", "o3", "o4", "o5", "o6"];
+                passos.push_back(Ir(Rota::Ajustes));
+                for i in 0..10 {
+                    passos.extend([Ajuste(i), Esperar(1.5), Foto(FOTOS[i]), Rolar("ajustes", 1.0), Esperar(0.5)]);
+                }
+                passos.extend([JogoDaBiblioteca(0), Esperar(4.0)]);
+                for i in 0..7 {
+                    passos.extend([Opcao(i), Esperar(3.0), Foto(FOTOS[10 + i]), FecharJanelas]);
+                }
+                passos.extend([Ir(Rota::Perfil), Esperar(4.0), Foto("p0"), Rolar("perfil", 2.0), Foto("p1"), Ir(Rota::Conquistas), Esperar(4.0), Foto("c0"), Rolar("conquistas", 2.0), Foto("c1"), Tv, Esperar(4.0)]);
+                for foto in ["t0", "t1", "t2", "t3", "t4", "t5", "t6"] {
+                    passos.extend([Tecla(egui::Key::PageDown), Esperar(3.0), Foto(foto)]);
+                }
+                passos.extend([SairDaTv, Esperar(1.0), Fim]);
+            }
             let agora = Instant::now();
-            Passeio { anotada: "", tecla: None, passos: passos.into(), comecou: agora, desde: agora, anterior: agora, intervalos: Vec::new(), contas: Vec::new(), rolando: 0.0, foto: None, foto_pronta: Arc::default(), pronto: false }
+            Passeio { anotada: "", tecla: None, passos, comecou: agora, desde: agora, anterior: agora, intervalos: Vec::new(), contas: Vec::new(), rolando: 0.0, foto: None, foto_pronta: Arc::default(), pronto: false }
         })
     }
 
@@ -329,6 +351,14 @@ impl Passeio {
                 if let Rota::Jogo { loja, objeto, titulo } = app.rota.clone() {
                     app.ir(Rota::ConquistasDoJogo { loja, objeto, titulo });
                 }
+                self.proximo(agora);
+            }
+            Passo::Ajuste(i) => {
+                app.ajustes.ver_parte(i);
+                self.proximo(agora);
+            }
+            Passo::Opcao(i) => {
+                app.abrir_opcoes(crate::telas::opcoes::PARTES[i].0);
                 self.proximo(agora);
             }
             Passo::Saves => {

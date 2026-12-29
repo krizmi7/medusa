@@ -412,7 +412,7 @@ impl App {
         p.rect(quadro, 8, com(cor, if r.hovered() { 0.18 } else { 0.08 }), Stroke::new(1.0, com(cor, 0.55)), StrokeKind::Inside);
         self.kit.luz(&p, quadro.left_center() + vec2(13.0, 0.0), linux.de, linux.resultado, cor, true);
         mao(&r, true);
-        if r.on_hover_text("Ver os testes").clicked() {
+        if r.dica("Ver os testes").clicked() {
             self.jogo.ver_testes = true;
         }
     }
@@ -501,7 +501,7 @@ impl App {
                 escrever(&p, quadro.left_center() + vec2(35.0, 0.0), Align2::LEFT_CENTER, "Proton", forte(12.0), TEXTO_FRACO);
                 p.galley(pos2(quadro.right() - 13.0 - escrito.size().x, meio - escrito.size().y / 2.0), escrito, TEXTO);
                 mao(&r, true);
-                if r.on_hover_text("Mudar a versão do Proton").clicked() {
+                if r.dica("Mudar a versão do Proton").clicked() {
                     self.abrir_opcoes(super::opcoes::Parte::Proton);
                 }
             }
@@ -509,10 +509,10 @@ impl App {
         if let Some(jogo) = meu {
             let dica = if jogo.favorito { "Remover dos favoritos" } else { "Adicionar aos favoritos" };
             let icone = if jogo.favorito { Icone::CoracaoCheio } else { Icone::Coracao };
-            if self.kit.botao(ui, lugar(38.0), "favorito", "", Some(icone), Estilo::Contorno, true).on_hover_text(dica).clicked() {
+            if self.kit.botao(ui, lugar(38.0), "favorito", "", Some(icone), Estilo::Contorno, true).dica(dica).clicked() {
                 self.favoritar(jogo);
             }
-            if self.kit.botao(ui, lugar(40.0), "lapis", "", Some(Icone::Lapis), Estilo::Contorno, true).on_hover_text("Alterar detalhes do jogo").clicked() {
+            if self.kit.botao(ui, lugar(40.0), "lapis", "", Some(Icone::Lapis), Estilo::Contorno, true).dica("Alterar detalhes do jogo").clicked() {
                 self.abrir_opcoes(super::opcoes::Parte::Recursos);
             }
         } else if tem_opcoes && self.jogos_prontos {
@@ -619,7 +619,7 @@ impl App {
             self.jogar(jogo);
         }
         self.menu_de_versoes(&rs, tudo, jogo);
-        rs.on_hover_text("Versões do jogo");
+        rs.dica("Versões do jogo");
         tudo.right()
     }
 
@@ -712,7 +712,7 @@ impl App {
                     let t = escrever(&p, pos2(canto.x + 124.0, y + 13.5), Align2::LEFT_CENTER, nome, forte(12.5), cor);
                     escrever(&p, pos2(t.right() + 5.0, y + 13.5), Align2::LEFT_CENTER, &format!("({positivas}%)"), corpo(12.5), TEXTO_FRACO);
                     let linha = Rect::from_min_size(pos2(canto.x, y), vec2(painel, 27.0));
-                    ui.interact(linha, ui.scope_id().with("nota"), Sense::hover()).on_hover_text(format!("{positivas}% de {} análises na Steam são positivas", milhares(total)));
+                    ui.interact(linha, ui.scope_id().with("nota"), Sense::hover()).dica(format!("{positivas}% de {} análises na Steam são positivas", milhares(total)));
                 }
             }
             if !generos.is_empty() {
@@ -942,7 +942,7 @@ impl App {
             p.rect_stroke(caixa, 8, Stroke::new(1.0, if r.hovered() { com(VERDE, 0.38) } else { LINHA }), StrokeKind::Inside);
             mao(&r, true);
             abrir |= r.clicked();
-            r.on_hover_text(dica);
+            r.dica(dica);
         }
         let mut y = q.top() + 87.0 + altura_dos_icones + 12.0;
         if rastreio > 0.0 {
@@ -1027,7 +1027,7 @@ impl App {
             let e = Rect::from_center_size(pos2(fim - w / 2.0, topo.center().y), vec2(w, 20.0));
             p.rect(e, 10, NADA, Stroke::new(1.0, LINHA_FORTE), StrokeKind::Inside);
             escrever(&p, e.center(), Align2::CENTER_CENTER, nome, corpo(11.0), TEXTO_FRACO);
-            ui.interact(e, ui.scope_id().with("origem"), Sense::hover()).on_hover_text(dica);
+            ui.interact(e, ui.scope_id().with("origem"), Sense::hover()).dica(dica);
             fim = e.left() - 8.0;
         }
         caber(&p, topo.left_center() + vec2(27.0, -8.5), v["title"].as_str().unwrap_or(""), forte(12.5), TEXTO, fim - topo.left() - 27.0, 1);
@@ -1142,7 +1142,7 @@ impl App {
         let qual = self.jogo.requisitos;
         let mut blocos = self.jogo.ficha.requisitos[qual].clone();
         if blocos.is_empty() {
-            blocos = rico::ler(&format!("Sem requisitos {} informados para {nome}.", if qual == 0 { "mínimos" } else { "recomendados" }));
+            blocos = rico::ler(&tr(&format!("Sem requisitos {} informados para {nome}.", if qual == 0 { "mínimos" } else { "recomendados" })));
         }
         let p = ui.painter().clone();
         let texto = rico::montar(&mut self.kit, &p, &blocos, l - 34.0, 14.0);

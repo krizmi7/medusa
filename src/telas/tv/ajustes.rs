@@ -48,7 +48,7 @@ impl App {
         let total = nomes.iter().sum::<f32>() + vao * (PARTES.len() - 1) as f32;
         let mut x = area.center().x - total / 2.0;
         let gatilho = |p: &egui::Painter, centro: f32, nome: &str| {
-            let g = p.layout_no_wrap(nome.into(), negrito(13.0 * px), VERDE_TINTA);
+            let g = p.layout_no_wrap(tr(nome).into_owned(), negrito(13.0 * px), VERDE_TINTA);
             let q = Rect::from_center_size(pos2(centro, meio + 3.0 * d), vec2((g.size().x + 16.0 * d).max(26.0 * d), 24.0 * d));
             p.rect_filled(q, (6.0 * d) as u8, VERDE);
             p.galley(q.center() - g.size() / 2.0, g, VERDE_TINTA);

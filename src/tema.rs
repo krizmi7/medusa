@@ -10,6 +10,7 @@ use eframe::egui::{
 };
 use egui::emath::GuiRounding as _;
 use egui::epaint::{RectShape, TextShape};
+pub use crate::ingles::tr;
 use egui::text::{LayoutJob, TextFormat, TextWrapping};
 
 use crate::icones::Icone;
@@ -321,7 +322,7 @@ impl Kit {
                 self.icone(&p, icone, lugar.center(), medida_icone, tinta);
             }
         } else {
-            let escrito = p.layout_no_wrap(texto.to_string(), if grande { negrito(letra) } else { forte(letra) }, tinta);
+            let escrito = p.layout_no_wrap(tr(texto).into_owned(), if grande { negrito(letra) } else { forte(letra) }, tinta);
             let vao = if icone.is_some() { medida_icone + 9.0 } else { 0.0 };
             let mut x = lugar.center().x - (escrito.size().x + vao) / 2.0;
             if let Some(icone) = icone {
@@ -392,7 +393,7 @@ impl Kit {
             .font(corpo(14.0))
             .text_color(TEXTO)
             .password(secreto)
-            .hint_text(egui::RichText::new(dica).font(corpo(14.0)).color(TEXTO_FRACO))
+            .hint_text(egui::RichText::new(tr(dica)).font(corpo(14.0)).color(TEXTO_FRACO))
             .frame(egui::Frame::NONE)
             .margin(egui::Margin::ZERO)
             .align(Align2::LEFT_CENTER);
@@ -457,6 +458,18 @@ pub fn colocar(ui: &mut Ui, lugar: Rect, peca: impl egui::Widget) -> Response {
     dentro.add(peca)
 }
 
+/// Texto que aparece ao parar o mouse em cima, no idioma da Medusa.
+pub trait Dica {
+    fn dica(self, texto: impl AsRef<str>) -> Self;
+}
+
+impl Dica for Response {
+    fn dica(self, texto: impl AsRef<str>) -> Self {
+        // Traduz só quando vai mostrar.
+        if self.hovered() { self.on_hover_text(tr(texto.as_ref())) } else { self }
+    }
+}
+
 pub fn mao(r: &Response, ligado: bool) {
     if ligado && r.hovered() {
         r.ctx.set_cursor_icon(CursorIcon::PointingHand);
@@ -464,16 +477,16 @@ pub fn mao(r: &Response, ligado: bool) {
 }
 
 pub fn medir(p: &Painter, texto: &str, letra: FontId) -> Vec2 {
-    p.layout_no_wrap(texto.to_string(), letra, TEXTO).size()
+    p.layout_no_wrap(tr(texto).into_owned(), letra, TEXTO).size()
 }
 
 pub fn escrever(p: &Painter, onde: Pos2, alinhar: Align2, texto: &str, letra: FontId, cor: Color32) -> Rect {
-    p.text(onde, alinhar, texto, letra, cor)
+    p.text(onde, alinhar, tr(texto), letra, cor)
 }
 
 /// Texto em até `linhas` linhas, com "…" no fim se não couber.
 pub fn compor(p: &Painter, texto: &str, letra: FontId, cor: Color32, largura: f32, linhas: usize) -> Arc<Galley> {
-    let mut trabalho = LayoutJob::single_section(texto.to_string(), TextFormat { font_id: letra, color: cor, ..Default::default() });
+    let mut trabalho = LayoutJob::single_section(tr(texto).into_owned(), TextFormat { font_id: letra, color: cor, ..Default::default() });
     trabalho.wrap = TextWrapping { max_width: largura, max_rows: linhas, break_anywhere: linhas == 1, overflow_character: Some('…') };
     p.layout_job(trabalho)
 }
@@ -489,7 +502,7 @@ pub fn caber(p: &Painter, onde: Pos2, texto: &str, letra: FontId, cor: Color32, 
 /// Texto com espaço entre as letras (títulos pequenos em maiúsculas).
 pub fn espacado(p: &Painter, onde: Pos2, texto: &str, letra: FontId, cor: Color32, vao: f32) -> Rect {
     let formato = TextFormat { font_id: letra, color: cor, extra_letter_spacing: vao, ..Default::default() };
-    let escrito = p.layout_job(LayoutJob::single_section(texto.to_uppercase(), formato));
+    let escrito = p.layout_job(LayoutJob::single_section(tr(texto).to_uppercase(), formato));
     let lugar = Rect::from_min_size(onde, escrito.size());
     p.add(Shape::Text(TextShape::new(onde, escrito, cor)));
     lugar

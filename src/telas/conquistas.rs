@@ -161,12 +161,12 @@ impl Geral {
 }
 
 fn porcento(valor: f32) -> String {
-    if valor < 1.0 { format!("{valor:.1}%").replace('.', ",") } else { format!("{valor:.0}%") }
+    if valor < 1.0 { crate::ingles::numero(format!("{valor:.1}%").replace('.', ",")) } else { format!("{valor:.0}%") }
 }
 
 /// Uma casa depois da vírgula: "27,5%".
 fn porcento_exato(valor: f32) -> String {
-    format!("{valor:.1}%").replace('.', ",")
+    crate::ingles::numero(format!("{valor:.1}%").replace('.', ","))
 }
 
 /// Colunas de pelo menos `menor` que cabem na largura: (quantas, largura de cada uma).
@@ -285,7 +285,7 @@ impl App {
                 caber(&p, c.min + vec2(17.0, 41.0), &r.nome, titulo(17.0), TEXTO, c.width() - 34.0, 1);
                 let texto = format!("Mais rara · {} dos jogadores · {}", porcento(r.porcento.unwrap_or(0.0)), titulo_da_rara);
                 caber(&p, c.min + vec2(17.0, 66.0), &texto, corpo(12.0), TEXTO_FRACO, c.width() - 34.0, 1);
-                ui.interact(c, ui.scope_id().with("rara"), Sense::hover()).on_hover_text(&r.descricao);
+                ui.interact(c, ui.scope_id().with("rara"), Sense::hover()).dica(&r.descricao);
             }
             None => {
                 escrever(&p, c.min + vec2(17.0, 55.0), Align2::LEFT_CENTER, "—", titulo(22.0), TEXTO);
@@ -390,7 +390,7 @@ impl App {
                 for o in &j.origens {
                     if let Some((nome, dica)) = origem(o) {
                         let e = etiqueta_de_origem(&p, pos2(xx, y), nome, 10.0);
-                        ui.interact(e, ui.scope_id().with((&j.id, o)), Sense::hover()).on_hover_text(dica);
+                        ui.interact(e, ui.scope_id().with((&j.id, o)), Sense::hover()).dica(dica);
                         xx = e.right() + 4.0;
                     }
                 }
@@ -566,7 +566,7 @@ impl App {
             let jogo = self.geral.jogos.get(c.jogo).map(|j| j.titulo.as_str()).unwrap_or("");
             caber(&p, pos2(x, q.center().y + 1.0), &format!("{jogo} · {detalhe}"), corpo(11.5), TEXTO_FRACO, largura, 1);
             if !c.descricao.is_empty() && !secreta {
-                ui.interact(q, ui.scope_id().with(("ladrilho", k, &c.nome)), Sense::hover()).on_hover_text(&c.descricao);
+                ui.interact(q, ui.scope_id().with(("ladrilho", k, &c.nome)), Sense::hover()).dica(&c.descricao);
             }
         }
     }
@@ -599,7 +599,7 @@ impl App {
                 p.galley(pos2(q.center().x - nome.size().x / 2.0, q.top() + 90.0), nome, TEXTO);
                 let jogo = compor(&p, &d.jogo, corpo(11.5), TEXTO_FRACO, w - 20.0, 1);
                 p.galley(pos2(q.center().x - jogo.size().x / 2.0, q.top() + 114.0), jogo, TEXTO_FRACO);
-                ui.interact(q, ui.scope_id().with(&d.id), Sense::hover()).on_hover_text(&d.descricao);
+                ui.interact(q, ui.scope_id().with(&d.id), Sense::hover()).dica(&d.descricao);
             }
         }
 
@@ -793,7 +793,7 @@ impl App {
             if let Some((nome, dica)) = origem(&c.origem) {
                 let w = medir(&p, nome, corpo(11.0)).x + 14.0;
                 let e = etiqueta_de_origem(&p, pos2(d - w, q.center().y - 22.0), nome, 11.0);
-                ui.interact(e, ui.scope_id().with(("origem", k)), Sense::hover()).on_hover_text(dica);
+                ui.interact(e, ui.scope_id().with(("origem", k)), Sense::hover()).dica(dica);
                 escrever(&p, pos2(d, q.center().y + 11.0), Align2::RIGHT_CENTER, &texto, corpo(11.5), TEXTO_FRACO);
             } else {
                 escrever(&p, pos2(d, q.center().y), Align2::RIGHT_CENTER, &texto, corpo(11.5), TEXTO_FRACO);
@@ -837,7 +837,7 @@ fn resumo_de_raridades(ui: &mut Ui, l: f32, grupos: &[(usize, String)]) {
         p.circle_filled(q.left_center() + vec2(17.0, 0.0), 4.0, cor);
         escrever(p, q.left_center() + vec2(28.0, 0.0), Align2::LEFT_CENTER, nome, negrito(12.5), cor);
         escrever(p, q.left_center() + vec2(35.0 + a, 0.0), Align2::LEFT_CENTER, texto, corpo(12.5), TEXTO_FRACO);
-        ui.interact(q, ui.scope_id().with(("raridade", r)), Sense::hover()).on_hover_text(dica);
+        ui.interact(q, ui.scope_id().with(("raridade", r)), Sense::hover()).dica(dica);
         x = q.right() + 8.0;
     }
 }

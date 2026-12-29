@@ -244,7 +244,7 @@ const RARA: f64 = 10.0;
 
 fn por_cento(p: f64) -> String {
     let casas = if p < 10.0 { 1 } else { 0 };
-    if p < 0.1 { "<0,1".into() } else { format!("{p:.casas$}").trim_end_matches(".0").replace('.', ",") }
+    crate::ingles::numero(if p < 0.1 { "<0,1".into() } else { format!("{p:.casas$}").trim_end_matches(".0").replace('.', ",") })
 }
 
 /// O ícone guardado neste PC, se houver.

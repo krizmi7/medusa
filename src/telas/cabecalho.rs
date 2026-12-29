@@ -92,7 +92,7 @@ impl App {
         let meia_faixa = (BARRA - 1.0) * 440.4 / 53.0 / 2.0;
         let limite = (lugar.center().x - meia_faixa - 12.0, lugar.center().x + meia_faixa + 12.0);
         let faixa = self.kit.faixa(&p.with_clip_rect(lugar), pos2(lugar.center().x, meio), BARRA - 1.0);
-        let r = ui.interact(faixa, ui.scope_id().with("faixa"), Sense::click()).on_hover_text("Início");
+        let r = ui.interact(faixa, ui.scope_id().with("faixa"), Sense::click()).dica("Início");
         mao(&r, true);
         if r.clicked() {
             self.ir(Rota::Inicio);
@@ -180,7 +180,7 @@ impl App {
                 p.rect_filled(trilho.with_max_x(trilho.left() + trilho.width() * q), 1, VERDE);
             }
             mao(&r, true);
-            let r = if com_nome { r } else { r.on_hover_text(nome) };
+            let r = if com_nome { r } else { r.dica(nome) };
             if r.clicked() {
                 self.ir(rota);
             }
@@ -340,7 +340,7 @@ impl App {
             .char_limit(255)
             .font(corpo(13.0))
             .text_color(TEXTO)
-            .hint_text(egui::RichText::new(dica).font(corpo(13.0)).color(TEXTO_FRACO))
+            .hint_text(egui::RichText::new(tr(dica)).font(corpo(13.0)).color(TEXTO_FRACO))
             .frame(egui::Frame::NONE)
             .margin(egui::Margin::ZERO)
             .align(Align2::LEFT_CENTER);

@@ -5,6 +5,7 @@ use std::sync::Mutex;
 use ksni::blocking::{Handle, TrayMethods};
 use serde_json::Value;
 
+use crate::ingles::tr;
 use crate::motor::{motor, registrar};
 use crate::nucleo::abrir::Pedido;
 use crate::nucleo::banco;
@@ -34,7 +35,7 @@ impl ksni::Tray for Icone {
         fn item(nome: &str, fazer: impl Fn() + Send + Sync + 'static) -> ksni::MenuItem<Icone> {
             ksni::menu::StandardItem { label: nome.replace('_', "__"), activate: Box::new(move |_: &mut Icone, _| fazer()), ..Default::default() }.into()
         }
-        let mut lista = vec![item("Abrir Medusa", || motor().mostrar()), ksni::MenuItem::Separator];
+        let mut lista = vec![item(&tr("Abrir Medusa"), || motor().mostrar()), ksni::MenuItem::Separator];
         for (nome, pedido) in &self.jogos {
             let pedido = pedido.clone();
             lista.push(item(nome, move || {
@@ -49,7 +50,7 @@ impl ksni::Tray for Icone {
         if !self.jogos.is_empty() {
             lista.push(ksni::MenuItem::Separator);
         }
-        lista.push(item("Fechar", || motor().sair()));
+        lista.push(item(&tr("Fechar"), || motor().sair()));
         lista
     }
 }

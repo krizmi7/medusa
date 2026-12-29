@@ -253,7 +253,7 @@ impl App {
                 self.kit.icone(&p, icone, b.center(), if icone == Icone::Quadrado { 10.7 } else { 16.0 }, cor);
             }
             mao(&r, true);
-            if r.on_hover_text(dica).clicked() {
+            if r.dica(dica).clicked() {
                 self.biblioteca.jeito = jeito;
                 self.guardar_jeito();
             }
@@ -442,7 +442,7 @@ impl App {
                 let barra = Rect::from_min_size(pos2(quadro.left() + 30.0, y - 2.0), vec2((bytes / maior * 80.0) as f32, 4.0));
                 self.kit.degrade(&p, barra, 2, branco(128), branco(204), Sentido::Direita);
                 escrever(&p, pos2(barra.right() + 6.0, y), Align2::LEFT_CENTER, &tamanho(bytes), medio(12.0), TEXTO);
-                ui.interact(Rect::from_min_max(pos2(quadro.left(), y - 10.0), pos2(quadro.right(), y + 10.0)), ui.scope_id().with((dica, &jogo.id)), Sense::hover()).on_hover_text(dica);
+                ui.interact(Rect::from_min_max(pos2(quadro.left(), y - 10.0), pos2(quadro.right(), y + 10.0)), ui.scope_id().with((dica, &jogo.id)), Sense::hover()).dica(dica);
             }
         }
 

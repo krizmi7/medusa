@@ -25,7 +25,7 @@ impl Estado {
     fn atualizar(&mut self) {
         if !std::mem::replace(&mut self.pedida, true) {
             for (i, (nome, quantos)) in LISTAS.iter().enumerate() {
-                let dados = if *quantos == 0 { json!({ "language": "pt" }) } else { json!({ "take": quantos, "skip": 0 }) };
+                let dados = if *quantos == 0 { json!({ "language": if crate::ingles::ligado() { "en" } else { "pt" } }) } else { json!({ "take": quantos, "skip": 0 }) };
                 self.pedidos.push((i, motor().api("get", &format!("/catalogue/{nome}"), dados)));
             }
         }

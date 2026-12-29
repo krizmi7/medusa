@@ -113,6 +113,10 @@ pub fn parte(canal: &str, args: &Value) -> Option<Parte> {
         "showItemInFolder" => |_, a| crate::sistema::mostrar_na_pasta(t(&a[0])).map(|_| Value::Null),
         "updateUserPreferences" => |m, a| {
             leituras::mudar_preferencias(&a[0])?;
+            if a[0]["language"].is_string() {
+                crate::ingles::escolher();
+                crate::bandeja::atualizar();
+            }
             m.avisar(crate::motor::Aviso::Canal { pagina: String::new(), canal: "on-user-preferences-updated".into(), args: json!([]) });
             Ok(Value::Null)
         },

@@ -7,6 +7,7 @@ use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 
+use crate::ingles::tr;
 use crate::motor::{registrar, Motor};
 
 /// Variáveis que o AppImage cria. Os jogos e programas abertos daqui não as recebem.
@@ -178,7 +179,7 @@ const DEPOIS_DE: &str = "MEDUSA_DEPOIS_DE";
 fn seletor(args: &Value) -> rfd::FileDialog {
     let mut seletor = rfd::FileDialog::new();
     if let Some(titulo) = args["title"].as_str().filter(|t| !t.is_empty()) {
-        seletor = seletor.set_title(titulo);
+        seletor = seletor.set_title(tr(titulo));
     }
     for filtro in args["filters"].as_array().into_iter().flatten() {
         // No Linux o nome diferencia maiúsculas: sem isto, "JOGO.EXE" não aparece na lista.
@@ -247,12 +248,12 @@ pub fn salvar(args: &Value) -> Value {
 pub fn notificar(motor: Arc<Motor>, args: &Value) {
     let texto = |chave: &str| args[chave].as_str().unwrap_or("").to_string();
     let mut aviso = notify_rust::Notification::new();
-    aviso.appname("Medusa").summary(&texto("title")).body(&texto("body"));
+    aviso.appname("Medusa").summary(&tr(&texto("title"))).body(&tr(&texto("body")));
     let icone = texto("icon");
     if icone.starts_with('/') {
         aviso.icon(&icone);
     }
-    aviso.action("default", "Abrir");
+    aviso.action("default", &tr("Abrir"));
     match aviso.show() {
         Ok(aberto) => aberto.wait_for_action(|acao| {
             if acao == "default" {

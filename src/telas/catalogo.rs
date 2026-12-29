@@ -379,7 +379,7 @@ impl App {
                 self.kit.icone(&p, icone, b.left_center() + vec2(18.0, 0.0), 16.0, if i == 2 { AMARELO } else { VERDE });
                 escrever(&p, b.left_center() + vec2(36.0, 0.0), Align2::LEFT_CENTER, nome, corpo(14.0), if marcado { TEXTO } else { TEXTO_SUAVE });
                 mao(&r, true);
-                if r.on_hover_text(sobre).clicked() {
+                if r.dica(sobre).clicked() {
                     self.catalogo.nivel = if marcado { None } else { Some(i) };
                 }
             }
@@ -540,7 +540,7 @@ impl App {
             escrever(&p, b.left_center() + vec2(35.0, 0.0), Align2::LEFT_CENTER, texto, corpo(13.0), cor);
         }
         mao(&r, true);
-        if r.on_hover_text(if marcando { "Sair da seleção" } else { "Selecionar vários" }).clicked() {
+        if r.dica(if marcando { "Sair da seleção" } else { "Selecionar vários" }).clicked() {
             self.catalogo.marcando = if marcando { None } else { Some(Vec::new()) };
         }
         let mut x = b.left() - 8.0;
@@ -556,7 +556,7 @@ impl App {
             }
             self.kit.icone(&p, icone, b.center(), 16.0, if aqui { VERDE } else { TEXTO });
             mao(&r, true);
-            if r.on_hover_text(dica).clicked() {
+            if r.dica(dica).clicked() {
                 self.catalogo.em_grade = Some(em_grade);
                 self.guardado.por("catalogo", json!({ "grade": em_grade }));
             }
@@ -598,7 +598,7 @@ impl App {
             .id(chave)
             .font(corpo(14.0))
             .text_color(TEXTO)
-            .hint_text(egui::RichText::new("Buscar no catálogo (nome, sigla ou apelido)").font(corpo(14.0)).color(TEXTO_FRACO))
+            .hint_text(egui::RichText::new(tr("Buscar no catálogo (nome, sigla ou apelido)")).font(corpo(14.0)).color(TEXTO_FRACO))
             .frame(egui::Frame::NONE)
             .margin(egui::Margin::ZERO)
             .align(Align2::LEFT_CENTER);
@@ -829,7 +829,7 @@ impl App {
                 Some((parte, nome, cor, dica)) => {
                     escrever(&p, nota - vec2(0.0, 7.5), Align2::LEFT_CENTER, &format!("{parte}%"), titulo(15.0), cor);
                     escrever(&p, nota + vec2(0.0, 9.5), Align2::LEFT_CENTER, nome, corpo(11.5), TEXTO_FRACO);
-                    ui.interact(Rect::from_min_size(nota - vec2(0.0, 18.0), vec2(150.0, 36.0)), ui.scope_id().with(("nota", &item.objeto)), Sense::hover()).on_hover_text(dica);
+                    ui.interact(Rect::from_min_size(nota - vec2(0.0, 18.0), vec2(150.0, 36.0)), ui.scope_id().with(("nota", &item.objeto)), Sense::hover()).dica(dica);
                 }
                 None => {
                     escrever(&p, nota, Align2::LEFT_CENTER, "Sem avaliações", corpo(11.5), TEXTO_FRACO);
@@ -870,7 +870,7 @@ impl App {
             "Jogável" => "Funciona pelo Proton, mas pode pedir ajustes.",
             _ => "Não funciona bem no Linux.",
         });
-        ui.interact(Rect::from_min_size(onde - vec2(0.0, 9.0), vec2(l, 18.0)), ui.scope_id().with(("linux", id)), Sense::hover()).on_hover_text(dica);
+        ui.interact(Rect::from_min_size(onde - vec2(0.0, 9.0), vec2(l, 18.0)), ui.scope_id().with(("linux", id)), Sense::hover()).dica(dica);
     }
 
     fn adicionar_do_catalogo(&mut self, ui: &mut Ui, b: Rect, item: &Item, com_nome: bool) {
@@ -902,7 +902,7 @@ impl App {
             self.catalogo.adicionando.push(item.objeto.clone());
             self.mandar("addGameToLibrary", json!([item.loja, item.objeto, item.titulo]), "O jogo não foi adicionado");
         }
-        r.on_hover_text(if tem { "Já está na biblioteca" } else { "Adicionar à biblioteca" });
+        r.dica(if tem { "Já está na biblioteca" } else { "Adicionar à biblioteca" });
     }
 
     fn jogo_na_grade(&mut self, ui: &mut Ui, q: Rect, item: &Item, foto: f32) {
@@ -926,7 +926,7 @@ impl App {
         }
         let data = escrever(&p, pos2(x, y + 9.0), Align2::LEFT_CENTER, &data_de(item), corpo(12.5), TEXTO_SUAVE);
         // Num cartão estreito, o nome da nota sai para não cair em cima da data.
-        let cabe = |t: &str, resto: f32| data.right() + 10.0 + p.layout_no_wrap(t.into(), corpo(11.5), TEXTO).size().x + resto <= x + l;
+        let cabe = |t: &str, resto: f32| data.right() + 10.0 + p.layout_no_wrap(crate::ingles::tr(t).into_owned(), corpo(11.5), TEXTO).size().x + resto <= x + l;
         match avaliacao(item) {
             Some((parte, nome, cor, _)) => {
                 let fim = if cabe(nome, 46.0) { escrever(&p, pos2(x + l, y + 9.0), Align2::RIGHT_CENTER, nome, corpo(11.5), TEXTO_FRACO).left() - 6.0 } else { x + l };
@@ -1033,7 +1033,7 @@ impl App {
                 }
             }
             if !dica.is_empty() {
-                r.on_hover_text(dica);
+                r.dica(dica);
             }
         }
         if let Some(n) = ir {
