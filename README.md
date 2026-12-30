@@ -11,7 +11,7 @@
 **[Baixar a versão mais recente](https://github.com/krizmi7/medusa/releases)** · [Diferenças para o Hydra](#principais-diferenças-para-o-hydra) · [Como funciona](#como-funciona) · [Guia de uso](docs/GUIA.md) · [Documentação](docs/README.md) · [Privacidade](https://krizmi7.github.io/medusa/privacidade.html)
 
 > [!NOTE]
-> **Na 1.5, a Medusa foi reescrita em Rust**, com um só programa para a interface e o motor. Ela ficou mais leve e mais rápida e ganhou uma versão para Linux.
+> **Na 1.5, a Medusa foi reescrita em Rust**
 
 ## O que ela faz
 
